@@ -1,4 +1,5 @@
 @inject ProgressService Progress
+@inject SoundEffects Sounds
 
 @if (_recorded is not null)
 {
@@ -34,6 +35,8 @@ else if (_error)
         try
         {
             _recorded = await Progress.RecordAsync(Activity, Correct, Total);
+            await Sounds.PlayAsync(Sound.Complete);
+            if (_recorded.StreakExtended) await Sounds.PlayAsync(Sound.Streak);
         }
         catch (Exception)
         {

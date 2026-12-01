@@ -1,0 +1,33 @@
+@inject SoundEffects Sounds
+
+<button type="button" class="btn btn-square btn-ghost btn-sm @Class" @onclick="ToggleAsync"
+        aria-pressed="@_enabled" aria-label="@(_enabled ? "Silenciar sonidos" : "Activar sonidos")"
+        title="@(_enabled ? "Silenciar sonidos" : "Activar sonidos")">
+    @if (_enabled)
+    {
+        <SpeakerWaveIcon class="size-5" />
+    }
+    else
+    {
+        <SpeakerXMarkIcon class="size-5 opacity-60" />
+    }
+</button>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+
+    private bool _enabled = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _enabled = await Sounds.IsEnabledAsync();
+        StateHasChanged();
+    }
+
+    private async Task ToggleAsync()
+    {
+        _enabled = !_enabled;
+        await Sounds.SetEnabledAsync(_enabled);
+    }
+}

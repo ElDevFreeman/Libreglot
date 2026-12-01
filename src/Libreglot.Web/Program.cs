@@ -15,6 +15,7 @@ builder.Services
 
 builder.Services.AddScoped<ISpeechService, WebSpeechService>();
 builder.Services.AddScoped<IAudioPlayer, WebAudioPlayer>();
+builder.Services.AddScoped<SoundEffects>();
 
 var app = builder.Build();
 

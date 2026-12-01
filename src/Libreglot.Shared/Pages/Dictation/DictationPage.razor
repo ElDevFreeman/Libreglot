@@ -2,6 +2,7 @@
 @inject DictationService Dictation
 @inject ISpeechService Speech
 @inject IAudioPlayer Audio
+@inject SoundEffects Sounds
 
 <PageTitle>Dictado · Libreglot</PageTitle>
 
@@ -203,10 +204,11 @@ else
         }
     }
 
-    private void Check(DictationPhrase phrase)
+    private async Task Check(DictationPhrase phrase)
     {
         _result = Dictation.Check(phrase, _answer);
         _scores.Add(_result.Score);
+        await Sounds.PlayAsync(_result.IsPerfect ? Sound.Success : _result.Score >= PassingScore ? Sound.Almost : Sound.Error);
     }
 
     private void Next()

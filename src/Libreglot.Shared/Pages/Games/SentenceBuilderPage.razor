@@ -1,5 +1,6 @@
 @page "/games/sentence-builder"
 @inject SentenceBuilderGame Game
+@inject SoundEffects Sounds
 
 <PageTitle>Sentence Builder · Libreglot</PageTitle>
 
@@ -42,7 +43,7 @@ else
                 }
                 @foreach (var tile in _picked)
                 {
-                    <button class="btn btn-primary btn-sm md:btn-md" disabled="@(_checked is not null)" @onclick="() => Unpick(tile)">@tile.Text</button>
+                    <button class="btn btn-primary btn-sm md:btn-md" disabled="@(_checked is not null)" @onclick="() => UnpickAsync(tile)">@tile.Text</button>
                 }
             </div>
 
@@ -51,7 +52,7 @@ else
                 {
                     var used = _picked.Contains(tile);
                     <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")"
-                            disabled="@(used || _checked is not null)" @onclick="() => _picked.Add(tile)">
+                            disabled="@(used || _checked is not null)" @onclick="() => PickAsync(tile)">
                         @tile.Text
                     </button>
                 }
@@ -96,7 +97,17 @@ else
         Reset();
     }
 
-    private void Unpick(WordTile tile) => _picked.Remove(tile);
+    private Task PickAsync(WordTile tile)
+    {
+        _picked.Add(tile);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private Task UnpickAsync(WordTile tile)
+    {
+        _picked.Remove(tile);
+        return Sounds.PlayAsync(Sound.Untap);
+    }
 
     private void Check(SentencePuzzle puzzle)
     {

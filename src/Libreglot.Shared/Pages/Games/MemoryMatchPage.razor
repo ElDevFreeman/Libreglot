@@ -1,6 +1,7 @@
 @page "/games/memory-match"
 @implements IDisposable
 @inject MemoryMatchGame Game
+@inject SoundEffects Sounds
 
 <PageTitle>Memory Match · Libreglot</PageTitle>
 
@@ -84,9 +85,22 @@ else
 
     private async Task FlipAsync(MemoryCard card)
     {
-        if (_board!.Flip(card.Id) != FlipOutcome.Mismatch) return;
+        var outcome = _board!.Flip(card.Id);
+        if (outcome == FlipOutcome.Ignored) return;
+        if (outcome == FlipOutcome.FirstCard)
+        {
+            await Sounds.PlayAsync(Sound.Tap);
+            return;
+        }
+        if (outcome == FlipOutcome.Match)
+        {
+            // The last pair is celebrated by the round-complete sound.
+            if (!_board.IsComplete) await Sounds.PlayAsync(Sound.Match);
+            return;
+        }
 
         StateHasChanged();
+        await Sounds.PlayAsync(Sound.Error);
         try
         {
             await Task.Delay(900, _cts.Token);

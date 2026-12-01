@@ -8,14 +8,16 @@
     <div class="drawer-content flex min-h-screen flex-col bg-base-200">
         <div class="status-bar-safe-area bg-base-100"></div>
 
-        @* On large screens only the theme switch stays here; the menu, logo and streak live in the sidebar. *@
+        @* On large screens the menu, logo and streak live in the sidebar; they come back here when it's hidden. *@
         <header class="navbar sticky top-0 z-40 bg-base-100 shadow-sm lg:static lg:min-h-0 lg:bg-transparent lg:px-8 lg:pb-0 lg:pt-5 lg:shadow-none">
             <label for="app-drawer" class="btn btn-square btn-ghost lg:hidden" aria-label="Abrir menú">
                 <Bars3Icon class="size-6" />
             </label>
-            <a href="" class="ml-2 flex-1 lg:hidden"><Logo Class="text-lg" /></a>
-            <StreakBadge Class="mr-3 lg:hidden" />
-            <ThemePicker Class="mr-1 lg:ml-auto lg:mr-0" />
+            <SidebarToggle Class="hidden lg:in-data-[sidebar=hidden]:inline-flex" />
+            <a href="" class="ml-2 flex-1 lg:hidden lg:in-data-[sidebar=hidden]:block"><Logo Class="text-lg" /></a>
+            <StreakBadge Class="mr-3 lg:hidden lg:in-data-[sidebar=hidden]:flex" />
+            <SoundToggle Class="mr-2 lg:ml-auto" />
+            <ThemePicker Class="mr-1 lg:mr-0" />
         </header>
 
         <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">

@@ -1,3 +1,5 @@
+@inject SoundEffects Sounds
+
 <div role="alert" class="alert @(Correct ? "alert-success" : "alert-error")">
     @if (Correct)
     {
@@ -16,4 +18,9 @@
     [Parameter] public bool Correct { get; set; }
     [Parameter] public string CorrectAnswer { get; set; } = "";
     [Parameter] public EventCallback OnNext { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await Sounds.PlayAsync(Correct ? Sound.Success : Sound.Error);
+    }
 }

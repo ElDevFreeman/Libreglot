@@ -1,0 +1,28 @@
+@inject IJSRuntime JS
+
+@* Shows or hides the sidebar on large screens. The state lives in <html data-sidebar>, so CSS does the rest. *@
+<button type="button" class="@($"btn btn-square btn-ghost btn-sm {Class}")" @onclick="SetAsync"
+        aria-label="@Label" title="@Label">
+    @if (Hide)
+    {
+        <ChevronDoubleLeftIcon class="size-5" />
+    }
+    else
+    {
+        <Bars3Icon class="size-6" />
+    }
+</button>
+
+@code {
+    /// <summary>True for the button that hides the sidebar, false for the one that brings it back.</summary>
+    [Parameter] public bool Hide { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string Label => Hide ? "Ocultar barra lateral" : "Mostrar barra lateral";
+
+    private async Task SetAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/layout.js");
+        await module.InvokeVoidAsync("setHidden", Hide);
+    }
+}

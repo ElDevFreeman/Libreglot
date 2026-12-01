@@ -2,7 +2,10 @@
     <div class="px-6 py-5">
         <div class="flex items-center justify-between">
             <a href="" @onclick="OnNavigate"><Logo Class="text-2xl" /></a>
-            <StreakBadge Class="hidden lg:flex" OnNavigate="OnNavigate" />
+            <div class="flex items-center gap-1">
+                <StreakBadge Class="hidden lg:flex" OnNavigate="OnNavigate" />
+                <SidebarToggle Hide="true" Class="hidden lg:inline-flex" />
+            </div>
         </div>
         <p class="text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
     </div>

@@ -1,5 +1,6 @@
 @page "/games/word-scramble"
 @inject WordScrambleGame Game
+@inject SoundEffects Sounds
 
 <PageTitle>Word Scramble · Libreglot</PageTitle>
 
@@ -34,7 +35,7 @@ else
                     var pos = i;
                     var used = _picked.Contains(pos);
                     <button class="kbd kbd-lg h-14 w-14 font-numeric text-2xl transition @(used ? "opacity-20" : "hover:scale-110")"
-                            disabled="@(used || _checked is not null)" @onclick="() => _picked.Add(pos)">
+                            disabled="@(used || _checked is not null)" @onclick="() => PickAsync(pos)">
                         @current.Letters[pos]
                     </button>
                 }
@@ -50,7 +51,7 @@ else
             @if (_checked is null)
             {
                 <div class="flex gap-2">
-                    <button class="btn btn-ghost" @onclick="() => _picked.RemoveAt(_picked.Count - 1)" disabled="@(_picked.Count == 0)">
+                    <button class="btn btn-ghost" @onclick="UndoAsync" disabled="@(_picked.Count == 0)">
                         <BackspaceIcon class="size-5" /> Borrar
                     </button>
                     <button class="btn btn-secondary" @onclick="() => Check(current)" disabled="@(_picked.Count != current.Letters.Count)">
@@ -81,6 +82,18 @@ else
         _round = await Game.CreateRoundAsync();
         _index = _correct = 0;
         Reset();
+    }
+
+    private Task PickAsync(int pos)
+    {
+        _picked.Add(pos);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private Task UndoAsync()
+    {
+        _picked.RemoveAt(_picked.Count - 1);
+        return Sounds.PlayAsync(Sound.Untap);
     }
 
     private void Check(ScrambledWord current)

@@ -223,6 +223,31 @@
   .audio-wave.playing > span { height: 70%; }
 }
 
+/* Hideable sidebar on large screens (SidebarToggle sets <html data-sidebar="hidden">). The drawer's
+   grid column animates to 0 while the panel slides out. */
+@media (min-width: 64rem) {
+  .drawer.lg\:drawer-open {
+    grid-template-columns: 18rem 1fr;
+    transition: grid-template-columns 0.3s ease;
+  }
+  .drawer.lg\:drawer-open > .drawer-side {
+    overflow: hidden;
+    transition: translate 0.3s ease, opacity 0.3s ease;
+  }
+  [data-sidebar="hidden"] .drawer.lg\:drawer-open {
+    grid-template-columns: 0 1fr;
+  }
+  [data-sidebar="hidden"] .drawer.lg\:drawer-open > .drawer-side {
+    translate: -100% 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: reduce) {
+  .drawer.lg\:drawer-open, .drawer.lg\:drawer-open > .drawer-side { transition: none; }
+}
+
 .blazor-error-boundary {
   @apply alert alert-error;
 }
