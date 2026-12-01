@@ -1,0 +1,21 @@
+<a href="@Href" class="card bg-base-100 shadow-md transition hover:-translate-y-1 hover:shadow-xl @(Disabled ? "pointer-events-none border-2 border-dashed border-base-300 opacity-60 shadow-none" : "")">
+    <div class="card-body">
+        <span class="w-fit rounded-box bg-primary/10 p-3 text-primary">@Icon</span>
+        <h2 class="card-title">
+            @Title
+            @if (Disabled)
+            {
+                <span class="badge badge-neutral">Pronto</span>
+            }
+        </h2>
+        <p class="font-light opacity-70">@Description</p>
+    </div>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public RenderFragment? Icon { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+}

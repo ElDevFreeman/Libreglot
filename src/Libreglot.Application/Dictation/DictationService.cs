@@ -1,0 +1,21 @@
+using Libreglot.Application.Abstractions;
+using Libreglot.Domain.Entities;
+using Libreglot.Domain.Enums;
+
+namespace Libreglot.Application.Dictation;
+
+public sealed class DictationService(IDictationRepository repository, IRandomizer randomizer, DictationChecker checker)
+{
+    public async Task<IReadOnlyList<DictationPhrase>> CreateSessionAsync(CefrLevel? level, int count = 5, CancellationToken ct = default)
+    {
+        var phrases = await repository.GetByLevelAsync(level, ct);
+        return randomizer.Shuffle(phrases).Take(count).ToList();
+    }
+
+    public DictationResult Check(DictationPhrase phrase, string typed) => checker.Check(phrase.Text, typed);
+
+    /// <summary>Hint showing the first letter of each word: "I'm going home" → "I__ g____ h___".</summary>
+    public static string BuildHint(DictationPhrase phrase) =>
+        string.Join(' ', phrase.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => w[0] + new string(w.Skip(1).Select(c => char.IsLetter(c) ? '_' : c).ToArray())));
+}

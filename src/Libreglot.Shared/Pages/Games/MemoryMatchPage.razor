@@ -1,0 +1,111 @@
+@page "/games/memory-match"
+@implements IDisposable
+@inject MemoryMatchGame Game
+
+<PageTitle>Memory Match · Libreglot</PageTitle>
+
+<PageHeader Title="Memory Match" Parent="Minijuegos" ParentHref="games" Subtitle="Encuentra cada palabra en inglés con su traducción.">
+    <Icon><Square2StackIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_board is null)
+{
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center text-center">
+            <h2 class="card-title">¿Cuántos pares?</h2>
+            <div class="join">
+                @foreach (var pairs in new[] { 4, 6, 8 })
+                {
+                    <button class="btn join-item btn-outline" @onclick="() => StartAsync(pairs)">@pairs pares</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="stats mb-4 w-full bg-base-100 shadow">
+        <div class="stat">
+            <div class="stat-figure text-primary"><HandRaisedIcon class="size-8" /></div>
+            <div class="stat-title">Movimientos</div>
+            <div class="stat-value font-numeric">@_board.Moves</div>
+        </div>
+        <div class="stat">
+            <div class="stat-figure text-success"><CheckBadgeIcon class="size-8" /></div>
+            <div class="stat-title">Pares</div>
+            <div class="stat-value font-numeric">@_board.Matches / @_board.TotalPairs</div>
+        </div>
+    </div>
+
+    @if (_board.IsComplete)
+    {
+        <div class="card mb-4 bg-base-100 shadow">
+            <div class="card-body items-center text-center">
+                <TrophyIcon class="size-14 text-warning" />
+                <h2 class="font-display text-3xl">¡Completado!</h2>
+                <SessionRecorder Activity="PracticeActivity.MemoryMatch" Correct="_board.TotalPairs" Total="Math.Max(_board.Moves, _board.TotalPairs)" />
+                <p class="font-light opacity-70">Lo lograste en <span class="font-numeric font-bold">@_board.Moves</span> movimientos.</p>
+                <button class="btn btn-primary" @onclick="() => _board = null"><ArrowPathIcon class="size-5" /> Jugar otra vez</button>
+            </div>
+        </div>
+    }
+
+    <div class="grid grid-cols-3 gap-3 md:grid-cols-4">
+        @foreach (var card in _board.Cards)
+        {
+            <button class="card aspect-[4/3] select-none shadow transition-all duration-300 @CardCss(card)"
+                    disabled="@(card.IsMatched)" @onclick="() => FlipAsync(card)"
+                    aria-label="@(card.IsFaceUp ? card.Text : "Carta oculta")">
+                <div class="card-body items-center justify-center p-2 text-center">
+                    @if (card.IsFaceUp || card.IsMatched)
+                    {
+                        <span class="badge badge-xs @(card.Side == MemoryCardSide.English ? "badge-primary" : "badge-secondary")">
+                            @(card.Side == MemoryCardSide.English ? "EN" : "ES")
+                        </span>
+                        <span class="text-sm font-semibold md:text-lg">@card.Text</span>
+                    }
+                    else
+                    {
+                        <QuestionMarkCircleIcon class="size-8 opacity-60" />
+                    }
+                </div>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    private MemoryBoard? _board;
+    private readonly CancellationTokenSource _cts = new();
+
+    private async Task StartAsync(int pairs) => _board = await Game.CreateBoardAsync(pairs);
+
+    private async Task FlipAsync(MemoryCard card)
+    {
+        if (_board!.Flip(card.Id) != FlipOutcome.Mismatch) return;
+
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(900, _cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        _board.HideMismatch();
+    }
+
+    private string CardCss(MemoryCard card) => card switch
+    {
+        { IsMatched: true } => "bg-success/20 text-success-content ring-2 ring-success opacity-80",
+        { IsFaceUp: true } => "bg-base-100 ring-2 ring-primary",
+        _ => "bg-primary text-primary-content hover:scale-105"
+    };
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

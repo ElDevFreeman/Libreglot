@@ -1,0 +1,25 @@
+using Libreglot.Application.Dictation;
+using Libreglot.Application.Games;
+using Libreglot.Application.Lessons;
+using Libreglot.Application.Progress;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Libreglot.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<DictationChecker>();
+        services.AddScoped<DictationService>();
+        services.AddScoped<IrregularVerbGame>();
+        services.AddScoped<WordScrambleGame>();
+        services.AddScoped<SentenceBuilderGame>();
+        services.AddScoped<MemoryMatchGame>();
+        services.AddScoped<LessonService>();
+        services.AddScoped<ProgressService>();
+        return services;
+    }
+}

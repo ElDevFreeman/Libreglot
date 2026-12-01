@@ -1,0 +1,41 @@
+# Cómo contribuir a Libreglot
+
+¡Gracias por querer ayudar! Libreglot es libre y lo construye la comunidad. Hay dos formas principales de contribuir:
+
+## 1. Contenido (no necesitas saber programar mucho)
+
+Lecciones, frases de dictado, oraciones, vocabulario y verbos irregulares.
+
+- Las lecciones son archivos Markdown en `src/Libreglot.Infrastructure/Content/Lessons/`.
+- Las frases y palabras están, por ahora, en los repositorios `InMemory*` de `src/Libreglot.Infrastructure/Persistence/InMemory/`.
+- Escribe las explicaciones en el idioma nativo del estudiante y los ejemplos en el idioma que se aprende.
+- Revisa la ortografía y que las traducciones sean naturales, no literales.
+- Indica un nivel CEFR realista (A1–C2).
+
+Al contribuir contenido aceptas publicarlo bajo **CC BY-SA 4.0** (ver `LICENSE-CONTENT`). No copies textos de libros, cursos o sitios con copyright.
+
+## 2. Código
+
+1. Haz un fork y crea una rama: `git checkout -b feature/mi-cambio`.
+2. Respeta la arquitectura limpia (ver README): la UI no referencia Infrastructure y la lógica va en Application o Domain.
+3. Agrega pruebas en `tests/Libreglot.Application.Tests` para la lógica nueva.
+4. Antes de abrir el pull request:
+
+   ```bash
+   dotnet build Libreglot.slnx
+   dotnet test
+   ```
+
+5. Si cambias el modelo de datos, crea una migración de EF Core (ver README).
+
+Al contribuir código aceptas publicarlo bajo **GNU AGPL-3.0** (ver `LICENSE`).
+
+## Estilo
+
+- Interfaz en el idioma nativo del estudiante; frases y ejemplos en el idioma que se aprende.
+- Componentes visuales con daisyUI y Tailwind; iconos de Heroicons (`Blazor.Heroicons`).
+- Mensajes de commit cortos y en imperativo: `Agrega juego de memoria`, `Corrige racha en zona horaria`.
+
+## Reportar errores o proponer ideas
+
+Abre un *issue* explicando qué esperabas, qué pasó y cómo reproducirlo (plataforma: web, Windows, Android…).

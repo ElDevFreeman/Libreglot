@@ -1,0 +1,36 @@
+@inject ProgressService Progress
+
+@if (_xp is not null)
+{
+    <div class="badge badge-lg badge-primary gap-1 font-numeric">
+        <SparklesIcon class="size-4" /> +@_xp XP
+    </div>
+}
+else if (_error)
+{
+    <div class="badge badge-warning gap-1"><ExclamationTriangleIcon class="size-4" /> No se pudo guardar el progreso</div>
+}
+
+@code {
+    /// <summary>Records the finished round once, when this component first appears.</summary>
+    [Parameter, EditorRequired] public PracticeActivity Activity { get; set; }
+    [Parameter, EditorRequired] public int Correct { get; set; }
+    [Parameter, EditorRequired] public int Total { get; set; }
+
+    private int? _xp;
+    private bool _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Total <= 0) return;
+        try
+        {
+            var session = await Progress.RecordAsync(Activity, Correct, Total);
+            _xp = session.XpEarned;
+        }
+        catch (Exception)
+        {
+            _error = true;
+        }
+    }
+}

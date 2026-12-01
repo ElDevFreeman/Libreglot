@@ -1,0 +1,19 @@
+<div role="alert" class="alert @(Correct ? "alert-success" : "alert-error")">
+    @if (Correct)
+    {
+        <CheckCircleIcon class="size-6" />
+        <span>¡Correcto!</span>
+    }
+    else
+    {
+        <XCircleIcon class="size-6" />
+        <span>La respuesta era: <strong>@CorrectAnswer</strong></span>
+    }
+</div>
+<button class="btn btn-primary w-full" @onclick="OnNext">Siguiente <ArrowRightIcon class="size-5" /></button>
+
+@code {
+    [Parameter] public bool Correct { get; set; }
+    [Parameter] public string CorrectAnswer { get; set; } = "";
+    [Parameter] public EventCallback OnNext { get; set; }
+}

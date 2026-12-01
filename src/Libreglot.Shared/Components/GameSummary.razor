@@ -1,0 +1,18 @@
+<div class="card bg-base-100 shadow">
+    <div class="card-body items-center text-center">
+        <TrophyIcon class="size-14 text-warning" />
+        <h2 class="font-display text-3xl">¡Terminaste!</h2>
+        <p class="my-2 font-numeric text-5xl font-bold text-success">@Correct / @Total</p>
+        <SessionRecorder Activity="Activity" Correct="Correct" Total="Total" />
+        @ChildContent
+        <button class="btn btn-primary mt-2" @onclick="OnRestart"><ArrowPathIcon class="size-5" /> Jugar otra vez</button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PracticeActivity Activity { get; set; }
+    [Parameter] public int Correct { get; set; }
+    [Parameter] public int Total { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnRestart { get; set; }
+}

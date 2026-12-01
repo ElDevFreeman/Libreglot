@@ -1,0 +1,49 @@
+<aside class="flex min-h-full w-72 flex-col bg-base-100">
+    <div class="px-6 py-5">
+        <a href="" class="flex items-center gap-2 font-display text-2xl" @onclick="OnNavigate">
+            <LanguageIcon class="size-7 text-primary" />
+            <span>Libre<span class="text-primary">glot</span></span>
+        </a>
+        <p class="text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
+    </div>
+
+    <ul class="menu w-full gap-1 px-4">
+        <li>
+            <NavLink href="" Match="NavLinkMatch.All" ActiveClass="menu-active" @onclick="OnNavigate">
+                <HomeIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.HomeIcon class="hidden size-5 in-[.menu-active]:block" /> Inicio
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="lessons" ActiveClass="menu-active" @onclick="OnNavigate">
+                <BookOpenIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.BookOpenIcon class="hidden size-5 in-[.menu-active]:block" /> Lecciones
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate">
+                <SpeakerWaveIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.SpeakerWaveIcon class="hidden size-5 in-[.menu-active]:block" /> Dictado
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="games" ActiveClass="menu-active" @onclick="OnNavigate">
+                <PuzzlePieceIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PuzzlePieceIcon class="hidden size-5 in-[.menu-active]:block" /> Minijuegos
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="progress" ActiveClass="menu-active" @onclick="OnNavigate">
+                <ChartBarIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ChartBarIcon class="hidden size-5 in-[.menu-active]:block" /> Progreso
+            </NavLink>
+        </li>
+    </ul>
+
+    <div class="mt-auto p-4">
+        <label class="flex cursor-pointer items-center justify-center gap-2 text-sm">
+            <SunIcon class="size-5" />
+            <input type="checkbox" value="dracula" class="toggle theme-controller" aria-label="Tema oscuro" />
+            <MoonIcon class="size-5" />
+        </label>
+    </div>
+</aside>
+
+@code {
+    [Parameter] public EventCallback OnNavigate { get; set; }
+}

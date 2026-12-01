@@ -1,0 +1,118 @@
+@page "/games/sentence-builder"
+@inject SentenceBuilderGame Game
+
+<PageTitle>Sentence Builder · Libreglot</PageTitle>
+
+<PageHeader Title="Sentence Builder" Parent="Minijuegos" ParentHref="games" Subtitle="Toca las palabras en el orden correcto.">
+    <Icon><Bars3BottomLeftIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <LevelPicker Title="Elige tu nivel" AllowAll="true" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay oraciones para ese nivel todavía.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.SentenceBuilder" Correct="_correct" Total="_round.Count" OnRestart="() => _round = null" />
+}
+else
+{
+    var puzzle = _round[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_round.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-6">
+            <div class="flex items-center justify-between">
+                <p class="flex items-center gap-2 font-light opacity-70"><LanguageIcon class="size-5" /> @puzzle.Exercise.Translation</p>
+                <LevelBadge Level="puzzle.Exercise.Level" />
+            </div>
+
+            <div class="flex min-h-20 flex-wrap content-start gap-2 rounded-box border-2 border-dashed p-3 @AnswerCss">
+                @if (_picked.Count == 0)
+                {
+                    <span class="self-center font-light opacity-40">Tu oración aparecerá aquí…</span>
+                }
+                @foreach (var tile in _picked)
+                {
+                    <button class="btn btn-primary btn-sm md:btn-md" disabled="@(_checked is not null)" @onclick="() => Unpick(tile)">@tile.Text</button>
+                }
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2">
+                @foreach (var tile in puzzle.Tiles)
+                {
+                    var used = _picked.Contains(tile);
+                    <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")"
+                            disabled="@(used || _checked is not null)" @onclick="() => _picked.Add(tile)">
+                        @tile.Text
+                    </button>
+                }
+            </div>
+
+            @if (_checked is null)
+            {
+                <div class="flex justify-center gap-2">
+                    <button class="btn btn-ghost" @onclick="() => _picked.Clear()" disabled="@(_picked.Count == 0)">
+                        <ArrowUturnLeftIcon class="size-5" /> Reiniciar
+                    </button>
+                    <button class="btn btn-secondary" @onclick="() => Check(puzzle)" disabled="@(_picked.Count != puzzle.Tiles.Count)">
+                        <CheckIcon class="size-5" /> Comprobar
+                    </button>
+                </div>
+            }
+            else
+            {
+                <AnswerFeedback Correct="_checked.Value" CorrectAnswer="@puzzle.Exercise.Sentence" OnNext="Next" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<SentencePuzzle>? _round;
+    private readonly List<WordTile> _picked = [];
+    private int _index, _correct;
+    private bool? _checked;
+
+    private string AnswerCss => _checked switch
+    {
+        true => "border-success bg-success/10",
+        false => "border-error bg-error/10",
+        null => "border-base-300"
+    };
+
+    private async Task StartAsync(CefrLevel? level)
+    {
+        _round = await Game.CreateRoundAsync(level);
+        _index = _correct = 0;
+        Reset();
+    }
+
+    private void Unpick(WordTile tile) => _picked.Remove(tile);
+
+    private void Check(SentencePuzzle puzzle)
+    {
+        _checked = SentenceBuilderGame.Check(puzzle.Exercise, _picked.Select(t => t.Text));
+        if (_checked.Value) _correct++;
+    }
+
+    private void Next()
+    {
+        _index++;
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _picked.Clear();
+        _checked = null;
+    }
+}

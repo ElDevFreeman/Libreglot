@@ -1,0 +1,171 @@
+@page "/dictation"
+@inject DictationService Dictation
+@inject ISpeechService Speech
+
+<PageTitle>Dictado · Libreglot</PageTitle>
+
+<PageHeader Title="Dictado" Subtitle="Escucha la frase y escribe exactamente lo que oyes.">
+    <Icon><SpeakerWaveIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_phrases is null)
+{
+    <LevelPicker AllowAll="true" OnPick="StartAsync" />
+}
+else if (_phrases.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay frases para ese nivel todavía.
+        <button class="btn btn-sm" @onclick="Reset">Elegir otro</button>
+    </div>
+}
+else if (_index >= _phrases.Count)
+{
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center text-center">
+            <TrophyIcon class="size-14 text-warning" />
+            <h2 class="font-display text-3xl">¡Sesión terminada!</h2>
+            <div class="radial-progress my-4 font-numeric text-primary" style="--value:@AverageScore; --size:8rem;" role="progressbar">@AverageScore%</div>
+            <p class="font-light opacity-70">Precisión promedio</p>
+            <SessionRecorder Activity="PracticeActivity.Dictation" Correct="@_scores.Count(s => s >= PassingScore)" Total="_scores.Count" />
+            <div class="card-actions mt-4">
+                <button class="btn btn-primary" @onclick="Reset"><ArrowPathIcon class="size-5" /> Practicar de nuevo</button>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    var phrase = _phrases[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_phrases.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-4">
+            <div class="flex items-center justify-between">
+                <span class="text-sm opacity-60">Frase <span class="font-numeric">@(_index + 1)</span> de <span class="font-numeric">@_phrases.Count</span></span>
+                <LevelBadge Level="phrase.Level" />
+            </div>
+
+            <p class="flex items-center gap-2 font-light italic opacity-80"><FilmIcon class="size-5" /> @phrase.Context</p>
+
+            <div class="flex flex-wrap gap-2">
+                <button class="btn btn-primary" @onclick="() => PlayAsync(1.0)" disabled="@_speaking"><PlayIcon class="size-5" /> Escuchar</button>
+                <button class="btn btn-outline" @onclick="() => PlayAsync(0.6)" disabled="@_speaking"><BackwardIcon class="size-5" /> Más lento</button>
+                <button class="btn btn-ghost" @onclick="() => _showHint = true" disabled="@(_result is not null)"><LightBulbIcon class="size-5" /> Pista</button>
+            </div>
+
+            @if (_speechError is not null)
+            {
+                <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_speechError</div>
+            }
+
+            @if (_showHint && _result is null)
+            {
+                <code class="rounded-box bg-base-200 p-3 font-mono tracking-wider">@DictationService.BuildHint(phrase)</code>
+            }
+
+            <textarea class="textarea textarea-lg w-full" rows="2" placeholder="Escribe lo que escuchas..."
+                      @bind="_answer" @bind:event="oninput" disabled="@(_result is not null)"></textarea>
+
+            @if (_result is null)
+            {
+                <button class="btn btn-secondary" @onclick="() => Check(phrase)" disabled="@string.IsNullOrWhiteSpace(_answer)"><CheckIcon class="size-5" /> Comprobar</button>
+            }
+            else
+            {
+                <div class="rounded-box bg-base-200 p-4">
+                    <div class="mb-2 flex items-center justify-between">
+                        <span class="font-semibold">Resultado</span>
+                        <span class="badge badge-lg font-numeric @(_result.IsPerfect ? "badge-success" : "badge-warning")">@_result.Score%</span>
+                    </div>
+                    <p class="flex flex-wrap gap-1 text-lg">
+                        @foreach (var word in _result.Words)
+                        {
+                            switch (word.Status)
+                            {
+                                case WordStatus.Correct:
+                                    <span class="badge badge-success badge-lg">@word.Expected</span>
+                                    break;
+                                case WordStatus.Misspelled:
+                                    <span class="tooltip" data-tip="Escribiste: @word.Typed"><span class="badge badge-error badge-lg">@word.Expected</span></span>
+                                    break;
+                                case WordStatus.Missing:
+                                    <span class="badge badge-warning badge-outline badge-lg" title="Faltó esta palabra">@word.Expected</span>
+                                    break;
+                                case WordStatus.Extra:
+                                    <span class="badge badge-ghost badge-lg line-through" title="Palabra de más">@word.Typed</span>
+                                    break;
+                            }
+                        }
+                    </p>
+                    <p class="mt-3 flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> @phrase.Translation</p>
+                </div>
+                <button class="btn btn-primary" @onclick="Next">Siguiente <ArrowRightIcon class="size-5" /></button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const int PassingScore = 80;
+
+    private IReadOnlyList<DictationPhrase>? _phrases;
+    private readonly List<int> _scores = [];
+    private int _index;
+    private string _answer = "";
+    private bool _showHint;
+    private bool _speaking;
+    private string? _speechError;
+    private DictationResult? _result;
+
+    private int AverageScore => _scores.Count == 0 ? 0 : (int)_scores.Average();
+
+    private async Task StartAsync(CefrLevel? level)
+    {
+        _phrases = await Dictation.CreateSessionAsync(level);
+        _scores.Clear();
+        _index = 0;
+        ResetPhrase();
+    }
+
+    private async Task PlayAsync(double rate)
+    {
+        _speaking = true;
+        _speechError = null;
+        try
+        {
+            await Speech.SpeakAsync(_phrases![_index].Text, rate);
+        }
+        catch (Exception ex)
+        {
+            _speechError = $"No se pudo reproducir el audio: {ex.Message}";
+        }
+        finally
+        {
+            _speaking = false;
+        }
+    }
+
+    private void Check(DictationPhrase phrase)
+    {
+        _result = Dictation.Check(phrase, _answer);
+        _scores.Add(_result.Score);
+    }
+
+    private void Next()
+    {
+        _index++;
+        ResetPhrase();
+    }
+
+    private void ResetPhrase()
+    {
+        _answer = "";
+        _showHint = false;
+        _result = null;
+        _speechError = null;
+    }
+
+    private void Reset() => _phrases = null;
+}

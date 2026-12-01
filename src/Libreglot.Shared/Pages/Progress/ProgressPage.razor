@@ -1,0 +1,137 @@
+@page "/progress"
+@inject ProgressService Progress
+
+<PageTitle>Progreso · Libreglot</PageTitle>
+
+<PageHeader Title="Mi progreso" Subtitle="Tu experiencia, racha y precisión en cada actividad.">
+    <Icon><ChartBarIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_summary is null)
+{
+    <span class="loading loading-dots loading-lg"></span>
+}
+else
+{
+    <div class="card mb-6 bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex flex-wrap items-center gap-6">
+                <div class="radial-progress bg-base-200 font-numeric text-primary" style="--value:@((int)_summary.Level.ProgressPercent); --size:6rem; --thickness:0.6rem;" role="progressbar">
+                    <span class="text-2xl font-bold">@_summary.Level.Level</span>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm font-light opacity-60">Nivel</p>
+                    <p class="font-display text-3xl">Nivel @_summary.Level.Level</p>
+                    <p class="font-light opacity-70">
+                        <span class="font-numeric">@_summary.Level.XpIntoLevel / @_summary.Level.XpForNextLevel</span> XP para el siguiente nivel
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats stats-vertical mb-6 w-full bg-base-100 shadow md:stats-horizontal">
+        <div class="stat">
+            <div class="stat-figure text-primary"><SparklesIcon class="size-8" /></div>
+            <div class="stat-title">XP total</div>
+            <div class="stat-value font-numeric">@_summary.TotalXp</div>
+        </div>
+        <div class="stat">
+            <div class="stat-figure @(_summary.Streak.Current > 0 ? "text-warning" : "opacity-30")"><FireIcon class="size-8" /></div>
+            <div class="stat-title">Racha actual</div>
+            <div class="stat-value font-numeric">@_summary.Streak.Current <span class="text-base font-light">@Days(_summary.Streak.Current)</span></div>
+            <div class="stat-desc">Mejor: <span class="font-numeric">@_summary.Streak.Best</span> @Days(_summary.Streak.Best)</div>
+        </div>
+        <div class="stat">
+            <div class="stat-figure text-success"><CheckBadgeIcon class="size-8" /></div>
+            <div class="stat-title">Precisión</div>
+            <div class="stat-value font-numeric">@Percent(_summary.Accuracy)</div>
+            <div class="stat-desc"><span class="font-numeric">@_summary.Sessions</span> @(_summary.Sessions == 1 ? "ronda jugada" : "rondas jugadas")</div>
+        </div>
+    </div>
+
+    @if (!_summary.PracticedToday)
+    {
+        <div role="alert" class="alert alert-info mb-6">
+            <CalendarDaysIcon class="size-6" />
+            <span>Aún no practicas hoy. ¡Juega una ronda para mantener tu racha!</span>
+            <a href="games" class="btn btn-sm">Jugar</a>
+        </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-2">
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title"><CalendarDaysIcon class="size-5" /> Últimos 7 días</h2>
+                <div class="flex h-40 items-end gap-2">
+                    @foreach (var day in _summary.LastSevenDays)
+                    {
+                        var height = MaxDailyXp == 0 ? 0 : Math.Max(4, day.Xp * 100 / MaxDailyXp);
+                        <div class="flex flex-1 flex-col items-center gap-1">
+                            <span class="font-numeric text-xs opacity-60">@(day.Xp > 0 ? day.Xp : "")</span>
+                            <div class="tooltip w-full" data-tip="@day.Xp XP">
+                                <div class="w-full rounded-t-md @(day.Xp > 0 ? "bg-primary" : "bg-base-300")" style="height:@(day.Xp > 0 ? height : 4)px; max-height:7rem;"></div>
+                            </div>
+                            <span class="text-xs capitalize opacity-60">@day.Day.ToString("ddd", Spanish)</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow">
+            <div class="card-body">
+                <h2 class="card-title"><PuzzlePieceIcon class="size-5" /> Por actividad</h2>
+                <ul class="divide-y divide-base-200">
+                    @foreach (var a in _summary.ByActivity)
+                    {
+                        <li class="flex items-center gap-3 py-2">
+                            <span class="text-primary">@ActivityIcon(a.Activity)</span>
+                            <div class="flex-1">
+                                <p class="font-semibold">@ActivityName(a.Activity)</p>
+                                <progress class="progress progress-success h-1.5 w-full" value="@((int)(a.Accuracy * 100))" max="100"></progress>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-numeric font-bold">@Percent(a.Accuracy)</p>
+                                <p class="font-numeric text-xs opacity-60">@a.Sessions @(a.Sessions == 1 ? "ronda" : "rondas") · @a.Xp XP</p>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly System.Globalization.CultureInfo Spanish = new("es-MX");
+
+    private ProgressSummary? _summary;
+
+    private int MaxDailyXp => _summary?.LastSevenDays.Max(d => d.Xp) ?? 0;
+
+    protected override async Task OnInitializedAsync() => _summary = await Progress.GetSummaryAsync();
+
+    private static string Percent(double value) => $"{Math.Round(value * 100)}%";
+
+    private static string Days(int n) => n == 1 ? "día" : "días";
+
+    private static string ActivityName(PracticeActivity activity) => activity switch
+    {
+        PracticeActivity.Dictation => "Dictado",
+        PracticeActivity.IrregularVerbs => "Irregular Verbs",
+        PracticeActivity.WordScramble => "Word Scramble",
+        PracticeActivity.SentenceBuilder => "Sentence Builder",
+        PracticeActivity.MemoryMatch => "Memory Match",
+        _ => activity.ToString()
+    };
+
+    private static RenderFragment ActivityIcon(PracticeActivity activity) => activity switch
+    {
+        PracticeActivity.Dictation => @<SpeakerWaveIcon class="size-6" />,
+        PracticeActivity.IrregularVerbs => @<BoltIcon class="size-6" />,
+        PracticeActivity.WordScramble => @<ArrowsRightLeftIcon class="size-6" />,
+        PracticeActivity.SentenceBuilder => @<Bars3BottomLeftIcon class="size-6" />,
+        _ => @<Square2StackIcon class="size-6" />
+    };
+}

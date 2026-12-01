@@ -1,0 +1,104 @@
+@page "/games/word-scramble"
+@inject WordScrambleGame Game
+
+<PageTitle>Word Scramble · Libreglot</PageTitle>
+
+<PageHeader Title="Word Scramble" Parent="Minijuegos" ParentHref="games" Subtitle="Toca las letras en orden para formar la palabra.">
+    <Icon><ArrowsRightLeftIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <span class="loading loading-dots loading-lg"></span>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.WordScramble" Correct="_correct" Total="_round.Count" OnRestart="StartAsync" />
+}
+else
+{
+    var current = _round[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_round.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-6 text-center">
+            <p class="flex items-center gap-2 font-light opacity-70">
+                <LightBulbIcon class="size-5" /> <span class="font-semibold">@current.Word.Translation</span>
+                <span class="badge badge-ghost">@current.Word.Topic</span>
+            </p>
+
+            <div class="flex flex-wrap justify-center gap-2">
+                @for (var i = 0; i < current.Letters.Count; i++)
+                {
+                    var pos = i;
+                    var used = _picked.Contains(pos);
+                    <button class="kbd kbd-lg h-14 w-14 font-numeric text-2xl transition @(used ? "opacity-20" : "hover:scale-110")"
+                            disabled="@(used || _checked is not null)" @onclick="() => _picked.Add(pos)">
+                        @current.Letters[pos]
+                    </button>
+                }
+            </div>
+
+            <div class="flex min-h-16 flex-wrap justify-center gap-1 rounded-box border-2 border-dashed border-base-300 p-3">
+                @foreach (var pos in _picked)
+                {
+                    <span class="badge badge-primary badge-lg h-10 w-10 font-numeric text-xl">@current.Letters[pos]</span>
+                }
+            </div>
+
+            @if (_checked is null)
+            {
+                <div class="flex gap-2">
+                    <button class="btn btn-ghost" @onclick="() => _picked.RemoveAt(_picked.Count - 1)" disabled="@(_picked.Count == 0)">
+                        <BackspaceIcon class="size-5" /> Borrar
+                    </button>
+                    <button class="btn btn-secondary" @onclick="() => Check(current)" disabled="@(_picked.Count != current.Letters.Count)">
+                        <CheckIcon class="size-5" /> Comprobar
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="w-full space-y-4">
+                    <AnswerFeedback Correct="_checked.Value" CorrectAnswer="@current.Word.Term" OnNext="Next" />
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<ScrambledWord>? _round;
+    private readonly List<int> _picked = [];
+    private int _index, _correct;
+    private bool? _checked;
+
+    protected override Task OnInitializedAsync() => StartAsync();
+
+    private async Task StartAsync()
+    {
+        _round = await Game.CreateRoundAsync();
+        _index = _correct = 0;
+        Reset();
+    }
+
+    private void Check(ScrambledWord current)
+    {
+        var answer = new string(_picked.Select(p => current.Letters[p]).ToArray());
+        _checked = WordScrambleGame.Check(current.Word, answer);
+        if (_checked.Value) _correct++;
+    }
+
+    private void Next()
+    {
+        _index++;
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _picked.Clear();
+        _checked = null;
+    }
+}

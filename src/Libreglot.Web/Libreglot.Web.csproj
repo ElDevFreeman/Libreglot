@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Libreglot.Shared\Libreglot.Shared.csproj" />
+    <ProjectReference Include="..\Libreglot.Infrastructure\Libreglot.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

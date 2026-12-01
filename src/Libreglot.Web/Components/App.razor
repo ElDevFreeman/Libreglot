@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="cupcake">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;700&family=Outfit:wght@300;600&family=Space+Grotesk:wght@700&family=Noto+Sans+JP:wght@300;900&family=Noto+Sans:wght@300;900&family=Vazirmatn:wght@300;900&display=swap" rel="stylesheet" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["_content/Libreglot.Shared/app.css"]" />
+    <link rel="stylesheet" href="@Assets["Libreglot.Web.styles.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

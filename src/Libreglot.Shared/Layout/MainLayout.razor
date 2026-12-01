@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+
+<div class="drawer lg:drawer-open">
+    <input id="app-drawer" type="checkbox" class="drawer-toggle" @bind="_drawerOpen" />
+
+    <div class="drawer-content flex min-h-screen flex-col bg-base-200">
+        <div class="status-bar-safe-area bg-base-100"></div>
+
+        <header class="navbar sticky top-0 z-40 bg-base-100 shadow-sm lg:hidden">
+            <label for="app-drawer" class="btn btn-square btn-ghost" aria-label="Abrir menú">
+                <Bars3Icon class="size-6" />
+            </label>
+            <span class="ml-2 flex items-center gap-2 font-display text-lg"><LanguageIcon class="size-6 text-primary" /> Libreglot</span>
+        </header>
+
+        <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
+            @Body
+        </main>
+    </div>
+
+    <div class="drawer-side z-50">
+        <label for="app-drawer" class="drawer-overlay" aria-label="Cerrar menú"></label>
+        <NavMenu OnNavigate="() => _drawerOpen = false" />
+    </div>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Ocurrió un error inesperado.
+    <a href="." class="btn btn-sm">Recargar</a>
+    <span class="dismiss btn btn-sm btn-ghost"><XMarkIcon class="size-4" /></span>
+</div>
+
+@code {
+    private bool _drawerOpen;
+}

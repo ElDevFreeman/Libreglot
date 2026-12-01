@@ -1,0 +1,14 @@
+@using Libreglot.Domain.Enums
+
+<span class="badge @Css font-semibold">@Level</span>
+
+@code {
+    [Parameter, EditorRequired] public CefrLevel Level { get; set; }
+
+    private string Css => Level switch
+    {
+        CefrLevel.A1 or CefrLevel.A2 => "badge-success",
+        CefrLevel.B1 or CefrLevel.B2 => "badge-warning",
+        _ => "badge-error"
+    };
+}

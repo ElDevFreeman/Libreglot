@@ -1,0 +1,48 @@
+@page "/lessons/{Slug}"
+@inject LessonService Lessons
+
+<PageTitle>@(_detail?.Lesson.Title ?? "Lección") · Libreglot</PageTitle>
+
+<div class="breadcrumbs mb-4 text-sm">
+    <ul>
+        <li><a href="lessons">Lecciones</a></li>
+        <li>@(_detail?.Lesson.Title ?? Slug)</li>
+    </ul>
+</div>
+
+@if (_loading)
+{
+    <span class="loading loading-dots loading-lg"></span>
+}
+else if (_detail is null)
+{
+    <div role="alert" class="alert alert-warning"><ExclamationTriangleIcon class="size-5" /> No encontramos esta lección.</div>
+}
+else
+{
+    <article class="card bg-base-100 shadow">
+        <div class="card-body">
+            <div class="flex gap-2">
+                <LevelBadge Level="_detail.Lesson.Level" />
+                <span class="badge badge-ghost">@_detail.Lesson.Category</span>
+            </div>
+            <div class="prose max-w-none prose-headings:font-display prose-headings:font-bold prose-table:my-2">
+                @((MarkupString)_detail.Html)
+            </div>
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private LessonDetail? _detail;
+    private bool _loading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _detail = await Lessons.GetLessonAsync(Slug);
+        _loading = false;
+    }
+}

@@ -1,0 +1,56 @@
+@page "/lessons"
+@inject LessonService Lessons
+
+<PageTitle>Lecciones · Libreglot</PageTitle>
+
+<PageHeader Title="Lecciones" Subtitle="Explicaciones claras en español, con ejemplos en inglés.">
+    <Icon><BookOpenIcon class="size-8" /></Icon>
+</PageHeader>
+
+<div role="tablist" class="tabs tabs-box mb-6 w-fit">
+    <button role="tab" class="tab @(_level is null ? "tab-active" : "")" @onclick="() => FilterAsync(null)">Todas</button>
+    @foreach (var level in Enum.GetValues<CefrLevel>())
+    {
+        <button role="tab" class="tab @(_level == level ? "tab-active" : "")" @onclick="() => FilterAsync(level)">@level</button>
+    }
+</div>
+
+@if (_lessons is null)
+{
+    <span class="loading loading-dots loading-lg"></span>
+}
+else if (_lessons.Count == 0)
+{
+    <div role="alert" class="alert"><InformationCircleIcon class="size-5" /> Todavía no hay lecciones para este nivel.</div>
+}
+else
+{
+    <div class="grid gap-4 md:grid-cols-2">
+        @foreach (var lesson in _lessons)
+        {
+            <a href="lessons/@lesson.Slug" class="card bg-base-100 shadow transition hover:shadow-lg">
+                <div class="card-body">
+                    <div class="flex items-center gap-2">
+                        <LevelBadge Level="lesson.Level" />
+                        <span class="badge badge-ghost">@lesson.Category</span>
+                    </div>
+                    <h2 class="card-title">@lesson.Title</h2>
+                    <p class="font-light opacity-70">@lesson.Summary</p>
+                </div>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<Lesson>? _lessons;
+    private CefrLevel? _level;
+
+    protected override Task OnInitializedAsync() => FilterAsync(null);
+
+    private async Task FilterAsync(CefrLevel? level)
+    {
+        _level = level;
+        _lessons = await Lessons.GetCatalogAsync(level);
+    }
+}

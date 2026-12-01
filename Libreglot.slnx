@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Libreglot.Domain/Libreglot.Domain.csproj" />
+    <Project Path="src/Libreglot.Application/Libreglot.Application.csproj" />
+    <Project Path="src/Libreglot.Infrastructure/Libreglot.Infrastructure.csproj" />
+    <Project Path="src/Libreglot.Shared/Libreglot.Shared.csproj" />
+    <Project Path="src/Libreglot.Web/Libreglot.Web.csproj" />
+    <Project Path="src/Libreglot/Libreglot.csproj">
+      <Build Project="true" />
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Libreglot.Application.Tests/Libreglot.Application.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,132 @@
+@page "/games/irregular-verbs"
+@inject IrregularVerbGame Game
+
+<PageTitle>Irregular Verbs · Libreglot</PageTitle>
+
+<PageHeader Title="Irregular Verbs" Parent="Minijuegos" ParentHref="games" Subtitle="Escribe el pasado simple y el participio.">
+    <Icon><BoltIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_verbs is null)
+{
+    <LevelPicker Title="¿Hasta qué nivel?" OnPick="level => StartAsync(level ?? CefrLevel.C2)" />
+}
+else if (_index >= _verbs.Count)
+{
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center text-center">
+            <TrophyIcon class="size-14 text-warning" />
+            <h2 class="font-display text-3xl">¡Terminaste!</h2>
+            <div class="stats my-4 shadow">
+                <div class="stat">
+                    <div class="stat-title">Correctas</div>
+                    <div class="stat-value font-numeric text-success">@_correct / @_verbs.Count</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title">Mejor racha</div>
+                    <div class="stat-value flex items-center gap-1 font-numeric text-primary"><FireIcon class="size-8" /> @_bestStreak</div>
+                </div>
+            </div>
+            <SessionRecorder Activity="PracticeActivity.IrregularVerbs" Correct="_correct" Total="_verbs.Count" />
+            <button class="btn btn-primary mt-2" @onclick="() => _verbs = null"><ArrowPathIcon class="size-5" /> Jugar otra vez</button>
+        </div>
+    </div>
+}
+else
+{
+    var verb = _verbs[_index];
+
+    <div class="mb-4 flex items-center gap-4">
+        <progress class="progress progress-primary flex-1" value="@_index" max="@_verbs.Count"></progress>
+        <span class="badge badge-lg gap-1 font-numeric"><FireIcon class="size-4 text-warning" /> @_streak</span>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-4">
+            <div class="text-center">
+                <p class="font-display text-5xl text-primary">@verb.BaseForm</p>
+                <p class="mt-1 font-light opacity-60">@verb.Translation</p>
+            </div>
+
+            <form class="grid gap-4 md:grid-cols-2" @onsubmit="() => Submit(verb)">
+                <fieldset class="fieldset">
+                    <legend class="fieldset-legend">Past Simple</legend>
+                    <input class="input input-lg w-full @InputCss(_result?.PastSimpleCorrect)" @bind="_pastSimple"
+                           readonly="@(_result is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                    @if (_result is { PastSimpleCorrect: false })
+                    {
+                        <p class="label text-success"><CheckIcon class="size-4" /> @verb.PastSimple</p>
+                    }
+                </fieldset>
+                <fieldset class="fieldset">
+                    <legend class="fieldset-legend">Past Participle</legend>
+                    <input class="input input-lg w-full @InputCss(_result?.PastParticipleCorrect)" @bind="_pastParticiple"
+                           readonly="@(_result is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                    @if (_result is { PastParticipleCorrect: false })
+                    {
+                        <p class="label text-success"><CheckIcon class="size-4" /> @verb.PastParticiple</p>
+                    }
+                </fieldset>
+
+                @if (_result is null)
+                {
+                    <button type="submit" class="btn btn-secondary md:col-span-2"><CheckIcon class="size-5" /> Comprobar</button>
+                }
+            </form>
+
+            @if (_result is not null)
+            {
+                <AnswerFeedback Correct="_result.IsCorrect" CorrectAnswer="@($"{verb.BaseForm} → {verb.PastSimple} → {verb.PastParticiple}")" OnNext="Next" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<IrregularVerb>? _verbs;
+    private int _index, _correct, _streak, _bestStreak;
+    private string _pastSimple = "", _pastParticiple = "";
+    private VerbAnswerResult? _result;
+
+    private async Task StartAsync(CefrLevel maxLevel)
+    {
+        _verbs = await Game.CreateRoundAsync(maxLevel);
+        _index = _correct = _streak = _bestStreak = 0;
+        ResetInputs();
+    }
+
+    private void Submit(IrregularVerb verb)
+    {
+        if (_result is not null) return;
+
+        _result = IrregularVerbGame.Check(verb, _pastSimple, _pastParticiple);
+        if (_result.IsCorrect)
+        {
+            _correct++;
+            _bestStreak = Math.Max(_bestStreak, ++_streak);
+        }
+        else
+        {
+            _streak = 0;
+        }
+    }
+
+    private void Next()
+    {
+        _index++;
+        ResetInputs();
+    }
+
+    private void ResetInputs()
+    {
+        _pastSimple = _pastParticiple = "";
+        _result = null;
+    }
+
+    private static string InputCss(bool? correct) => correct switch
+    {
+        true => "input-success",
+        false => "input-error",
+        null => ""
+    };
+}
