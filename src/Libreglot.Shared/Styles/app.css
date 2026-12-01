@@ -65,6 +65,60 @@
   display: none;
 }
 
+/* Dictation: live letter feedback. Winter's success color is too pale for text. */
+.typed-ok { color: var(--color-success); }
+.typed-bad { color: var(--color-error); }
+[data-theme="winter"] .typed-ok { color: var(--color-green-600); }
+[data-theme="winter"] .typed-bad { color: var(--color-red-600); }
+
+/* Dictation audio: equalizer bars that bounce while speaking. */
+.audio-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 1.25rem;
+  width: 1.25rem;
+  flex-shrink: 0;
+}
+
+.audio-wave > span {
+  flex: 1;
+  height: 30%;
+  border-radius: 9999px;
+  background: currentColor;
+  transition: height 0.2s;
+}
+
+.audio-wave.playing > span {
+  animation: audio-wave 0.9s ease-in-out infinite;
+}
+
+.audio-wave.playing > span:nth-child(2) { animation-delay: -0.6s; }
+.audio-wave.playing > span:nth-child(3) { animation-delay: -0.3s; }
+.audio-wave.playing > span:nth-child(4) { animation-delay: -0.75s; }
+
+@keyframes audio-wave {
+  0%, 100% { height: 25%; }
+  50% { height: 100%; }
+}
+
+.audio-shimmer {
+  background-image: linear-gradient(90deg, transparent, color-mix(in oklab, white 45%, transparent), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: audio-shimmer 1.2s linear infinite;
+}
+
+@keyframes audio-shimmer {
+  from { background-position: -100% 0; }
+  to { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-wave.playing > span, .audio-shimmer { animation: none; }
+  .audio-wave.playing > span { height: 70%; }
+}
+
 .blazor-error-boundary {
   @apply alert alert-error;
 }

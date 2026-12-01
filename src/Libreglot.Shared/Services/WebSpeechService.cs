@@ -8,10 +8,12 @@ public sealed class WebSpeechService(IJSRuntime js) : ISpeechService, IAsyncDisp
 {
     private IJSObjectReference? _module;
 
-    public async Task SpeakAsync(string text, string locale, double rate = 1.0, CancellationToken ct = default)
+    public async Task SpeakAsync(string text, string locale, double rate = 1.0, IProgress<double>? progress = null, CancellationToken ct = default)
     {
         _module ??= await js.InvokeAsync<IJSObjectReference>("import", ct, "./_content/Libreglot.Shared/js/speech.js");
-        await _module.InvokeVoidAsync("speak", ct, text, locale, rate);
+
+        using var callback = progress is null ? null : DotNetObjectReference.Create(new ProgressCallback(progress));
+        await _module.InvokeVoidAsync("speak", ct, text, locale, rate, callback);
     }
 
     public async ValueTask DisposeAsync()
@@ -25,5 +27,11 @@ public sealed class WebSpeechService(IJSRuntime js) : ISpeechService, IAsyncDisp
         catch (JSDisconnectedException)
         {
         }
+    }
+
+    private sealed class ProgressCallback(IProgress<double> progress)
+    {
+        [JSInvokable]
+        public void Report(double value) => progress.Report(value);
     }
 }

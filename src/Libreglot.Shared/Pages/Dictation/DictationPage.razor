@@ -55,6 +55,18 @@ else
                 <button class="btn btn-ghost" @onclick="() => _showHint = true" disabled="@(_result is not null)"><LightBulbIcon class="size-5" /> Pista</button>
             </div>
 
+            @* Avance del audio (estimado: los motores de voz no informan la duración). *@
+            <div class="flex items-center gap-3" aria-live="polite">
+                <span class="@($"audio-wave text-primary {(_speaking ? "playing" : "opacity-40")}")" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </span>
+                <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-base-200" role="progressbar"
+                     aria-label="Avance del audio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@AudioPercent">
+                    <div class="@($"h-full rounded-full bg-primary transition-[width] duration-200 ease-linear {(_speaking ? "audio-shimmer" : "")}")"
+                         style="width: @(AudioPercent)%"></div>
+                </div>
+                <span class="w-28 shrink-0 text-right text-xs font-light opacity-60">@AudioStatus</span>
+            </div>
             @if (_speechError is not null)
             {
                 <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_speechError</div>
@@ -65,8 +77,14 @@ else
                 <code class="rounded-box bg-base-200 p-3 font-mono tracking-wider">@DictationService.BuildHint(phrase)</code>
             }
 
-            <textarea class="textarea textarea-lg w-full" rows="2" placeholder="Escribe lo que escuchas..."
-                      @bind="_answer" @bind:event="oninput" disabled="@(_result is not null)"></textarea>
+            @* Las letras se colorean en una copia detrás del textarea, cuyo texto es transparente. *@
+            <div class="grid">
+                <div class="textarea textarea-lg pointer-events-none col-start-1 row-start-1 w-full whitespace-pre-wrap break-words" aria-hidden="true">@foreach (var c in _feedback)
+                    {<span class="@CharClass(c.Status)">@c.Value</span>}&#8203;</div>
+                <textarea class="textarea textarea-lg col-start-1 row-start-1 w-full resize-none overflow-hidden bg-transparent text-transparent caret-base-content" rows="2"
+                          placeholder="Escribe lo que escuchas..." spellcheck="false" autocomplete="off" autocapitalize="off"
+                          value="@_answer" @oninput="OnInput" disabled="@(_result is not null)"></textarea>
+            </div>
 
             @if (_result is null)
             {
@@ -120,6 +138,28 @@ else
     private bool _speaking;
     private string? _speechError;
     private DictationResult? _result;
+    private IReadOnlyList<TypedChar> _feedback = [];
+    private double _audioProgress;
+    private bool _slow;
+
+    private int AudioPercent => (int)Math.Round(_audioProgress * 100);
+
+    private string AudioStatus => _speaking
+        ? (_slow ? "Lento…" : "Reproduciendo…")
+        : _audioProgress >= 1 ? "Escuchado" : "Sin reproducir";
+
+    private static string CharClass(CharStatus status) => status switch
+    {
+        CharStatus.Correct => "typed-ok",
+        CharStatus.Wrong => "typed-bad underline decoration-wavy decoration-1 underline-offset-4",
+        _ => ""
+    };
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        _answer = e.Value?.ToString() ?? "";
+        _feedback = LiveFeedback.Compare(_phrases![_index].Text, _answer);
+    }
 
     private int AverageScore => _scores.Count == 0 ? 0 : (int)_scores.Average();
 
@@ -135,13 +175,23 @@ else
     {
         _speaking = true;
         _speechError = null;
+        _audioProgress = 0;
+        _slow = rate < 0.9;
+        var progress = new Progress<double>(value =>
+        {
+            if (value <= _audioProgress) return;
+            _audioProgress = value;
+            _ = InvokeAsync(StateHasChanged);
+        });
+
         try
         {
-            await Speech.SpeakAsync(_phrases![_index].Text, Course.Target.SpeechLocale, rate);
+            await Speech.SpeakAsync(_phrases![_index].Text, Course.Target.SpeechLocale, rate, progress);
         }
         catch (Exception ex)
         {
             _speechError = $"No se pudo reproducir el audio: {ex.Message}";
+            _audioProgress = 0;
         }
         finally
         {
@@ -164,9 +214,11 @@ else
     private void ResetPhrase()
     {
         _answer = "";
+        _feedback = [];
         _showHint = false;
         _result = null;
         _speechError = null;
+        _audioProgress = 0;
     }
 
     private void Reset() => _phrases = null;
