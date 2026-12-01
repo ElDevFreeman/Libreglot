@@ -86,7 +86,7 @@ dotnet test
   npm run css:watch
   ```
   y en otra terminal: `dotnet watch --project src/Libreglot.Web -p:SkipTailwind=true`
-- Temas: `cupcake` (claro, personalizado) y `dracula` (oscuro). Se cambian en `Styles/app.css`.
+- Temas: `corporate` (claro, personalizado) y `dracula` (oscuro). Se cambian en `Styles/app.css`.
 - Fuentes (Google Fonts): Outfit (texto), Space Grotesk (`font-display`), Exo 2 (`font-numeric`).
 
 ## Agregar contenido

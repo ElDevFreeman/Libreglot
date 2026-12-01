@@ -9,36 +9,36 @@
 }
 
 @plugin "daisyui/theme" {
-  name: "cupcake";
+  name: "corporate";
   default: true;
   prefersdark: false;
   color-scheme: "light";
-  --color-base-100: oklch(97.788% 0.004 56.375);
-  --color-base-200: oklch(93.982% 0.007 61.449);
-  --color-base-300: oklch(91.586% 0.006 53.44);
-  --color-base-content: oklch(23.574% 0.066 313.189);
-  --color-primary: oklch(85% 0.138 181.071);
-  --color-primary-content: oklch(43% 0.078 188.216);
-  --color-secondary: oklch(89% 0.061 343.231);
-  --color-secondary-content: oklch(45% 0.187 3.815);
-  --color-accent: oklch(90% 0.076 70.697);
-  --color-accent-content: oklch(47% 0.157 37.304);
-  --color-neutral: oklch(27% 0.006 286.033);
-  --color-neutral-content: oklch(92% 0.004 286.32);
-  --color-info: oklch(68% 0.169 237.323);
-  --color-info-content: oklch(29% 0.066 243.157);
-  --color-success: oklch(69% 0.17 162.48);
-  --color-success-content: oklch(26% 0.051 172.552);
-  --color-warning: oklch(79% 0.184 86.047);
-  --color-warning-content: oklch(28% 0.066 53.813);
-  --color-error: oklch(64% 0.246 16.439);
-  --color-error-content: oklch(27% 0.105 12.094);
+  --color-base-100: oklch(100% 0 0);
+  --color-base-200: oklch(93% 0 0);
+  --color-base-300: oklch(86% 0 0);
+  --color-base-content: oklch(22.389% 0.031 278.072);
+  --color-primary: oklch(58% 0.158 241.966);
+  --color-primary-content: oklch(100% 0 0);
+  --color-secondary: oklch(55% 0.046 257.417);
+  --color-secondary-content: oklch(100% 0 0);
+  --color-accent: oklch(60% 0.118 184.704);
+  --color-accent-content: oklch(100% 0 0);
+  --color-neutral: oklch(0% 0 0);
+  --color-neutral-content: oklch(100% 0 0);
+  --color-info: oklch(60% 0.126 221.723);
+  --color-info-content: oklch(100% 0 0);
+  --color-success: oklch(62% 0.194 149.214);
+  --color-success-content: oklch(100% 0 0);
+  --color-warning: oklch(85% 0.199 91.936);
+  --color-warning-content: oklch(0% 0 0);
+  --color-error: oklch(70% 0.191 22.216);
+  --color-error-content: oklch(0% 0 0);
   --radius-selector: 1rem;
-  --radius-field: 2rem;
+  --radius-field: 0.5rem;
   --radius-box: 1rem;
-  --size-selector: 0.1875rem;
+  --size-selector: 0.25rem;
   --size-field: 0.25rem;
-  --border: 2px;
+  --border: 1px;
   --depth: 1;
   --noise: 0;
 }
@@ -52,18 +52,6 @@
 @layer base {
   h1:focus {
     outline: none;
-  }
-}
-
-/* Cupcake's primary (teal-300) is great as a button fill but too light as text/icons on the cream
-   background (~1.5:1 contrast). Use a deeper teal (teal-700, ~5:1) for those; buttons keep the pastel. */
-[data-theme="cupcake"] {
-  --color-primary-strong: oklch(51.1% 0.096 186.391);
-
-  .text-primary,
-  .link-primary,
-  .badge-soft.badge-primary {
-    color: var(--color-primary-strong);
   }
 }
 
@@ -85,6 +73,15 @@
   --ill-faint: color-mix(in oklch, var(--color-primary) 20%, var(--color-base-100));
   --ill-paper: var(--color-base-100);
   --ill-ink: var(--color-base-content);
+}
+
+/* Corporate's primary is already strong and its base is pure white. Mix in oklab: oklch would
+   shift the hue toward purple when blending with an achromatic color. */
+[data-theme="corporate"] .illustration {
+  --ill-strong: var(--color-primary);
+  --ill-mid: color-mix(in oklab, var(--color-primary) 55%, var(--color-base-100));
+  --ill-soft: color-mix(in oklab, var(--color-primary) 30%, var(--color-base-100));
+  --ill-faint: color-mix(in oklab, var(--color-primary) 15%, var(--color-base-100));
 }
 
 .illustration > svg {
