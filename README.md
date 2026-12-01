@@ -113,6 +113,7 @@ Para crear un curso nuevo (por ejemplo, francés para hispanohablantes) copia `e
 - [x] Persistencia con SQLite y EF Core (progreso, XP, rachas)
 - [x] Soporte multilenguaje: cursos con idioma que se aprende + idioma nativo, progreso separado por curso
 - [x] Contenido en archivos JSON/Markdown por curso (`Content/en-es/`…) para que la comunidad contribuya sin tocar C#
+- [x] Audios pregenerados con voces libres distintas por personaje (Kokoro)
 - [ ] Traducir la interfaz al idioma nativo de cada curso (hoy está en español)
 - [ ] Cursos nuevos: francés, portugués, japonés…
 - [ ] Repetición espaciada (SM-2 o FSRS) con las palabras que fallas
@@ -127,5 +128,9 @@ Libreglot es software libre y no tiene fines de lucro.
 - **Contenido educativo** (lecciones, frases, vocabulario, verbos): [CC BY-SA 4.0](LICENSE-CONTENT). Puedes copiarlo, traducirlo y adaptarlo dando crédito y compartiendo con la misma licencia.
 
 Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
+
+Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con la voz libre [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0) y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0). Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
+
+Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuente [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL) e interruptor de tema basado en [Uiverse.io](https://uiverse.io/juanpabl0svn/mighty-fireant-46) (MIT).
 
 ¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).

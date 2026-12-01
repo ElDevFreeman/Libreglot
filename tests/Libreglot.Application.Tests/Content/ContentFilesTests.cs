@@ -1,3 +1,4 @@
+using Libreglot.Application.Dictation;
 using Libreglot.Infrastructure.Content;
 
 namespace Libreglot.Application.Tests.Content;
@@ -37,6 +38,20 @@ public class ContentFilesTests
 
         Assert.All(lessons, l => Assert.False(string.IsNullOrWhiteSpace(repository.GetContentHtmlAsync(courseId, l.Slug).Result), l.Slug));
         Assert.Equal(lessons.Count, lessons.Select(l => l.Slug).Distinct().Count());
+    }
+
+    [Theory]
+    [MemberData(nameof(CourseIds))]
+    public async Task Every_dictation_speaker_has_a_voice(string courseId)
+    {
+        var dir = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(dir, "Libreglot.slnx"))) dir = Path.GetDirectoryName(dir)!;
+        var voices = System.Text.Json.JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(dir, "tools", "generate-audio", $"voices.{courseId.Split('-')[0]}.json"))).RootElement;
+
+        var phrases = await new ContentDictationRepository(Store).GetByLevelAsync(courseId, null);
+
+        Assert.All(phrases, p => Assert.True(voices.TryGetProperty(DictationAudio.SpeakerOf(p), out _), $"{p.Speaker}: {p.Text}"));
     }
 
     [Fact]

@@ -10,7 +10,7 @@ internal sealed record CourseDto(LanguageDto Target, LanguageDto Native, string 
 
 internal sealed record LessonDto(string Slug, string Title, string? Summary, CefrLevel Level, LessonCategory Category);
 
-internal sealed record DictationDto(string Text, string? Translation, string? Context, CefrLevel Level);
+internal sealed record DictationDto(string Text, string? Translation, string? Context, CefrLevel Level, string? Speaker = null, int? Unit = null);
 
 internal sealed record SentenceDto(string Sentence, string? Translation, CefrLevel Level);
 

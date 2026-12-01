@@ -57,7 +57,7 @@ internal sealed class ContentDictationRepository(ContentStore store) : IDictatio
     public Task<IReadOnlyList<DictationPhrase>> GetByLevelAsync(string courseId, CefrLevel? level, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<DictationPhrase>>(store.ReadList<DictationDto>(courseId, "dictation.json")
             .Where(p => level is null || p.Level == level)
-            .Select(p => new DictationPhrase(p.Text, p.Translation ?? "", p.Context ?? "", p.Level))
+            .Select(p => new DictationPhrase(p.Text, p.Translation ?? "", p.Context ?? "", p.Level, p.Speaker, p.Unit))
             .ToList());
 }
 

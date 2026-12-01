@@ -14,6 +14,7 @@ builder.Services
     .AddInfrastructure(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "libreglot.db"));
 
 builder.Services.AddScoped<ISpeechService, WebSpeechService>();
+builder.Services.AddScoped<IAudioPlayer, WebAudioPlayer>();
 
 var app = builder.Build();
 

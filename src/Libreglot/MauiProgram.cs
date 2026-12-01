@@ -26,6 +26,7 @@ public static class MauiProgram
             .AddInfrastructure(Path.Combine(FileSystem.AppDataDirectory, "libreglot.db"));
 
         builder.Services.AddSingleton<ISpeechService, MauiSpeechService>();
+        builder.Services.AddScoped<IAudioPlayer, Libreglot.Shared.Services.WebAudioPlayer>();
 #if WINDOWS
         builder.Services.AddSingleton<Libreglot.Shared.Services.IWindowChrome, Libreglot.WinUI.WindowsTitleBar>();
 #endif

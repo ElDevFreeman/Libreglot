@@ -1,6 +1,7 @@
 @page "/dictation"
 @inject DictationService Dictation
 @inject ISpeechService Speech
+@inject IAudioPlayer Audio
 
 <PageTitle>Dictado · Libreglot</PageTitle>
 
@@ -186,7 +187,10 @@ else
 
         try
         {
-            await Speech.SpeakAsync(_phrases![_index].Text, Course.Target.SpeechLocale, rate, progress);
+            var phrase = _phrases![_index];
+            var url = $"_content/Libreglot.Shared/audio/{Course.Id}/{DictationAudio.FileName(phrase)}";
+            if (!await Audio.TryPlayAsync(url, rate, progress))
+                await Speech.SpeakAsync(phrase.Text, Course.Target.SpeechLocale, rate, progress);
         }
         catch (Exception ex)
         {
