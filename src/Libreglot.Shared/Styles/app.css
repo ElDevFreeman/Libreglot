@@ -55,6 +55,18 @@
   }
 }
 
+/* Cupcake's primary (teal-300) is great as a button fill but too light as text/icons on the cream
+   background (~1.5:1 contrast). Use a deeper teal (teal-700, ~5:1) for those; buttons keep the pastel. */
+[data-theme="cupcake"] {
+  --color-primary-strong: oklch(51.1% 0.096 186.391);
+
+  .text-primary,
+  .link-primary,
+  .badge-soft.badge-primary {
+    color: var(--color-primary-strong);
+  }
+}
+
 /* Safe area for notched devices (MAUI) */
 .status-bar-safe-area {
   display: flex;
