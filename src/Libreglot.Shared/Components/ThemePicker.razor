@@ -7,7 +7,7 @@
 @* From Uiverse.io by juanpabl0svn - https://uiverse.io/juanpabl0svn/mighty-fireant-46
    MIT License, Copyright (c) alexruix (Alex Ruiz), juanpabl0svn (JuanPabloSanVillegas)
    Checked = light (sun and clouds), unchecked = dark (moon and stars), as in the original. Styles: .theme-switch in app.css. *@
-<div class="flex justify-center">
+<div class="@($"flex justify-center {Class}")">
     <label class="theme-switch" title="@(_dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro")">
         <input type="checkbox" checked="@(!_dark)" @onchange="OnLightChangedAsync" aria-label="Tema claro" />
         <span class="theme-switch-slider"></span>
@@ -16,6 +16,8 @@
 </div>
 
 @code {
+    [Parameter] public string? Class { get; set; }
+
     private IJSObjectReference? _module;
     private bool _dark;
 
