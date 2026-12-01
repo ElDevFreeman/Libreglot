@@ -5,7 +5,7 @@
 @plugin "@tailwindcss/typography";
 
 @plugin "daisyui" {
-  themes: dracula --prefersdark;
+  themes: dracula --prefersdark, bumblebee, winter, fantasy;
 }
 
 @plugin "daisyui/theme" {
@@ -35,6 +35,43 @@
   --color-error-content: oklch(0% 0 0);
   --radius-selector: 1rem;
   --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* Light test theme. Its name matches daisyUI's built-in (dark) "dim", which isn't enabled, so this one wins.
+   prefersdark is off here: dracula is the dark theme. */
+@plugin "daisyui/theme" {
+  name: "dim";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(98% 0.003 247.858);
+  --color-base-200: oklch(96% 0.007 247.896);
+  --color-base-300: oklch(92% 0.013 255.508);
+  --color-base-content: oklch(20% 0.042 265.755);
+  --color-primary: oklch(59% 0.293 322.896);
+  --color-primary-content: oklch(97% 0.017 320.058);
+  --color-secondary: oklch(68% 0.162 75.834);
+  --color-secondary-content: oklch(98% 0.026 102.212);
+  --color-accent: oklch(54% 0.245 262.881);
+  --color-accent-content: oklch(97% 0.014 254.604);
+  --color-neutral: oklch(37% 0.044 257.287);
+  --color-neutral-content: oklch(98% 0.003 247.858);
+  --color-info: oklch(71% 0.143 215.221);
+  --color-info-content: oklch(98% 0.019 200.873);
+  --color-success: oklch(70% 0.14 182.503);
+  --color-success-content: oklch(98% 0.014 180.72);
+  --color-warning: oklch(76% 0.188 70.08);
+  --color-warning-content: oklch(98% 0.022 95.277);
+  --color-error: oklch(64% 0.246 16.439);
+  --color-error-content: oklch(96% 0.015 12.422);
+  --radius-selector: 0rem;
+  --radius-field: 2rem;
   --radius-box: 1rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
@@ -81,9 +118,9 @@
   --ill-ink: oklch(45% 0.06 45);
 }
 
-/* Corporate's primary is already strong and its base is pure white. Mix in oklab: oklch would
-   shift the hue toward purple when blending with an achromatic color. */
-[data-theme="corporate"] .illustration {
+/* Light themes: mix in oklab. oklch would shift the hue (blue globe turning pink/purple) when
+   blending the primary with a near-white base. */
+[data-theme]:not([data-theme="dracula"]) .illustration {
   --ill-strong: var(--color-primary);
   --ill-mid: color-mix(in oklab, var(--color-primary) 55%, var(--color-base-100));
   --ill-soft: color-mix(in oklab, var(--color-primary) 30%, var(--color-base-100));

@@ -1,0 +1,78 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="flex flex-col gap-3">
+    <label class="select select-sm w-full">
+        <span class="label"><SwatchIcon class="size-4" /></span>
+        <select value="@_light" @onchange="OnLightChangedAsync" aria-label="Tema claro">
+            @foreach (var (id, name) in LightThemes)
+            {
+                <option value="@id">@name</option>
+            }
+        </select>
+    </label>
+    <label class="flex cursor-pointer items-center justify-center gap-2 text-sm">
+        <SunIcon class="size-5" />
+        <input type="checkbox" class="toggle" checked="@_dark" @onchange="OnDarkChangedAsync" aria-label="Tema oscuro" />
+        <MoonIcon class="size-5" />
+    </label>
+</div>
+
+@code {
+    // Must match the themes enabled in Styles/app.css.
+    private static readonly (string Id, string Name)[] LightThemes =
+    [
+        ("corporate", "Corporate"),
+        ("bumblebee", "Bumblebee"),
+        ("winter", "Winter"),
+        ("fantasy", "Fantasy"),
+        ("dim", "Dim")
+    ];
+
+    private IJSObjectReference? _module;
+    private string _light = "corporate";
+    private bool _dark;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/theme.js");
+        var state = await _module.InvokeAsync<ThemeState>("get");
+        _light = state.Light;
+        _dark = state.Dark;
+        StateHasChanged();
+    }
+
+    // Picking a light theme means the user wants to see it, so leave dark mode.
+    private Task OnLightChangedAsync(ChangeEventArgs e)
+    {
+        _light = e.Value as string ?? _light;
+        _dark = false;
+        return ApplyAsync();
+    }
+
+    private Task OnDarkChangedAsync(ChangeEventArgs e)
+    {
+        _dark = e.Value is true;
+        return ApplyAsync();
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_module is not null) await _module.InvokeVoidAsync("set", _light, _dark);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private sealed record ThemeState(string Light, bool Dark);
+}
