@@ -49,4 +49,5 @@ public interface IPracticeSessionRepository
 {
     Task AddAsync(PracticeSession session, CancellationToken ct = default);
     Task<IReadOnlyList<PracticeSession>> GetByCourseAsync(string courseId, CancellationToken ct = default);
+    Task<IReadOnlyList<PracticeSession>> GetAllAsync(CancellationToken ct = default);
 }

@@ -37,10 +37,10 @@ else
             <div class="stat-value font-numeric">@_summary.TotalXp</div>
         </div>
         <div class="stat">
-            <div class="stat-figure @(_summary.Streak.Current > 0 ? "text-warning" : "opacity-30")"><FireIcon class="size-8" /></div>
-            <div class="stat-title">Racha actual</div>
-            <div class="stat-value font-numeric">@_summary.Streak.Current <span class="text-base font-light">@Days(_summary.Streak.Current)</span></div>
-            <div class="stat-desc">Mejor: <span class="font-numeric">@_summary.Streak.Best</span> @Days(_summary.Streak.Best)</div>
+            <div class="stat-figure @(_summary.Streak.Current > 0 ? "text-orange-500" : "opacity-30")"><FireIcon class="size-8" /></div>
+            <div class="stat-title">Mejor racha</div>
+            <div class="stat-value font-numeric">@_summary.Streak.Best <span class="text-base font-light">@Days(_summary.Streak.Best)</span></div>
+            <div class="stat-desc">Actual: <span class="font-numeric">@_summary.Streak.Current</span> @Days(_summary.Streak.Current)</div>
         </div>
         <div class="stat">
             <div class="stat-figure text-success"><CheckBadgeIcon class="size-8" /></div>
@@ -50,14 +50,7 @@ else
         </div>
     </div>
 
-    @if (!_summary.PracticedToday)
-    {
-        <div role="alert" class="alert alert-info mb-6">
-            <CalendarDaysIcon class="size-6" />
-            <span>Aún no practicas hoy. ¡Juega una ronda para mantener tu racha!</span>
-            <a href="games" class="btn btn-sm">Jugar</a>
-        </div>
-    }
+    <div class="mb-6"><StreakCard /></div>
 
     <div class="grid gap-6 lg:grid-cols-2">
         <div class="card bg-base-100 shadow">

@@ -1,0 +1,67 @@
+@implements IDisposable
+@inject ProgressService Progress
+
+@if (_streak is not null)
+{
+    <div class="card bg-base-100 shadow">
+        <div class="card-body flex-row flex-wrap items-center gap-6">
+            <div class="flex items-center gap-3">
+                <FireIcon class="@($"size-14 {(_streak.PracticedToday ? "text-orange-500" : "opacity-30")}")" />
+                <div>
+                    <p class="font-numeric text-4xl font-bold">@_streak.Current</p>
+                    <p class="text-sm font-light opacity-70">@(_streak.Current == 1 ? "día de racha" : "días de racha")</p>
+                </div>
+            </div>
+
+            <div class="flex-1">
+                <p class="mb-2 font-semibold">@Message</p>
+                <div class="flex gap-2">
+                    @foreach (var day in _streak.Week)
+                    {
+                        var isToday = day == _streak.Week[^1];
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="@($"flex size-8 items-center justify-center rounded-full {(day.Practiced ? "bg-orange-500 text-white" : "bg-base-200")} {(isToday ? "ring-2 ring-orange-500" : "")}")">
+                                @if (day.Practiced)
+                                {
+                                    <Blazor.Heroicons.Solid.FireIcon class="size-4" />
+                                }
+                            </span>
+                            <span class="text-xs opacity-60">@Streaks.Weekday(day.Day)</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (!_streak.PracticedToday)
+            {
+                <a href="games" class="btn border-orange-500 bg-orange-500 text-white"><BoltIcon class="size-5" /> Practicar ahora</a>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private StreakStatus? _streak;
+
+    private string Message => _streak switch
+    {
+        { PracticedToday: true } => "¡Ya practicaste hoy! Vuelve mañana para seguir sumando.",
+        { AtRisk: true } => "Practica hoy para no perder tu racha.",
+        { Best: > 0 } => $"Tu mejor racha fue de {Streaks.Days(_streak.Best)}. ¡Empieza una nueva!",
+        _ => "Juega una ronda cada día para crear tu racha."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Progress.StreakChanged += OnStreakChanged;
+        _streak = await Progress.GetStreakAsync();
+    }
+
+    private void OnStreakChanged(StreakStatus streak) => InvokeAsync(() =>
+    {
+        _streak = streak;
+        StateHasChanged();
+    });
+
+    public void Dispose() => Progress.StreakChanged -= OnStreakChanged;
+}

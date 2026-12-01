@@ -1,9 +1,17 @@
 @inject ProgressService Progress
 
-@if (_xp is not null)
+@if (_recorded is not null)
 {
-    <div class="badge badge-lg badge-primary gap-1 font-numeric">
-        <SparklesIcon class="size-4" /> +@_xp XP
+    <div class="flex flex-col items-center gap-2">
+        <div class="badge badge-lg badge-primary gap-1 font-numeric">
+            <SparklesIcon class="size-4" /> +@_recorded.Session.XpEarned XP
+        </div>
+        @if (_recorded.StreakExtended)
+        {
+            <div class="badge badge-lg gap-1 border-orange-500 bg-orange-500 text-white">
+                <FireIcon class="size-4" /> ¡Racha de @Streaks.Days(_recorded.Streak.Current)!
+            </div>
+        }
     </div>
 }
 else if (_error)
@@ -17,7 +25,7 @@ else if (_error)
     [Parameter, EditorRequired] public int Correct { get; set; }
     [Parameter, EditorRequired] public int Total { get; set; }
 
-    private int? _xp;
+    private RecordedSession? _recorded;
     private bool _error;
 
     protected override async Task OnInitializedAsync()
@@ -25,8 +33,7 @@ else if (_error)
         if (Total <= 0) return;
         try
         {
-            var session = await Progress.RecordAsync(Activity, Correct, Total);
-            _xp = session.XpEarned;
+            _recorded = await Progress.RecordAsync(Activity, Correct, Total);
         }
         catch (Exception)
         {

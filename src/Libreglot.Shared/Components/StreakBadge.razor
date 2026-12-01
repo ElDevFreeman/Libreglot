@@ -1,0 +1,46 @@
+@implements IDisposable
+@inject ProgressService Progress
+
+@if (_streak is not null)
+{
+    <a href="progress" class="@($"flex items-center gap-1 font-numeric font-bold {Class}")" @onclick="OnNavigate"
+       title="@Title" aria-label="@Title">
+        <FireIcon class="@($"size-6 {Color}")" />
+        <span class="@Color">@_streak.Current</span>
+    </a>
+}
+
+@code {
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private StreakStatus? _streak;
+
+    private string Color => _streak switch
+    {
+        { PracticedToday: true } => "text-orange-500",
+        { AtRisk: true } => "text-orange-500 opacity-50",
+        _ => "opacity-30"
+    };
+
+    private string Title => _streak switch
+    {
+        { PracticedToday: true } => $"Racha de {Streaks.Days(_streak.Current)}. ¡Ya practicaste hoy!",
+        { AtRisk: true } => $"Racha de {Streaks.Days(_streak.Current)}. Practica hoy para no perderla.",
+        _ => "Sin racha. Juega una ronda para empezar una."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Progress.StreakChanged += OnStreakChanged;
+        _streak = await Progress.GetStreakAsync();
+    }
+
+    private void OnStreakChanged(StreakStatus streak) => InvokeAsync(() =>
+    {
+        _streak = streak;
+        StateHasChanged();
+    });
+
+    public void Dispose() => Progress.StreakChanged -= OnStreakChanged;
+}
