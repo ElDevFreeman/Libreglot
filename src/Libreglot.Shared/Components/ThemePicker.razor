@@ -38,7 +38,7 @@
         if (_module is null || Services.GetService<IWindowChrome>() is not { } chrome) return;
 
         var colors = await _module.InvokeAsync<ThemeColors>("colors");
-        chrome.Apply(colors.Background, colors.Foreground, _dark);
+        chrome.Apply(colors.Background, colors.Foreground, colors.Primary, _dark);
     }
 
     public async ValueTask DisposeAsync()
@@ -52,5 +52,5 @@
         }
     }
 
-    private sealed record ThemeColors(string Background, string Foreground);
+    private sealed record ThemeColors(string Background, string Foreground, string Primary);
 }

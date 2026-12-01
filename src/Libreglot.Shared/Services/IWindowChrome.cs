@@ -8,5 +8,6 @@ public interface IWindowChrome
 {
     /// <param name="background">Theme base color, <c>#rrggbb</c>.</param>
     /// <param name="foreground">Theme text color, <c>#rrggbb</c>.</param>
-    void Apply(string background, string foreground, bool dark);
+    /// <param name="primary">Theme primary color (logo accent), <c>#rrggbb</c>.</param>
+    void Apply(string background, string foreground, string primary, bool dark);
 }

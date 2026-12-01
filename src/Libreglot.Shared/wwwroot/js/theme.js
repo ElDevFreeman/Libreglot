@@ -27,6 +27,7 @@ export function colors() {
   const style = getComputedStyle(document.documentElement);
   return {
     background: toHex(style.getPropertyValue("--color-base-100").trim()),
+    primary: toHex(style.getPropertyValue("--color-primary").trim()),
     foreground: toHex(style.getPropertyValue("--color-base-content").trim())
   };
 }

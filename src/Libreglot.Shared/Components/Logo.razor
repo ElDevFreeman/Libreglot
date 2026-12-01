@@ -1,0 +1,11 @@
+@* Libreglot logo: icon + "Libre" + "glot" in the theme's primary color. The Windows title bar
+   (Libreglot/Platforms/Windows/WindowsTitleBar.cs) and the icons in Libreglot/Resources and
+   wwwroot/favicon.svg draw the same mark. *@
+<span class="@($"flex items-center gap-2 font-display font-bold {Class}")">
+    <LanguageIcon class="size-[1.15em] text-primary" />
+    <span>Libre<span class="text-primary">glot</span></span>
+</span>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+}
