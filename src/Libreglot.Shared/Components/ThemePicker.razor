@@ -1,36 +1,17 @@
+@using Libreglot.Shared.Services
+@using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject IServiceProvider Services
 
-<div class="flex flex-col gap-3">
-    <label class="select select-sm w-full">
-        <span class="label"><SwatchIcon class="size-4" /></span>
-        <select value="@_light" @onchange="OnLightChangedAsync" aria-label="Tema claro">
-            @foreach (var (id, name) in LightThemes)
-            {
-                <option value="@id">@name</option>
-            }
-        </select>
-    </label>
-    <label class="flex cursor-pointer items-center justify-center gap-2 text-sm">
-        <SunIcon class="size-5" />
-        <input type="checkbox" class="toggle" checked="@_dark" @onchange="OnDarkChangedAsync" aria-label="Tema oscuro" />
-        <MoonIcon class="size-5" />
-    </label>
-</div>
+<label class="flex cursor-pointer items-center justify-center gap-2 text-sm">
+    <SunIcon class="size-5" />
+    <input type="checkbox" class="toggle" checked="@_dark" @onchange="OnDarkChangedAsync" aria-label="Tema oscuro" />
+    <MoonIcon class="size-5" />
+</label>
 
 @code {
-    // Must match the themes enabled in Styles/app.css.
-    private static readonly (string Id, string Name)[] LightThemes =
-    [
-        ("corporate", "Corporate"),
-        ("bumblebee", "Bumblebee"),
-        ("winter", "Winter"),
-        ("fantasy", "Fantasy"),
-        ("dim", "Dim")
-    ];
-
     private IJSObjectReference? _module;
-    private string _light = "corporate";
     private bool _dark;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -38,29 +19,26 @@
         if (!firstRender) return;
 
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/theme.js");
-        var state = await _module.InvokeAsync<ThemeState>("get");
-        _light = state.Light;
-        _dark = state.Dark;
+        _dark = await _module.InvokeAsync<bool>("isDark");
+        await SyncWindowChromeAsync();
         StateHasChanged();
     }
 
-    // Picking a light theme means the user wants to see it, so leave dark mode.
-    private Task OnLightChangedAsync(ChangeEventArgs e)
-    {
-        _light = e.Value as string ?? _light;
-        _dark = false;
-        return ApplyAsync();
-    }
-
-    private Task OnDarkChangedAsync(ChangeEventArgs e)
+    private async Task OnDarkChangedAsync(ChangeEventArgs e)
     {
         _dark = e.Value is true;
-        return ApplyAsync();
+        if (_module is null) return;
+
+        await _module.InvokeVoidAsync("setDark", _dark);
+        await SyncWindowChromeAsync();
     }
 
-    private async Task ApplyAsync()
+    private async Task SyncWindowChromeAsync()
     {
-        if (_module is not null) await _module.InvokeVoidAsync("set", _light, _dark);
+        if (_module is null || Services.GetService<IWindowChrome>() is not { } chrome) return;
+
+        var colors = await _module.InvokeAsync<ThemeColors>("colors");
+        chrome.Apply(colors.Background, colors.Foreground, _dark);
     }
 
     public async ValueTask DisposeAsync()
@@ -74,5 +52,5 @@
         }
     }
 
-    private sealed record ThemeState(string Light, bool Dark);
+    private sealed record ThemeColors(string Background, string Foreground);
 }
