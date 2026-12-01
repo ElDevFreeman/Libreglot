@@ -1,0 +1,19 @@
+using Libreglot.Domain.Enums;
+
+namespace Libreglot.Infrastructure.Content;
+
+// Shapes of the JSON files in Content/{courseId}/. Kept separate from the domain so the file format can evolve.
+
+internal sealed record LanguageDto(string Code, string Name, string? SpeechLocale);
+
+internal sealed record CourseDto(LanguageDto Target, LanguageDto Native, string Title, string? Description, string? Greeting);
+
+internal sealed record LessonDto(string Slug, string Title, string? Summary, CefrLevel Level, LessonCategory Category);
+
+internal sealed record DictationDto(string Text, string? Translation, string? Context, CefrLevel Level);
+
+internal sealed record SentenceDto(string Sentence, string? Translation, CefrLevel Level);
+
+internal sealed record VocabularyDto(string Term, string? Translation, string? Topic, CefrLevel Level);
+
+internal sealed record IrregularVerbDto(string Base, string PastSimple, string PastParticiple, string? Translation, CefrLevel Level);

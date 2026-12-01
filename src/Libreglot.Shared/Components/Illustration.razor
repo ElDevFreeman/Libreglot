@@ -1,0 +1,24 @@
+@using System.Collections.Concurrent
+@using System.Reflection
+
+<div class="illustration @Class" role="img" aria-label="@Alt">@((MarkupString)Load(Name))</div>
+
+@code {
+    private static readonly ConcurrentDictionary<string, string> Cache = new();
+
+    /// <summary>File name in <c>Illustrations/</c> without extension, e.g. "woman-earth-hugging".</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    [Parameter] public string? Alt { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    // Inlined (not <img>) so the SVG can use the daisyUI theme colors and switch with dark mode.
+    private static string Load(string name) => Cache.GetOrAdd(name, n =>
+    {
+        var assembly = typeof(Illustration).Assembly;
+        using var stream = assembly.GetManifestResourceStream($"illustrations/{n}.svg");
+        if (stream is null) return "";
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    });
+}

@@ -1,0 +1,16 @@
+[
+  { "sentence": "I am from Mexico.", "translation": "Soy de México.", "level": "A1" },
+  { "sentence": "She doesn't like coffee.", "translation": "A ella no le gusta el café.", "level": "A1" },
+  { "sentence": "Where do you live?", "translation": "¿Dónde vives?", "level": "A1" },
+  { "sentence": "We have two cats at home.", "translation": "Tenemos dos gatos en casa.", "level": "A1" },
+  { "sentence": "They went to the beach yesterday.", "translation": "Fueron a la playa ayer.", "level": "A2" },
+  { "sentence": "Did you see the movie last night?", "translation": "¿Viste la película anoche?", "level": "A2" },
+  { "sentence": "I'm going to visit my grandma tomorrow.", "translation": "Voy a visitar a mi abuela mañana.", "level": "A2" },
+  { "sentence": "He is taller than his brother.", "translation": "Él es más alto que su hermano.", "level": "A2" },
+  { "sentence": "I have never been to London.", "translation": "Nunca he estado en Londres.", "level": "B1" },
+  { "sentence": "If it rains, we will stay at home.", "translation": "Si llueve, nos quedaremos en casa.", "level": "B1" },
+  { "sentence": "She has been working here since 2020.", "translation": "Ella ha trabajado aquí desde 2020.", "level": "B1" },
+  { "sentence": "I wish I had more free time.", "translation": "Ojalá tuviera más tiempo libre.", "level": "B2" },
+  { "sentence": "The book was written by a famous author.", "translation": "El libro fue escrito por un autor famoso.", "level": "B2" },
+  { "sentence": "Had I known, I would have called you.", "translation": "De haberlo sabido, te habría llamado.", "level": "C1" }
+]

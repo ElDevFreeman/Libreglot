@@ -1,3 +1,4 @@
+using Libreglot.Application.Courses;
 using Libreglot.Application.Dictation;
 using Libreglot.Application.Games;
 using Libreglot.Application.Lessons;
@@ -13,6 +14,7 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<DictationChecker>();
+        services.AddScoped<CourseService>();
         services.AddScoped<DictationService>();
         services.AddScoped<IrregularVerbGame>();
         services.AddScoped<WordScrambleGame>();

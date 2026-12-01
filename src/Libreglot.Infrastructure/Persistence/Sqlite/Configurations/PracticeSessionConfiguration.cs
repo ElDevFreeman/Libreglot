@@ -12,12 +12,13 @@ internal sealed class PracticeSessionConfiguration : IEntityTypeConfiguration<Pr
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
 
+        builder.Property(s => s.CourseId).HasMaxLength(16);
         builder.Property(s => s.Activity).HasConversion<string>().HasMaxLength(32);
         builder.Property(s => s.CompletedAtUtc)
             .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
         builder.Ignore(s => s.Accuracy);
 
-        builder.HasIndex(s => s.CompletedAtUtc);
+        builder.HasIndex(s => new { s.CourseId, s.CompletedAtUtc });
     }
 }

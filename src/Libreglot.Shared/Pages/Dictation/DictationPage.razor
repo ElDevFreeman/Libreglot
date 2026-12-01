@@ -4,7 +4,7 @@
 
 <PageTitle>Dictado · Libreglot</PageTitle>
 
-<PageHeader Title="Dictado" Subtitle="Escucha la frase y escribe exactamente lo que oyes.">
+<PageHeader Title="Dictado" Subtitle="Escucha la frase y escribe exactamente lo que oyes." Illustration="couple-dancing-music">
     <Icon><SpeakerWaveIcon class="size-8" /></Icon>
 </PageHeader>
 
@@ -23,7 +23,7 @@ else if (_index >= _phrases.Count)
 {
     <div class="card bg-base-100 shadow">
         <div class="card-body items-center text-center">
-            <TrophyIcon class="size-14 text-warning" />
+            <Illustration Name="woman-rocket-flying" Class="w-40" Alt="¡Sesión terminada!" />
             <h2 class="font-display text-3xl">¡Sesión terminada!</h2>
             <div class="radial-progress my-4 font-numeric text-primary" style="--value:@AverageScore; --size:8rem;" role="progressbar">@AverageScore%</div>
             <p class="font-light opacity-70">Precisión promedio</p>
@@ -110,6 +110,8 @@ else
 @code {
     private const int PassingScore = 80;
 
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
     private IReadOnlyList<DictationPhrase>? _phrases;
     private readonly List<int> _scores = [];
     private int _index;
@@ -135,7 +137,7 @@ else
         _speechError = null;
         try
         {
-            await Speech.SpeakAsync(_phrases![_index].Text, rate);
+            await Speech.SpeakAsync(_phrases![_index].Text, Course.Target.SpeechLocale, rate);
         }
         catch (Exception ex)
         {

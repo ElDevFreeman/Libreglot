@@ -7,6 +7,10 @@
         <p class="text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
     </div>
 
+    <div class="px-4 pb-4">
+        <CoursePicker Current="Course" />
+    </div>
+
     <ul class="menu w-full gap-1 px-4">
         <li>
             <NavLink href="" Match="NavLinkMatch.All" ActiveClass="menu-active" @onclick="OnNavigate">
@@ -45,5 +49,6 @@
 </aside>
 
 @code {
+    [Parameter] public Course? Course { get; set; }
     [Parameter] public EventCallback OnNavigate { get; set; }
 }

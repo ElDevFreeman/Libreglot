@@ -13,18 +13,23 @@ public sealed class PracticeSession : Entity
     {
     }
 
-    public PracticeSession(PracticeActivity activity, int correctAnswers, int totalQuestions, DateTime completedAtUtc)
+    public PracticeSession(string courseId, PracticeActivity activity, int correctAnswers, int totalQuestions, DateTime completedAtUtc)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(courseId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(totalQuestions);
         ArgumentOutOfRangeException.ThrowIfNegative(correctAnswers);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(correctAnswers, totalQuestions);
 
+        CourseId = courseId;
         Activity = activity;
         CorrectAnswers = correctAnswers;
         TotalQuestions = totalQuestions;
         CompletedAtUtc = DateTime.SpecifyKind(completedAtUtc, DateTimeKind.Utc);
         XpEarned = CalculateXp(correctAnswers, totalQuestions);
     }
+
+    /// <summary>Course the round belongs to, e.g. "en-es".</summary>
+    public string CourseId { get; private set; } = "";
 
     public PracticeActivity Activity { get; private set; }
     public int CorrectAnswers { get; private set; }

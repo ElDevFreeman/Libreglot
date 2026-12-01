@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Illustrations\*.svg" LogicalName="illustrations/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Remove="node_modules\**" />
     <Content Remove="node_modules\**;package.json;package-lock.json" />
   </ItemGroup>

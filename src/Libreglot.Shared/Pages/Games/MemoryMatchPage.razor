@@ -4,7 +4,7 @@
 
 <PageTitle>Memory Match · Libreglot</PageTitle>
 
-<PageHeader Title="Memory Match" Parent="Minijuegos" ParentHref="games" Subtitle="Encuentra cada palabra en inglés con su traducción.">
+<PageHeader Title="Memory Match" Parent="Minijuegos" ParentHref="games" Subtitle="@($"Encuentra cada palabra en {Course.Target.Name.ToLowerInvariant()} con su traducción.")">
     <Icon><Square2StackIcon class="size-8" /></Icon>
 </PageHeader>
 
@@ -41,7 +41,7 @@ else
     {
         <div class="card mb-4 bg-base-100 shadow">
             <div class="card-body items-center text-center">
-                <TrophyIcon class="size-14 text-warning" />
+                <Illustration Name="woman-rocket-flying" Class="w-40" Alt="¡Completado!" />
                 <h2 class="font-display text-3xl">¡Completado!</h2>
                 <SessionRecorder Activity="PracticeActivity.MemoryMatch" Correct="_board.TotalPairs" Total="Math.Max(_board.Moves, _board.TotalPairs)" />
                 <p class="font-light opacity-70">Lo lograste en <span class="font-numeric font-bold">@_board.Moves</span> movimientos.</p>
@@ -59,8 +59,8 @@ else
                 <div class="card-body items-center justify-center p-2 text-center">
                     @if (card.IsFaceUp || card.IsMatched)
                     {
-                        <span class="badge badge-xs @(card.Side == MemoryCardSide.English ? "badge-primary" : "badge-secondary")">
-                            @(card.Side == MemoryCardSide.English ? "EN" : "ES")
+                        <span class="badge badge-xs @(card.Side == MemoryCardSide.Target ? "badge-primary" : "badge-secondary")">
+                            @(card.Side == MemoryCardSide.Target ? Course.Target.Code.ToUpperInvariant() : Course.Native.Code.ToUpperInvariant())
                         </span>
                         <span class="text-sm font-semibold md:text-lg">@card.Text</span>
                     }
@@ -75,6 +75,8 @@ else
 }
 
 @code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
     private MemoryBoard? _board;
     private readonly CancellationTokenSource _cts = new();
 

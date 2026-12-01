@@ -1,13 +1,15 @@
 const synth = () => window.speechSynthesis;
 
-function pickVoice() {
+function pickVoice(locale) {
   const voices = synth().getVoices();
-  return voices.find(v => v.lang === "en-US" && v.localService)
-      ?? voices.find(v => v.lang?.startsWith("en"))
+  const lang = locale.split("-")[0].toLowerCase();
+  return voices.find(v => v.lang === locale && v.localService)
+      ?? voices.find(v => v.lang === locale)
+      ?? voices.find(v => v.lang?.toLowerCase().startsWith(lang))
       ?? null;
 }
 
-export function speak(text, rate) {
+export function speak(text, locale, rate) {
   if (!("speechSynthesis" in window)) {
     return Promise.reject(new Error("Speech synthesis is not supported in this browser."));
   }
@@ -16,9 +18,9 @@ export function speak(text, rate) {
 
   return new Promise((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
+    utterance.lang = locale;
     utterance.rate = rate;
-    const voice = pickVoice();
+    const voice = pickVoice(locale);
     if (voice) utterance.voice = voice;
     utterance.onend = () => resolve();
     utterance.onerror = e => (e.error === "interrupted" || e.error === "canceled") ? resolve() : reject(new Error(e.error));

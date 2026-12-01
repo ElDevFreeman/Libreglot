@@ -2,14 +2,14 @@
 
 <PageTitle>Inicio · Libreglot</PageTitle>
 
-<section class="hero rounded-box bg-gradient-to-br from-primary to-secondary text-primary-content">
-    <div class="hero-content py-12 text-center">
-        <div class="max-w-xl">
-            <h1 class="font-display text-4xl md:text-5xl">Let's practice English!</h1>
-            <p class="py-4 text-lg font-light opacity-90">
-                Escucha diálogos al estilo de las series, aprende gramática y diviértete con minijuegos.
-            </p>
-            <a href="dictation" class="btn btn-lg"><RocketLaunchIcon class="size-5" /> Empezar dictado</a>
+<section class="hero rounded-box bg-base-100 shadow">
+    <div class="hero-content flex-col gap-8 py-10 md:flex-row-reverse md:py-12">
+        <Illustration Name="woman-earth-hugging" Class="w-56 shrink-0 md:w-72" Alt="Persona abrazando el planeta" />
+        <div class="max-w-xl text-center md:text-left">
+            <p class="badge badge-primary badge-soft mb-3 gap-1"><AcademicCapIcon class="size-4" /> @Course.Title</p>
+            <h1 class="font-display text-4xl md:text-5xl">@Course.Greeting</h1>
+            <p class="py-4 text-lg font-light opacity-80">@Course.Description</p>
+            <a href="dictation" class="btn btn-primary btn-lg"><RocketLaunchIcon class="size-5" /> Empezar dictado</a>
         </div>
     </div>
 </section>
@@ -18,10 +18,14 @@
     <HomeCard Href="dictation" Title="Dictado" Description="Escucha frases típicas de series y escribe lo que oyes.">
         <Icon><SpeakerWaveIcon class="size-8" /></Icon>
     </HomeCard>
-    <HomeCard Href="lessons" Title="Lecciones" Description="Verbos, tiempos verbales y phrasal verbs explicados en español.">
+    <HomeCard Href="lessons" Title="Lecciones" Description="@($"Gramática y vocabulario explicados en {Course.Native.Name.ToLowerInvariant()}.")">
         <Icon><BookOpenIcon class="size-8" /></Icon>
     </HomeCard>
     <HomeCard Href="games" Title="Minijuegos" Description="Verbos irregulares, palabras desordenadas, memoria y más.">
         <Icon><PuzzlePieceIcon class="size-8" /></Icon>
     </HomeCard>
 </section>
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+}

@@ -1,0 +1,6 @@
+[
+  { "slug": "verb-to-be", "title": "The verb \"to be\"", "summary": "Am, is, are: el verbo más importante del inglés.", "level": "A1", "category": "Verbs" },
+  { "slug": "present-simple", "title": "Present Simple", "summary": "Rutinas, hábitos y verdades generales.", "level": "A1", "category": "Tenses" },
+  { "slug": "past-simple", "title": "Past Simple", "summary": "Acciones terminadas en el pasado: verbos regulares e irregulares.", "level": "A2", "category": "Tenses" },
+  { "slug": "phrasal-verbs-basics", "title": "Phrasal Verbs: lo básico", "summary": "Verbo + partícula: get up, look for, give up…", "level": "B1", "category": "Verbs" }
+]

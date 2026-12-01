@@ -65,6 +65,21 @@
   z-index: 50;
 }
 
+/* Flowbite Illustrations (MIT), recolored to follow the active daisyUI theme. */
+.illustration {
+  --ill-strong: color-mix(in oklch, var(--color-primary) 40%, var(--color-primary-content));
+  --ill-mid: var(--color-primary);
+  --ill-soft: color-mix(in oklch, var(--color-primary) 45%, var(--color-base-100));
+  --ill-faint: color-mix(in oklch, var(--color-primary) 20%, var(--color-base-100));
+  --ill-paper: var(--color-base-100);
+  --ill-ink: var(--color-base-content);
+}
+
+.illustration > svg {
+  width: 100%;
+  height: 100%;
+}
+
 #blazor-error-ui {
   @apply alert alert-error fixed bottom-4 left-1/2 -translate-x-1/2 w-auto z-50 shadow-lg;
   display: none;

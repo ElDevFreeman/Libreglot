@@ -1,4 +1,5 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Courses;
 using Libreglot.Domain.Entities;
 using Libreglot.Domain.Enums;
 using Libreglot.Domain.Progress;
@@ -19,18 +20,20 @@ public sealed record ProgressSummary(
     IReadOnlyList<ActivityStats> ByActivity,
     IReadOnlyList<DailyXp> LastSevenDays);
 
-public sealed class ProgressService(IPracticeSessionRepository repository, TimeProvider time)
+public sealed class ProgressService(IPracticeSessionRepository repository, CourseService courses, TimeProvider time)
 {
     public async Task<PracticeSession> RecordAsync(PracticeActivity activity, int correct, int total, CancellationToken ct = default)
     {
-        var session = new PracticeSession(activity, correct, total, time.GetUtcNow().UtcDateTime);
+        var course = await courses.GetCurrentAsync(ct);
+        var session = new PracticeSession(course.Id, activity, correct, total, time.GetUtcNow().UtcDateTime);
         await repository.AddAsync(session, ct);
         return session;
     }
 
     public async Task<ProgressSummary> GetSummaryAsync(CancellationToken ct = default)
     {
-        var sessions = await repository.GetAllAsync(ct);
+        var course = await courses.GetCurrentAsync(ct);
+        var sessions = await repository.GetByCourseAsync(course.Id, ct);
         var today = ToLocalDay(time.GetUtcNow().UtcDateTime);
         var days = sessions.Select(s => ToLocalDay(s.CompletedAtUtc)).ToList();
 

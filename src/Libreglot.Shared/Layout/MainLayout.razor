@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject CourseService Courses
 
 <div class="drawer lg:drawer-open">
     <input id="app-drawer" type="checkbox" class="drawer-toggle" @bind="_drawerOpen" />
@@ -14,13 +16,23 @@
         </header>
 
         <main class="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-            @Body
+            @if (_course is null)
+            {
+                <span class="loading loading-dots loading-lg"></span>
+            }
+            else
+            {
+                <CascadingValue Value="_course" IsFixed="false">
+                    @* The key re-creates the page when the course changes, so it reloads its content. *@
+                    <div @key="_course.Id">@Body</div>
+                </CascadingValue>
+            }
         </main>
     </div>
 
     <div class="drawer-side z-50">
         <label for="app-drawer" class="drawer-overlay" aria-label="Cerrar menú"></label>
-        <NavMenu OnNavigate="() => _drawerOpen = false" />
+        <NavMenu Course="_course" OnNavigate="() => _drawerOpen = false" />
     </div>
 </div>
 
@@ -32,4 +44,19 @@
 
 @code {
     private bool _drawerOpen;
+    private Course? _course;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Courses.Changed += OnCourseChanged;
+        _course = await Courses.GetCurrentAsync();
+    }
+
+    private void OnCourseChanged(Course course) => InvokeAsync(() =>
+    {
+        _course = course;
+        StateHasChanged();
+    });
+
+    public void Dispose() => Courses.Changed -= OnCourseChanged;
 }

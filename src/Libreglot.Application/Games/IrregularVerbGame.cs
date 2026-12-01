@@ -1,4 +1,5 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Courses;
 using Libreglot.Domain.Entities;
 using Libreglot.Domain.Enums;
 
@@ -9,11 +10,12 @@ public sealed record VerbAnswerResult(bool PastSimpleCorrect, bool PastParticipl
     public bool IsCorrect => PastSimpleCorrect && PastParticipleCorrect;
 }
 
-public sealed class IrregularVerbGame(IIrregularVerbRepository repository, IRandomizer randomizer)
+public sealed class IrregularVerbGame(IIrregularVerbRepository repository, CourseService courses, IRandomizer randomizer)
 {
     public async Task<IReadOnlyList<IrregularVerb>> CreateRoundAsync(CefrLevel? maxLevel, int count = 10, CancellationToken ct = default)
     {
-        var verbs = await repository.GetAllAsync(ct);
+        var course = await courses.GetCurrentAsync(ct);
+        var verbs = await repository.GetAllAsync(course.Id, ct);
         var pool = maxLevel is null ? verbs : verbs.Where(v => v.Level <= maxLevel).ToList();
         return randomizer.Shuffle(pool).Take(count).ToList();
     }

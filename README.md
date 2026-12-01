@@ -91,20 +91,30 @@ dotnet test
 
 ## Agregar contenido
 
-| Qué | Dónde |
-|-----|-------|
-| Lección nueva | Crea `Infrastructure/Content/Lessons/{slug}.md` y regístrala en `EmbeddedLessonRepository.Catalog` |
-| Frases de dictado | `InMemoryDictationRepository` |
-| Oraciones (Sentence Builder) | `InMemorySentenceRepository` |
-| Verbos irregulares | `InMemoryIrregularVerbRepository` |
-| Vocabulario (Word Scramble, Memory Match) | `InMemoryVocabularyRepository` |
+Todo el contenido está en archivos JSON y Markdown dentro de `src/Libreglot.Infrastructure/Content/`, sin tocar C#. Cada curso es una carpeta `{idioma que se aprende}-{idioma nativo}`:
+
+```text
+Content/
+└── en-es/                  inglés para hispanohablantes
+    ├── course.json         idiomas, título, saludo y voz (speechLocale)
+    ├── lessons.json        lista de lecciones, en orden
+    ├── lessons/{slug}.md   texto de cada lección
+    ├── dictation.json      frases de dictado
+    ├── sentences.json      oraciones (Sentence Builder)
+    ├── vocabulary.json     vocabulario (Word Scramble, Memory Match)
+    └── irregular-verbs.json
+```
+
+Para crear un curso nuevo (por ejemplo, francés para hispanohablantes) copia `en-es` como `fr-es`, edita `course.json` y traduce los archivos. El curso aparece solo en el menú. `dotnet test` comprueba que todos los archivos se puedan leer.
 
 ## Próximos pasos (roadmap)
 
 - [x] Minijuegos: Sentence Builder y Memory Match
 - [x] Persistencia con SQLite y EF Core (progreso, XP, rachas)
-- [ ] Soporte multilenguaje: idioma que se aprende + idioma nativo (`LanguagePair`)
-- [ ] Contenido en archivos por idioma (`content/en/`, `content/fr/`…) para que la comunidad contribuya sin tocar C#
+- [x] Soporte multilenguaje: cursos con idioma que se aprende + idioma nativo, progreso separado por curso
+- [x] Contenido en archivos JSON/Markdown por curso (`Content/en-es/`…) para que la comunidad contribuya sin tocar C#
+- [ ] Traducir la interfaz al idioma nativo de cada curso (hoy está en español)
+- [ ] Cursos nuevos: francés, portugués, japonés…
 - [ ] Repetición espaciada (SM-2 o FSRS) con las palabras que fallas
 - [ ] Escenas de YouTube con subtítulos (IFrame API) para dictado con audio real
 - [ ] Práctica de pronunciación con reconocimiento de voz
@@ -115,5 +125,7 @@ Libreglot es software libre y no tiene fines de lucro.
 
 - **Código** (C#, Razor, CSS, JS): [GNU AGPL-3.0](LICENSE). Si modificas Libreglot y lo distribuyes o lo ofreces como servicio web, debes publicar tu código bajo la misma licencia.
 - **Contenido educativo** (lecciones, frases, vocabulario, verbos): [CC BY-SA 4.0](LICENSE-CONTENT). Puedes copiarlo, traducirlo y adaptarlo dando crédito y compartiendo con la misma licencia.
+
+Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
 
 ¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).

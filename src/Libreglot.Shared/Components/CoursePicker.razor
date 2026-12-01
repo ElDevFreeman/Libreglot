@@ -1,0 +1,35 @@
+@inject CourseService Courses
+
+@if (Current is not null && _courses is not null)
+{
+    if (_courses.Count < 2)
+    {
+        <div class="flex items-center gap-2 rounded-box bg-base-200 px-3 py-2 text-sm">
+            <AcademicCapIcon class="size-5 text-primary" />
+            <span>@Current.Target.Name <span class="opacity-50">desde</span> @Current.Native.Name</span>
+        </div>
+    }
+    else
+    {
+        <label class="select w-full">
+            <span class="label"><AcademicCapIcon class="size-5" /></span>
+            <select value="@Current.Id" @onchange="OnChangeAsync" aria-label="Curso">
+                @foreach (var course in _courses)
+                {
+                    <option value="@course.Id">@course.Target.Name · @course.Native.Name</option>
+                }
+            </select>
+        </label>
+    }
+}
+
+@code {
+    [Parameter] public Course? Current { get; set; }
+
+    private IReadOnlyList<Course>? _courses;
+
+    protected override async Task OnInitializedAsync() => _courses = await Courses.GetAllAsync();
+
+    private Task OnChangeAsync(ChangeEventArgs e) =>
+        e.Value is string id ? Courses.SelectAsync(id) : Task.CompletedTask;
+}

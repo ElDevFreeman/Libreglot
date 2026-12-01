@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Libreglot.Application\Libreglot.Application.csproj" />
+    <ProjectReference Include="..\..\src\Libreglot.Infrastructure\Libreglot.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

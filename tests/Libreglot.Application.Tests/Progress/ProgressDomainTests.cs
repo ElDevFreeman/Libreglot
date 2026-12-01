@@ -32,7 +32,7 @@ public class ProgressDomainTests
     public void Session_rejects_more_correct_than_total()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new PracticeSession(PracticeActivity.Dictation, 6, 5, DateTime.UtcNow));
+            new PracticeSession("en-es", PracticeActivity.Dictation, 6, 5, DateTime.UtcNow));
     }
 
     private static readonly DateOnly Today = new(2026, 12, 10);

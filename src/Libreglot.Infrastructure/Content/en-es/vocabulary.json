@@ -1,0 +1,20 @@
+[
+  { "term": "apple", "translation": "manzana", "topic": "Food", "level": "A1" },
+  { "term": "bread", "translation": "pan", "topic": "Food", "level": "A1" },
+  { "term": "water", "translation": "agua", "topic": "Food", "level": "A1" },
+  { "term": "kitchen", "translation": "cocina", "topic": "House", "level": "A1" },
+  { "term": "window", "translation": "ventana", "topic": "House", "level": "A1" },
+  { "term": "friend", "translation": "amigo", "topic": "People", "level": "A1" },
+  { "term": "teacher", "translation": "maestro", "topic": "People", "level": "A1" },
+  { "term": "airport", "translation": "aeropuerto", "topic": "Travel", "level": "A2" },
+  { "term": "ticket", "translation": "boleto", "topic": "Travel", "level": "A2" },
+  { "term": "luggage", "translation": "equipaje", "topic": "Travel", "level": "A2" },
+  { "term": "weather", "translation": "clima", "topic": "Nature", "level": "A2" },
+  { "term": "mountain", "translation": "montaña", "topic": "Nature", "level": "A2" },
+  { "term": "knowledge", "translation": "conocimiento", "topic": "Abstract", "level": "B1" },
+  { "term": "journey", "translation": "viaje / trayecto", "topic": "Travel", "level": "B1" },
+  { "term": "challenge", "translation": "desafío", "topic": "Abstract", "level": "B1" },
+  { "term": "schedule", "translation": "horario", "topic": "Work", "level": "B1" },
+  { "term": "deadline", "translation": "fecha límite", "topic": "Work", "level": "B2" },
+  { "term": "thorough", "translation": "minucioso", "topic": "Adjectives", "level": "B2" }
+]

@@ -1,14 +1,16 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Courses;
 using Libreglot.Domain.Entities;
 using Libreglot.Domain.Enums;
 
 namespace Libreglot.Application.Dictation;
 
-public sealed class DictationService(IDictationRepository repository, IRandomizer randomizer, DictationChecker checker)
+public sealed class DictationService(IDictationRepository repository, CourseService courses, IRandomizer randomizer, DictationChecker checker)
 {
     public async Task<IReadOnlyList<DictationPhrase>> CreateSessionAsync(CefrLevel? level, int count = 5, CancellationToken ct = default)
     {
-        var phrases = await repository.GetByLevelAsync(level, ct);
+        var course = await courses.GetCurrentAsync(ct);
+        var phrases = await repository.GetByLevelAsync(course.Id, level, ct);
         return randomizer.Shuffle(phrases).Take(count).ToList();
     }
 

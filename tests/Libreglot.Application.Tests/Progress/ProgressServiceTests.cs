@@ -17,8 +17,8 @@ public class ProgressServiceTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<PracticeSession>> GetAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<PracticeSession>>(Items);
+        public Task<IReadOnlyList<PracticeSession>> GetByCourseAsync(string courseId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<PracticeSession>>(Items.Where(s => s.CourseId == courseId).ToList());
     }
 
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
@@ -31,7 +31,7 @@ public class ProgressServiceTests
     public async Task Summary_aggregates_xp_accuracy_and_activity()
     {
         var repo = new FakeRepository();
-        var service = new ProgressService(repo, new FixedTime(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)));
+        var service = new ProgressService(repo, TestCourses.Service(), new FixedTime(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)));
 
         await service.RecordAsync(PracticeActivity.IrregularVerbs, 10, 10);
         await service.RecordAsync(PracticeActivity.Dictation, 3, 5);
@@ -48,9 +48,23 @@ public class ProgressServiceTests
     }
 
     [Fact]
+    public async Task Progress_is_tracked_per_course()
+    {
+        var repo = new FakeRepository();
+        var courses = TestCourses.Service(TestCourses.EnglishForSpanish, TestCourses.FrenchForSpanish);
+        var service = new ProgressService(repo, courses, TimeProvider.System);
+
+        await service.RecordAsync(PracticeActivity.WordScramble, 5, 5);
+        await courses.SelectAsync("fr-es");
+
+        Assert.Equal(0, (await service.GetSummaryAsync()).TotalXp);
+        Assert.Equal("en-es", Assert.Single(repo.Items).CourseId);
+    }
+
+    [Fact]
     public async Task Empty_history_gives_level_one()
     {
-        var service = new ProgressService(new FakeRepository(), TimeProvider.System);
+        var service = new ProgressService(new FakeRepository(), TestCourses.Service(), TimeProvider.System);
 
         var summary = await service.GetSummaryAsync();
 

@@ -1,12 +1,16 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Courses;
 using Libreglot.Domain.Entities;
 
 namespace Libreglot.Application.Games;
 
 public enum MemoryCardSide
 {
-    English,
-    Spanish
+    /// <summary>Word in the language being learned.</summary>
+    Target,
+
+    /// <summary>Translation in the learner's language.</summary>
+    Native
 }
 
 public sealed class MemoryCard(int id, int pairId, string text, MemoryCardSide side)
@@ -83,16 +87,17 @@ public sealed class MemoryBoard
     }
 }
 
-public sealed class MemoryMatchGame(IVocabularyRepository repository, IRandomizer randomizer)
+public sealed class MemoryMatchGame(IVocabularyRepository repository, CourseService courses, IRandomizer randomizer)
 {
     public async Task<MemoryBoard> CreateBoardAsync(int pairs = 6, CancellationToken ct = default)
     {
-        var words = randomizer.Shuffle(await repository.GetAllAsync(ct)).Take(pairs).ToList();
+        var course = await courses.GetCurrentAsync(ct);
+        var words = randomizer.Shuffle(await repository.GetAllAsync(course.Id, ct)).Take(pairs).ToList();
 
         var cards = words.SelectMany((w, pairId) => new[]
         {
-            (pairId, w.Term, MemoryCardSide.English),
-            (pairId, w.Translation, MemoryCardSide.Spanish)
+            (pairId, w.Term, MemoryCardSide.Target),
+            (pairId, w.Translation, MemoryCardSide.Native)
         });
 
         var shuffled = randomizer.Shuffle(cards)
@@ -106,8 +111,8 @@ public sealed class MemoryMatchGame(IVocabularyRepository repository, IRandomize
     public static MemoryBoard CreateBoard(IEnumerable<VocabularyWord> words) =>
         new(words.SelectMany((w, pairId) => new[]
             {
-                new MemoryCard(pairId * 2, pairId, w.Term, MemoryCardSide.English),
-                new MemoryCard(pairId * 2 + 1, pairId, w.Translation, MemoryCardSide.Spanish)
+                new MemoryCard(pairId * 2, pairId, w.Term, MemoryCardSide.Target),
+                new MemoryCard(pairId * 2 + 1, pairId, w.Translation, MemoryCardSide.Native)
             })
             .ToList());
 }

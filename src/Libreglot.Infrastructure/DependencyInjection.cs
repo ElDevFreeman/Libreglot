@@ -1,6 +1,5 @@
 using Libreglot.Application.Abstractions;
-using Libreglot.Infrastructure.Persistence.InMemory;
-using Libreglot.Infrastructure.Persistence.Lessons;
+using Libreglot.Infrastructure.Content;
 using Libreglot.Infrastructure.Persistence.Sqlite;
 using Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 using Libreglot.Infrastructure.Services;
@@ -18,13 +17,16 @@ public static class DependencyInjection
 
         services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={databasePath}"));
         services.AddSingleton<IPracticeSessionRepository, PracticeSessionRepository>();
+        services.AddSingleton<IPreferenceStore, SqlitePreferenceStore>();
 
         services.AddSingleton<IRandomizer, DefaultRandomizer>();
-        services.AddSingleton<ILessonRepository, EmbeddedLessonRepository>();
-        services.AddSingleton<IIrregularVerbRepository, InMemoryIrregularVerbRepository>();
-        services.AddSingleton<IVocabularyRepository, InMemoryVocabularyRepository>();
-        services.AddSingleton<IDictationRepository, InMemoryDictationRepository>();
-        services.AddSingleton<ISentenceRepository, InMemorySentenceRepository>();
+        services.AddSingleton<ContentStore>();
+        services.AddSingleton<ICourseCatalog, ContentCourseCatalog>();
+        services.AddSingleton<ILessonRepository, ContentLessonRepository>();
+        services.AddSingleton<IIrregularVerbRepository, ContentIrregularVerbRepository>();
+        services.AddSingleton<IVocabularyRepository, ContentVocabularyRepository>();
+        services.AddSingleton<IDictationRepository, ContentDictationRepository>();
+        services.AddSingleton<ISentenceRepository, ContentSentenceRepository>();
         return services;
     }
 

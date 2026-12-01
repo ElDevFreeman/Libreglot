@@ -6,6 +6,15 @@ namespace Libreglot.Application.Tests.Games;
 
 public class MemoryMatchGameTests
 {
+    [Fact]
+    public void Each_pair_has_a_target_and_a_native_card()
+    {
+        var board = NewBoard();
+
+        Assert.All(board.Cards.GroupBy(c => c.PairId), pair =>
+            Assert.Equal([MemoryCardSide.Target, MemoryCardSide.Native], pair.Select(c => c.Side).Order()));
+    }
+
     private static MemoryBoard NewBoard() => MemoryMatchGame.CreateBoard(
     [
         new VocabularyWord("apple", "manzana", "Food", CefrLevel.A1),

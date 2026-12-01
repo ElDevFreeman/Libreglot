@@ -1,0 +1,47 @@
+using Libreglot.Infrastructure.Content;
+
+namespace Libreglot.Application.Tests.Content;
+
+/// <summary>Guards the community-editable files in Infrastructure/Content against typos.</summary>
+public class ContentFilesTests
+{
+    private static readonly ContentStore Store = new();
+
+    public static TheoryData<string> CourseIds => new(Store.CourseIds);
+
+    [Fact]
+    public async Task English_for_spanish_course_is_installed()
+    {
+        var courses = await new ContentCourseCatalog(Store).GetAllAsync();
+
+        var course = Assert.Single(courses, c => c.Id == "en-es");
+        Assert.Equal("en-US", course.Target.SpeechLocale);
+    }
+
+    [Theory]
+    [MemberData(nameof(CourseIds))]
+    public async Task Every_course_file_parses_and_has_content(string courseId)
+    {
+        Assert.NotEmpty(await new ContentDictationRepository(Store).GetByLevelAsync(courseId, null));
+        Assert.NotEmpty(await new ContentSentenceRepository(Store).GetByLevelAsync(courseId, null));
+        Assert.NotEmpty(await new ContentVocabularyRepository(Store).GetAllAsync(courseId));
+        Assert.NotNull(await new ContentIrregularVerbRepository(Store).GetAllAsync(courseId));
+    }
+
+    [Theory]
+    [MemberData(nameof(CourseIds))]
+    public async Task Every_listed_lesson_has_a_markdown_file(string courseId)
+    {
+        var repository = new ContentLessonRepository(Store);
+        var lessons = await repository.GetAllAsync(courseId);
+
+        Assert.All(lessons, l => Assert.False(string.IsNullOrWhiteSpace(repository.GetContentHtmlAsync(courseId, l.Slug).Result), l.Slug));
+        Assert.Equal(lessons.Count, lessons.Select(l => l.Slug).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Unknown_course_has_no_content()
+    {
+        Assert.Empty(await new ContentVocabularyRepository(Store).GetAllAsync("xx-yy"));
+    }
+}

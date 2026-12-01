@@ -8,10 +8,10 @@ public sealed class WebSpeechService(IJSRuntime js) : ISpeechService, IAsyncDisp
 {
     private IJSObjectReference? _module;
 
-    public async Task SpeakAsync(string text, double rate = 1.0, CancellationToken ct = default)
+    public async Task SpeakAsync(string text, string locale, double rate = 1.0, CancellationToken ct = default)
     {
         _module ??= await js.InvokeAsync<IJSObjectReference>("import", ct, "./_content/Libreglot.Shared/js/speech.js");
-        await _module.InvokeVoidAsync("speak", ct, text, rate);
+        await _module.InvokeVoidAsync("speak", ct, text, locale, rate);
     }
 
     public async ValueTask DisposeAsync()

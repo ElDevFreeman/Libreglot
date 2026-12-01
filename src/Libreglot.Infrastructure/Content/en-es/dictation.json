@@ -1,0 +1,15 @@
+[
+  { "text": "Can I get a large coffee, please?", "translation": "¿Me da un café grande, por favor?", "context": "Ordering at a coffee shop", "level": "A1" },
+  { "text": "Where have you been all day?", "translation": "¿Dónde has estado todo el día?", "context": "A worried roommate", "level": "A1" },
+  { "text": "I'm sorry, I didn't catch your name.", "translation": "Perdón, no escuché tu nombre.", "context": "Meeting someone at a party", "level": "A1" },
+  { "text": "We're going to be late again.", "translation": "Vamos a llegar tarde otra vez.", "context": "Rushing out of the apartment", "level": "A1" },
+  { "text": "Don't worry, I've got this.", "translation": "No te preocupes, yo me encargo.", "context": "A friend offering help", "level": "A2" },
+  { "text": "You should have told me earlier.", "translation": "Me lo deberías haber dicho antes.", "context": "An argument between siblings", "level": "A2" },
+  { "text": "I can't believe you did that!", "translation": "¡No puedo creer que hayas hecho eso!", "context": "A surprised best friend", "level": "A2" },
+  { "text": "Let's grab something to eat after work.", "translation": "Vamos a comer algo después del trabajo.", "context": "Coworkers at the office", "level": "A2" },
+  { "text": "If I were you, I'd take the job.", "translation": "Si yo fuera tú, aceptaría el trabajo.", "context": "Giving career advice", "level": "B1" },
+  { "text": "It's not what it looks like, I can explain.", "translation": "No es lo que parece, puedo explicarlo.", "context": "A classic sitcom misunderstanding", "level": "B1" },
+  { "text": "We need to talk about what happened last night.", "translation": "Tenemos que hablar de lo que pasó anoche.", "context": "A serious conversation", "level": "B1" },
+  { "text": "I've been meaning to call you for weeks.", "translation": "He querido llamarte desde hace semanas.", "context": "Catching up with an old friend", "level": "B2" },
+  { "text": "Had I known, I would never have agreed to it.", "translation": "De haberlo sabido, nunca habría aceptado.", "context": "A courtroom drama", "level": "C1" }
+]
