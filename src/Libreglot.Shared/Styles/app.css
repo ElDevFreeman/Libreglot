@@ -75,6 +75,12 @@
   --ill-ink: var(--color-base-content);
 }
 
+/* --ill-ink is hair and small dark details. base-content is white in dark themes, which made the
+   hair white; use a dark brown that still stands out from the dark background. */
+[data-theme="dracula"] .illustration {
+  --ill-ink: oklch(45% 0.06 45);
+}
+
 /* Corporate's primary is already strong and its base is pure white. Mix in oklab: oklch would
    shift the hue toward purple when blending with an achromatic color. */
 [data-theme="corporate"] .illustration {
