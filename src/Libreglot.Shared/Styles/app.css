@@ -147,6 +147,28 @@
   outline-offset: 2px;
 }
 
+/* Theme change wave (js/theme.js): drop the default cross-fade of the view transition. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The switch stays out of the snapshot and is painted live above the wave,
+   so its own animation (sun, moon, clouds, stars) is seen in full. */
+.theme-switch {
+  view-transition-name: theme-switch;
+}
+
+::view-transition-group(theme-switch),
+::view-transition-new(theme-switch) {
+  animation: none;
+}
+
+::view-transition-old(theme-switch) {
+  display: none;
+}
+
 /* Dictation: live letter feedback. Winter's success color is too pale for text. */
 .typed-ok { color: var(--color-success); }
 .typed-bad { color: var(--color-error); }
