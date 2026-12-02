@@ -28,23 +28,39 @@ else if (_lessons.Count == 0)
 }
 else
 {
-    <div class="grid gap-4 md:grid-cols-2">
-        @foreach (var lesson in _lessons)
+    <div class="flex flex-col gap-4">
+        @foreach (var (group, i) in Groups.Select((g, i) => (g, i)))
         {
-            <a href="lessons/@lesson.Slug" class="card bg-base-100 shadow transition hover:shadow-lg">
-                <div class="card-body">
-                    <div class="flex items-center gap-2">
-                        <LevelBadge Level="lesson.Level" />
-                        <span class="badge badge-ghost">@lesson.Category</span>
+            <details class="collapse collapse-arrow bg-base-100 shadow" open="@(i == 0)">
+                <summary class="collapse-title flex items-center gap-3">
+                    @if (group.Level is { } level)
+                    {
+                        <LevelBadge Level="level" />
+                    }
+                    <span class="font-display text-lg">@group.Title</span>
+                    <span class="badge badge-ghost font-numeric">@group.Lessons.Count</span>
+                </summary>
+                <div class="collapse-content">
+                    <div class="grid gap-4 pt-2 md:grid-cols-2">
+                        @foreach (var lesson in group.Lessons)
+                        {
+                            <a href="lessons/@lesson.Slug" class="card bg-base-200 transition hover:shadow-lg">
+                                <div class="card-body">
+                                    <div class="flex items-center gap-2">
+                                        <LevelBadge Level="lesson.Level" />
+                                        <span class="badge badge-ghost">@lesson.Category</span>
+                                    </div>
+                                    <h2 class="card-title">@lesson.Title</h2>
+                                    <p class="font-light opacity-70">@lesson.Summary</p>
+                                </div>
+                            </a>
+                        }
                     </div>
-                    <h2 class="card-title">@lesson.Title</h2>
-                    <p class="font-light opacity-70">@lesson.Summary</p>
                 </div>
-            </a>
+            </details>
         }
     </div>
 }
-
 @code {
     [CascadingParameter] public Course Course { get; set; } = default!;
 
@@ -58,4 +74,20 @@ else
         _level = level;
         _lessons = await Lessons.GetCatalogAsync(level);
     }
+
+    private const int UnitsPerBlock = 10;
+
+    private sealed record LessonGroup(CefrLevel? Level, string Title, IReadOnlyList<Lesson> Lessons);
+
+    // Course units come in blocks of ten per level; lessons without a unit are the standalone basics.
+    private IEnumerable<LessonGroup> Groups =>
+        _lessons!
+            .GroupBy(l => l.Unit is { } unit ? (Level: (CefrLevel?)l.Level, Block: (unit - 1) / UnitsPerBlock) : (Level: null, Block: -1))
+            .Select(g =>
+            {
+                if (g.Key.Level is null) return new LessonGroup(null, "Lecciones básicas", g.ToList());
+                var first = g.Key.Block * UnitsPerBlock + 1;
+                var last = g.Max(l => l.Unit!.Value);
+                return new LessonGroup(g.Key.Level, $"Unidades {first}–{last}", g.ToList());
+            });
 }
