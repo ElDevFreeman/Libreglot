@@ -1,7 +1,6 @@
 using Libreglot.Application.Abstractions;
 using Libreglot.Application.Courses;
 using Libreglot.Domain.Entities;
-using Libreglot.Domain.Enums;
 
 namespace Libreglot.Application.Games;
 
@@ -12,11 +11,11 @@ public sealed record SentencePuzzle(SentenceExercise Exercise, IReadOnlyList<Wor
 
 public sealed class SentenceBuilderGame(ISentenceRepository repository, CourseService courses, IRandomizer randomizer)
 {
-    public async Task<IReadOnlyList<SentencePuzzle>> CreateRoundAsync(CefrLevel? level, int count = 8, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SentencePuzzle>> CreateRoundAsync(PracticeFilter filter, int count = 8, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
-        var exercises = await repository.GetByLevelAsync(course.Id, level, ct);
-        return randomizer.Shuffle(exercises)
+        var exercises = await repository.GetByLevelAsync(course.Id, filter.Level, ct);
+        return randomizer.Shuffle(exercises.Where(e => filter.Matches(e.Level, e.Unit)))
             .Take(count)
             .Select(e => new SentencePuzzle(e, Scramble(e.Words)))
             .ToList();

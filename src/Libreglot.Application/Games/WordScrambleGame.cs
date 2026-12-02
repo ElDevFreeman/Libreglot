@@ -8,11 +8,11 @@ public sealed record ScrambledWord(VocabularyWord Word, IReadOnlyList<char> Lett
 
 public sealed class WordScrambleGame(IVocabularyRepository repository, CourseService courses, IRandomizer randomizer)
 {
-    public async Task<IReadOnlyList<ScrambledWord>> CreateRoundAsync(int count = 10, CancellationToken ct = default)
+    public async Task<IReadOnlyList<ScrambledWord>> CreateRoundAsync(PracticeFilter filter, int count = 10, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
         var words = await repository.GetAllAsync(course.Id, ct);
-        return randomizer.Shuffle(words)
+        return randomizer.Shuffle(words.Where(w => filter.Matches(w.Level, w.Unit)))
             .Take(count)
             .Select(w => new ScrambledWord(w, Scramble(w.Term)))
             .ToList();

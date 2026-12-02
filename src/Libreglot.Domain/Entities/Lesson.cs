@@ -5,7 +5,7 @@ namespace Libreglot.Domain.Entities;
 
 public sealed class Lesson : Entity
 {
-    public Lesson(string slug, string title, string summary, CefrLevel level, LessonCategory category, int order)
+    public Lesson(string slug, string title, string summary, CefrLevel level, LessonCategory category, int order, int? unit = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -16,6 +16,7 @@ public sealed class Lesson : Entity
         Level = level;
         Category = category;
         Order = order;
+        Unit = unit;
     }
 
     public string Slug { get; }
@@ -24,4 +25,7 @@ public sealed class Lesson : Entity
     public CefrLevel Level { get; }
     public LessonCategory Category { get; }
     public int Order { get; }
+
+    /// <summary>Course unit it belongs to (numbered per level), if any.</summary>
+    public int? Unit { get; }
 }

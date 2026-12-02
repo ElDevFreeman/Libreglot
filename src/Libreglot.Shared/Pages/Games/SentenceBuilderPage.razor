@@ -10,12 +10,12 @@
 
 @if (_round is null)
 {
-    <LevelPicker Title="Elige tu nivel" AllowAll="true" OnPick="StartAsync" />
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
 }
 else if (_round.Count == 0)
 {
     <div role="alert" class="alert">
-        <InformationCircleIcon class="size-5" /> No hay oraciones para ese nivel todavía.
+        <InformationCircleIcon class="size-5" /> No hay oraciones para esa selecciía.
         <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
     </div>
 }
@@ -78,6 +78,7 @@ else
 }
 
 @code {
+    private PracticeFilter _filter = PracticeFilter.All;
     private IReadOnlyList<SentencePuzzle>? _round;
     private readonly List<WordTile> _picked = [];
     private int _index, _correct;
@@ -90,9 +91,10 @@ else
         null => "border-base-300"
     };
 
-    private async Task StartAsync(CefrLevel? level)
+    private async Task StartAsync(PracticeFilter filter)
     {
-        _round = await Game.CreateRoundAsync(level);
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
         _index = _correct = 0;
         Reset();
     }

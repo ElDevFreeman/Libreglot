@@ -12,12 +12,12 @@
 
 @if (_phrases is null)
 {
-    <LevelPicker AllowAll="true" OnPick="StartAsync" />
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
 }
 else if (_phrases.Count == 0)
 {
     <div role="alert" class="alert">
-        <InformationCircleIcon class="size-5" /> No hay frases para ese nivel todavía.
+        <InformationCircleIcon class="size-5" /> No hay frases para esa selecciía.
         <button class="btn btn-sm" @onclick="Reset">Elegir otro</button>
     </div>
 }
@@ -132,6 +132,7 @@ else
 
     [CascadingParameter] public Course Course { get; set; } = default!;
 
+    private PracticeFilter _filter = PracticeFilter.All;
     private IReadOnlyList<DictationPhrase>? _phrases;
     private readonly List<int> _scores = [];
     private int _index;
@@ -165,9 +166,10 @@ else
 
     private int AverageScore => _scores.Count == 0 ? 0 : (int)_scores.Average();
 
-    private async Task StartAsync(CefrLevel? level)
+    private async Task StartAsync(PracticeFilter filter)
     {
-        _phrases = await Dictation.CreateSessionAsync(level);
+        _filter = filter;
+        _phrases = await Dictation.CreateSessionAsync(filter);
         _scores.Clear();
         _index = 0;
         ResetPhrase();

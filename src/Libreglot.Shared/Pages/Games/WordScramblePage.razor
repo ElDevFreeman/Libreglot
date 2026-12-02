@@ -10,11 +10,18 @@
 
 @if (_round is null)
 {
-    <span class="loading loading-dots loading-lg"></span>
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
 }
 else if (_index >= _round.Count)
 {
-    <GameSummary Activity="PracticeActivity.WordScramble" Correct="_correct" Total="_round.Count" OnRestart="StartAsync" />
+    <GameSummary Activity="PracticeActivity.WordScramble" Correct="_correct" Total="_round.Count" OnRestart="() => _round = null" />
 }
 else
 {
@@ -75,11 +82,12 @@ else
     private int _index, _correct;
     private bool? _checked;
 
-    protected override Task OnInitializedAsync() => StartAsync();
+    private PracticeFilter _filter = PracticeFilter.All;
 
-    private async Task StartAsync()
+    private async Task StartAsync(PracticeFilter filter)
     {
-        _round = await Game.CreateRoundAsync();
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
         _index = _correct = 0;
         Reset();
     }

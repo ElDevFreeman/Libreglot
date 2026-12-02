@@ -11,16 +11,20 @@
 
 @if (_board is null)
 {
-    <div class="card bg-base-100 shadow">
-        <div class="card-body items-center text-center">
-            <h2 class="card-title">¿Cuántos pares?</h2>
-            <div class="join">
-                @foreach (var pairs in new[] { 4, 6, 8 })
-                {
-                    <button class="btn join-item btn-outline" @onclick="() => StartAsync(pairs)">@pairs pares</button>
-                }
-            </div>
+    <PracticePicker Initial="_filter" OnPick="StartAsync">
+        <div class="join" role="group" aria-label="Cantidad de pares">
+            @foreach (var pairs in new[] { 4, 6, 8 })
+            {
+                <button class="btn join-item @(_pairs == pairs ? "btn-primary" : "btn-outline")" aria-pressed="@(_pairs == pairs)" @onclick="() => _pairs = pairs">@pairs pares</button>
+            }
         </div>
+    </PracticePicker>
+}
+else if (_board.TotalPairs < 2)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay suficientes palabras para esa selección.
+        <button class="btn btn-sm" @onclick="() => _board = null">Elegir otro</button>
     </div>
 }
 else
@@ -81,7 +85,14 @@ else
     private MemoryBoard? _board;
     private readonly CancellationTokenSource _cts = new();
 
-    private async Task StartAsync(int pairs) => _board = await Game.CreateBoardAsync(pairs);
+    private PracticeFilter _filter = PracticeFilter.All;
+    private int _pairs = 6;
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _board = await Game.CreateBoardAsync(filter, _pairs);
+    }
 
     private async Task FlipAsync(MemoryCard card)
     {

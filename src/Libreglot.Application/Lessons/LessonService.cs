@@ -16,6 +16,13 @@ public sealed class LessonService(ILessonRepository repository, CourseService co
         return level is null ? lessons : lessons.Where(l => l.Level == level).ToList();
     }
 
+    /// <summary>Course units in lesson order (lessons that carry a unit number in lessons.json).</summary>
+    public async Task<IReadOnlyList<CourseUnit>> GetUnitsAsync(CefrLevel? level = null, CancellationToken ct = default) =>
+        (await GetCatalogAsync(level, ct))
+            .Where(l => l.Unit is not null)
+            .Select(l => new CourseUnit(l.Level, l.Unit!.Value, l.Title, l.Slug))
+            .ToList();
+
     public async Task<LessonDetail?> GetLessonAsync(string slug, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);

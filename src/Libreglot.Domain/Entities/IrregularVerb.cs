@@ -5,7 +5,7 @@ namespace Libreglot.Domain.Entities;
 
 public sealed class IrregularVerb : Entity
 {
-    public IrregularVerb(string baseForm, string pastSimple, string pastParticiple, string translation, CefrLevel level)
+    public IrregularVerb(string baseForm, string pastSimple, string pastParticiple, string translation, CefrLevel level, int? unit = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseForm);
         ArgumentException.ThrowIfNullOrWhiteSpace(pastSimple);
@@ -16,6 +16,7 @@ public sealed class IrregularVerb : Entity
         PastParticiple = pastParticiple;
         Translation = translation;
         Level = level;
+        Unit = unit;
     }
 
     public string BaseForm { get; }
@@ -28,6 +29,9 @@ public sealed class IrregularVerb : Entity
 
     public string Translation { get; }
     public CefrLevel Level { get; }
+
+    /// <summary>Course unit where the verb first appears (numbered per level), if any.</summary>
+    public int? Unit { get; }
 
     public bool IsCorrectPastSimple(string answer) => MatchesAny(PastSimple, answer);
 

@@ -9,7 +9,14 @@
 
 @if (_verbs is null)
 {
-    <LevelPicker Title="¿Hasta qué nivel?" OnPick="level => StartAsync(level ?? CefrLevel.C2)" />
+    <PracticePicker Initial="_filter" UnitLabel="Hasta la unidad" AllUnitsLabel="Todo el nivel" Title="¿Hasta dónde has estudiado?" OnPick="StartAsync" />
+}
+else if (_verbs.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> Todavía no hay verbos irregulares hasta ese punto.
+        <button class="btn btn-sm" @onclick="() => _verbs = null">Elegir otro</button>
+    </div>
 }
 else if (_index >= _verbs.Count)
 {
@@ -83,14 +90,16 @@ else
 }
 
 @code {
+    private PracticeFilter _filter = PracticeFilter.All;
     private IReadOnlyList<IrregularVerb>? _verbs;
     private int _index, _correct, _streak, _bestStreak;
     private string _pastSimple = "", _pastParticiple = "";
     private VerbAnswerResult? _result;
 
-    private async Task StartAsync(CefrLevel maxLevel)
+    private async Task StartAsync(PracticeFilter upTo)
     {
-        _verbs = await Game.CreateRoundAsync(maxLevel);
+        _filter = upTo;
+        _verbs = await Game.CreateRoundAsync(upTo);
         _index = _correct = _streak = _bestStreak = 0;
         ResetInputs();
     }

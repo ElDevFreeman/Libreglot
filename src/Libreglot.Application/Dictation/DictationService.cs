@@ -7,11 +7,11 @@ namespace Libreglot.Application.Dictation;
 
 public sealed class DictationService(IDictationRepository repository, CourseService courses, IRandomizer randomizer, DictationChecker checker)
 {
-    public async Task<IReadOnlyList<DictationPhrase>> CreateSessionAsync(CefrLevel? level, int count = 5, CancellationToken ct = default)
+    public async Task<IReadOnlyList<DictationPhrase>> CreateSessionAsync(PracticeFilter filter, int count = 5, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
-        var phrases = await repository.GetByLevelAsync(course.Id, level, ct);
-        return randomizer.Shuffle(phrases).Take(count).ToList();
+        var phrases = await repository.GetByLevelAsync(course.Id, filter.Level, ct);
+        return randomizer.Shuffle(phrases.Where(p => filter.Matches(p.Level, p.Unit))).Take(count).ToList();
     }
 
     public DictationResult Check(DictationPhrase phrase, string typed) => checker.Check(phrase.Text, typed);

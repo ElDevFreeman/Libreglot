@@ -1,0 +1,71 @@
+@using System.Text.RegularExpressions
+@inject LessonService Lessons
+
+@* Choose what to practice: all, one level, or one unit of a level (units come from lessons.json). *@
+<div class="card bg-base-100 shadow">
+    <div class="card-body items-center gap-4 text-center">
+        <h2 class="card-title">@Title</h2>
+        <div class="flex flex-wrap justify-center gap-2">
+            <button class="btn @(_level is null ? "btn-primary" : "btn-outline")" aria-pressed="@(_level is null)" @onclick="() => Select(null)">Todos</button>
+            @foreach (var level in Enum.GetValues<CefrLevel>())
+            {
+                <button class="btn @(_level == level ? "btn-primary" : "btn-outline")" aria-pressed="@(_level == level)" @onclick="() => Select(level)">@level</button>
+            }
+        </div>
+
+        @if (LevelUnits.Count > 0)
+        {
+            <label class="w-full max-w-md">
+                <span class="mb-1 block text-sm font-light opacity-70">@UnitLabel</span>
+                <select class="select w-full" @bind="_unit">
+                    <option value="">@AllUnitsLabel</option>
+                    @foreach (var unit in LevelUnits)
+                    {
+                        <option value="@unit.Number">@unit.Number · @ShortTitle(unit)</option>
+                    }
+                </select>
+            </label>
+        }
+
+        @ChildContent
+
+        <button class="btn btn-secondary" @onclick="StartAsync"><PlayIcon class="size-5" /> Empezar</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "¿Qué quieres practicar?";
+
+    /// <summary>"Hasta la unidad" for cumulative activities such as irregular verbs.</summary>
+    [Parameter] public string UnitLabel { get; set; } = "Unidad";
+    [Parameter] public string AllUnitsLabel { get; set; } = "Todas las unidades";
+
+    [Parameter] public PracticeFilter? Initial { get; set; }
+    [Parameter] public EventCallback<PracticeFilter> OnPick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private IReadOnlyList<CourseUnit> _units = [];
+    private CefrLevel? _level;
+    private string _unit = "";
+
+    private IReadOnlyList<CourseUnit> LevelUnits => _level is null ? [] : _units.Where(u => u.Level == _level).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _level = Initial?.Level;
+        _unit = Initial?.Unit?.ToString() ?? "";
+        _units = await Lessons.GetUnitsAsync();
+    }
+
+    private void Select(CefrLevel? level)
+    {
+        _level = level;
+        _unit = "";
+    }
+
+    private Task StartAsync() =>
+        OnPick.InvokeAsync(new PracticeFilter(_level, _level is not null && int.TryParse(_unit, out var n) ? n : null));
+
+    // "Unit 5 · The New Guy from Manchester" → "The New Guy from Manchester"
+    private static string ShortTitle(CourseUnit unit) => Regex.Replace(unit.Title, @"^Unit\s+\d+\s*[·—–-]\s*", "");
+}

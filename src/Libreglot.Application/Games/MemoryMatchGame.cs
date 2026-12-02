@@ -89,10 +89,15 @@ public sealed class MemoryBoard
 
 public sealed class MemoryMatchGame(IVocabularyRepository repository, CourseService courses, IRandomizer randomizer)
 {
-    public async Task<MemoryBoard> CreateBoardAsync(int pairs = 6, CancellationToken ct = default)
+    public async Task<MemoryBoard> CreateBoardAsync(PracticeFilter filter, int pairs = 6, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
-        var words = randomizer.Shuffle(await repository.GetAllAsync(course.Id, ct)).Take(pairs).ToList();
+        var all = await repository.GetAllAsync(course.Id, ct);
+        // Different words can share a translation; keep one per translation so every pair is unambiguous.
+        var words = randomizer.Shuffle(all.Where(w => filter.Matches(w.Level, w.Unit)))
+            .DistinctBy(w => w.Translation.Trim().ToLowerInvariant())
+            .Take(pairs)
+            .ToList();
 
         var cards = words.SelectMany((w, pairId) => new[]
         {
