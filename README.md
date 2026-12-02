@@ -105,7 +105,7 @@ Content/
     └── irregular-verbs.json
 ```
 
-Para crear un curso nuevo (por ejemplo, francés para hispanohablantes) copia `en-es` como `fr-es`, edita `course.json` y traduce los archivos. El curso aparece solo en el menú. `dotnet test` comprueba que todos los archivos se puedan leer.
+Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia `fr-es` como `pt-es`, edita `course.json` y traduce los archivos. El curso aparece solo en el menú. `dotnet test` comprueba que todos los archivos se puedan leer.
 
 ## Próximos pasos (roadmap)
 
@@ -113,10 +113,12 @@ Para crear un curso nuevo (por ejemplo, francés para hispanohablantes) copia `e
 - [x] Persistencia con SQLite y EF Core (progreso, XP, rachas)
 - [x] Soporte multilenguaje: cursos con idioma que se aprende + idioma nativo, progreso separado por curso
 - [x] Contenido en archivos JSON/Markdown por curso (`Content/en-es/`…) para que la comunidad contribuya sin tocar C#
-- [x] Audios pregenerados con voces libres distintas por personaje (Kokoro)
+- [x] Audios pregenerados con voces libres distintas por personaje (Kokoro, Piper)
+- [x] Curso de francés A1 (40 unidades, historia «Rue des Tilleuls»)
+- [x] Cuentas en la web (correo y contraseña, o Google): el progreso te sigue en cualquier navegador
+- [x] Repaso inteligente (SM-2) con lo que fallas
 - [ ] Traducir la interfaz al idioma nativo de cada curso (hoy está en español)
-- [ ] Cursos nuevos: francés, portugués, japonés…
-- [ ] Repetición espaciada (SM-2 o FSRS) con las palabras que fallas
+- [ ] Más cursos: francés A2+, portugués, japonés…
 - [ ] Escenas de YouTube con subtítulos (IFrame API) para dictado con audio real
 - [ ] Práctica de pronunciación con reconocimiento de voz
 
@@ -129,7 +131,12 @@ Libreglot es software libre y no tiene fines de lucro.
 
 Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
 
-Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con la voz libre [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0) y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0). Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
+Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con voces libres y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0):
+
+- Inglés: [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0).
+- Francés: voces [Piper](https://github.com/rhasspy/piper) entrenadas con datos libres: *siwis* ([SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353), CC BY 4.0), *upmc* jessica y pierre ([UPMC](https://github.com/marytts/upmc-pierre-data), CC BY-SA 4.0), *tom* y *tjiho* ([Tjiho](https://git.bksp.space/Tjiho/French-tts-model-piper), AGPL-3.0).
+
+Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
 
 Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuente [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL) e interruptor de tema basado en [Uiverse.io](https://uiverse.io/juanpabl0svn/mighty-fireant-46) (MIT).
 

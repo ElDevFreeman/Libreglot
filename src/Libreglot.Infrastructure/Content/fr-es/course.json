@@ -1,0 +1,15 @@
+{
+  "target": { "code": "fr", "name": "Francés", "speechLocale": "fr-FR" },
+  "native": { "code": "es", "name": "Español", "speechLocale": "es-MX" },
+  "title": "Francés para hispanohablantes",
+  "description": "Acompaña a Lucía en su año en Lyon: diálogos al estilo de las series, gramática clara y minijuegos.",
+  "greeting": "On pratique le français ?",
+  "speakers": {
+    "lucia": "Lucía",
+    "camille": "Camille",
+    "hugo": "Hugo",
+    "karim": "Karim",
+    "lea": "Léa",
+    "odile": "Madame Bernard"
+  }
+}

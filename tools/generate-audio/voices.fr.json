@@ -1,0 +1,10 @@
+{
+  "//": "Character -> Piper (VITS) voice. Free models only: siwis (CC BY 4.0), upmc jessica/pierre (CC BY-SA 4.0), tom and tjiho (AGPL-3.0). Pitch/speed tell apart characters sharing a model.",
+  "lucia": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 1.0, "pitch": 1.0 },
+  "camille": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 0, "speed": 1.0, "pitch": 1.0 },
+  "lea": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 0, "speed": 1.05, "pitch": 1.12 },
+  "odile": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 0.92, "pitch": 0.9 },
+  "hugo": { "model": "vits-piper-fr_FR-tom-medium", "sid": 0, "speed": 1.0, "pitch": 1.0 },
+  "karim": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 1, "speed": 1.0, "pitch": 1.0 },
+  "narrator": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 0.95, "pitch": 0.94 }
+}

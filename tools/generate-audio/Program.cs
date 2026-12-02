@@ -1,4 +1,4 @@
-// Generates the dictation MP3s of a course with Kokoro (via sherpa-onnx) and ffmpeg. See README.md.
+// Generates the dictation MP3s of a course with Kokoro or Piper (via sherpa-onnx) and ffmpeg. See README.md.
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
@@ -9,8 +9,9 @@ var repo = FindRepoRoot();
 var course = opts.GetValueOrDefault("course", "en-es");
 var tts = opts.GetValueOrDefault("tts") ?? Environment.GetEnvironmentVariable("SHERPA_TTS")
           ?? throw new ArgumentException("--tts <path to sherpa-onnx-offline-tts.exe> (or SHERPA_TTS) is required");
+// Kokoro: --model is the kokoro folder. Piper (VITS): --model is a folder holding the vits-piper-* model folders.
 var model = opts.GetValueOrDefault("model") ?? Environment.GetEnvironmentVariable("KOKORO_DIR")
-            ?? throw new ArgumentException("--model <kokoro-int8-en-v0_19 folder> (or KOKORO_DIR) is required");
+            ?? throw new ArgumentException("--model <model folder> (or KOKORO_DIR) is required");
 var ffmpeg = opts.GetValueOrDefault("ffmpeg", "ffmpeg");
 var jobs = int.Parse(opts.GetValueOrDefault("jobs", Math.Max(1, Environment.ProcessorCount / 3).ToString()));
 var force = opts.ContainsKey("force");
@@ -18,10 +19,13 @@ var force = opts.ContainsKey("force");
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 var phrases = JsonSerializer.Deserialize<List<Phrase>>(
     File.ReadAllText(Path.Combine(repo, "src", "Libreglot.Infrastructure", "Content", course, "dictation.json")), json)!;
+// A voice is a Kokoro speaker id (number) or { "model": "vits-piper-…", "sid": 0, "speed": 1.0, "pitch": 1.0 }.
 var voices = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"voices.{course.Split('-')[0]}.json")), json)!
-    .Where(kv => kv.Value.ValueKind == JsonValueKind.Number)
-    .ToDictionary(kv => kv.Key, kv => kv.Value.GetInt32());
+    .Where(kv => kv.Value.ValueKind is JsonValueKind.Number or JsonValueKind.Object)
+    .ToDictionary(kv => kv.Key, kv => kv.Value.ValueKind == JsonValueKind.Number
+        ? new Voice(null, kv.Value.GetInt32(), 1, 1)
+        : kv.Value.Deserialize<Voice>(json)!);
 
 var outDir = Path.Combine(repo, "src", "Libreglot.Shared", "wwwroot", "audio", course);
 Directory.CreateDirectory(outDir);
@@ -47,14 +51,18 @@ await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism =
     var wav = Path.Combine(tmp, Path.ChangeExtension(w.File, ".wav"));
     try
     {
-        await RunAsync(tts, [
-            $"--kokoro-model={model}/model.int8.onnx", $"--kokoro-voices={model}/voices.bin",
-            $"--kokoro-tokens={model}/tokens.txt", $"--kokoro-data-dir={model}/espeak-ng-data",
-            "--num-threads=2", $"--sid={voices[w.Speaker]}", $"--output-filename={wav}", w.Text], ct);
-        // Mono MP3 ~48 kbps; a short fade avoids clicks; trailing silence is trimmed.
+        var voice = voices[w.Speaker];
+        string[] engine = voice.Model is null
+            ? [$"--kokoro-model={model}/model.int8.onnx", $"--kokoro-voices={model}/voices.bin",
+               $"--kokoro-tokens={model}/tokens.txt", $"--kokoro-data-dir={model}/espeak-ng-data"]
+            : PiperArgs(Path.Combine(model, voice.Model), voice.Speed > 0 ? voice.Speed : 1);
+        await RunAsync(tts, [.. engine, "--num-threads=2", $"--sid={voice.Sid}", $"--output-filename={wav}", w.Text], ct);
+        // Mono MP3 ~48 kbps; a short fade avoids clicks; trailing silence is trimmed. Pitch shifts one model into
+        // several characters (rubberband keeps the tempo).
+        var pitch = voice.Pitch is > 0 and not 1 ? FormattableString.Invariant($"rubberband=pitch={voice.Pitch},") : "";
         await RunAsync(ffmpeg, [
             "-y", "-loglevel", "error", "-i", wav,
-            "-af", "areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,afade=t=in:d=0.01",
+            "-af", $"{pitch}areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,afade=t=in:d=0.01",
             "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "48k", Path.Combine(outDir, w.File)], ct);
         Console.WriteLine($"[{Interlocked.Increment(ref done)}/{todo.Count}] {w.Speaker,-9} {w.Text}");
     }
@@ -109,4 +117,13 @@ static string FindRepoRoot()
     throw new DirectoryNotFoundException("Run inside the Libreglot repository.");
 }
 
+static string[] PiperArgs(string dir, double speed)
+{
+    var onnx = Directory.EnumerateFiles(dir, "*.onnx").Single();
+    return [$"--vits-model={onnx}", $"--vits-tokens={dir}/tokens.txt", $"--vits-data-dir={dir}/espeak-ng-data",
+            FormattableString.Invariant($"--vits-length-scale={1 / speed}")];
+}
+
 internal sealed record Phrase(string Text, string? Speaker);
+
+internal sealed record Voice(string? Model, int Sid, double Speed, double Pitch);
