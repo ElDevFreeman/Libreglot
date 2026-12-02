@@ -17,9 +17,11 @@ public sealed class SentenceBuilderGame(ISentenceRepository repository, CourseSe
         var exercises = await repository.GetByLevelAsync(course.Id, filter.Level, ct);
         return randomizer.Shuffle(exercises.Where(e => filter.Matches(e.Level, e.Unit)))
             .Take(count)
-            .Select(e => new SentencePuzzle(e, Scramble(e.Words)))
+            .Select(CreatePuzzle)
             .ToList();
     }
+
+    public SentencePuzzle CreatePuzzle(SentenceExercise exercise) => new(exercise, Scramble(exercise.Words));
 
     /// <summary>Compares word order only; case and surrounding spaces are ignored, punctuation is kept on the tiles.</summary>
     public static bool Check(SentenceExercise exercise, IEnumerable<string> answer) =>

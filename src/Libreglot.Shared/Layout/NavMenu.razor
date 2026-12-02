@@ -35,6 +35,11 @@
             </NavLink>
         </li>
         <li>
+            <NavLink href="review" ActiveClass="menu-active" @onclick="OnNavigate" title="Repaso">
+                <ArrowPathRoundedSquareIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ArrowPathRoundedSquareIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Repaso</span>
+            </NavLink>
+        </li>
+        <li>
             <NavLink href="progress" ActiveClass="menu-active" @onclick="OnNavigate" title="Progreso">
                 <ChartBarIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ChartBarIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Progreso</span>
             </NavLink>

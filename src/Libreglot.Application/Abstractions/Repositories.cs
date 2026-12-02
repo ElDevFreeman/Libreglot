@@ -61,9 +61,19 @@ public interface IPracticeSessionRepository
     Task<IReadOnlyList<PracticeSession>> GetAllAsync(CancellationToken ct = default);
 }
 
+/// <summary>Review queue of the current learner (see <see cref="IUserContext"/>).</summary>
+public interface IReviewRepository
+{
+    Task<IReadOnlyList<ReviewItem>> GetByCourseAsync(string courseId, CancellationToken ct = default);
+    Task<ReviewItem?> FindAsync(string courseId, ReviewKind kind, string key, CancellationToken ct = default);
+
+    /// <summary>Inserts or updates.</summary>
+    Task SaveAsync(ReviewItem item, CancellationToken ct = default);
+}
+
 /// <summary>Moves everything a guest did to the account they just signed in to.</summary>
 public interface IProgressTransfer
 {
-    /// <summary>Sessions are moved; preferences only fill keys the account doesn't have yet.</summary>
+    /// <summary>Sessions and review items are moved; preferences only fill keys the account doesn't have yet.</summary>
     Task TransferAsync(string fromOwnerId, string toOwnerId, CancellationToken ct = default);
 }

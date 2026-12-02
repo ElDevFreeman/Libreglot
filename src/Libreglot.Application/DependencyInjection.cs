@@ -3,6 +3,7 @@ using Libreglot.Application.Dictation;
 using Libreglot.Application.Games;
 using Libreglot.Application.Lessons;
 using Libreglot.Application.Progress;
+using Libreglot.Application.Review;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<MemoryMatchGame>();
         services.AddScoped<LessonService>();
         services.AddScoped<ProgressService>();
+        services.AddScoped<ReviewService>();
         return services;
     }
 }

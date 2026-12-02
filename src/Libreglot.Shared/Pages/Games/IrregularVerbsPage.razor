@@ -1,5 +1,6 @@
 @page "/games/irregular-verbs"
 @inject IrregularVerbGame Game
+@inject ReviewService Review
 
 <PageTitle>Irregular Verbs · Libreglot</PageTitle>
 
@@ -104,11 +105,12 @@ else
         ResetInputs();
     }
 
-    private void Submit(IrregularVerb verb)
+    private async Task Submit(IrregularVerb verb)
     {
         if (_result is not null) return;
 
         _result = IrregularVerbGame.Check(verb, _pastSimple, _pastParticiple);
+        await Review.RecordAsync(verb, _result.IsCorrect);
         if (_result.IsCorrect)
         {
             _correct++;

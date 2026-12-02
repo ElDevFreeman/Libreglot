@@ -63,6 +63,37 @@ public sealed class OwnershipTests : IAsyncLifetime
         Assert.Null(await guestPrefs.GetAsync("course"));
     }
 
+    [Fact]
+    public async Task Review_items_are_saved_per_owner_and_move_on_sign_in()
+    {
+        var now = DateTime.UtcNow;
+        var guest = new ReviewRepository(_factory, new FixedUser("g:1"));
+        var ana = new ReviewRepository(_factory, new FixedUser("u:ana"));
+
+        var apple = new ReviewItem("en-es", ReviewKind.Word, "apple", now);
+        apple.Fail(now);
+        await guest.SaveAsync(apple);
+        apple.Pass(now);
+        await guest.SaveAsync(apple);
+        var shared = new ReviewItem("en-es", ReviewKind.Word, "house", now);
+        await guest.SaveAsync(shared);
+        var anaHouse = new ReviewItem("en-es", ReviewKind.Word, "house", now);
+        anaHouse.Fail(now);
+        anaHouse.Fail(now);
+        await ana.SaveAsync(anaHouse);
+
+        var saved = await guest.FindAsync("en-es", ReviewKind.Word, "apple");
+        Assert.Equal(1, saved!.Repetitions);
+        Assert.Empty(await new ReviewRepository(_factory, new FixedUser("g:2")).GetByCourseAsync("en-es"));
+
+        await new ProgressTransfer(_factory).TransferAsync("g:1", "u:ana");
+
+        var items = await ana.GetByCourseAsync("en-es");
+        Assert.Equal(2, items.Count);
+        Assert.Equal(anaHouse.Ease, items.Single(i => i.Key == "house").Ease);
+        Assert.Empty(await guest.GetByCourseAsync("en-es"));
+    }
+
     private (PracticeSessionRepository, SqlitePreferenceStore) For(string owner)
     {
         var user = new FixedUser(owner);

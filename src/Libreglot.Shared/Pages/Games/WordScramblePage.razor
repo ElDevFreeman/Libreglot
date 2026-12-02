@@ -1,5 +1,6 @@
 @page "/games/word-scramble"
 @inject WordScrambleGame Game
+@inject ReviewService Review
 @inject SoundEffects Sounds
 
 <PageTitle>Word Scramble · Libreglot</PageTitle>
@@ -104,11 +105,12 @@ else
         return Sounds.PlayAsync(Sound.Untap);
     }
 
-    private void Check(ScrambledWord current)
+    private async Task Check(ScrambledWord current)
     {
         var answer = new string(_picked.Select(p => current.Letters[p]).ToArray());
         _checked = WordScrambleGame.Check(current.Word, answer);
         if (_checked.Value) _correct++;
+        await Review.RecordAsync(current.Word, _checked.Value);
     }
 
     private void Next()

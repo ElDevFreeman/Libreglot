@@ -1,5 +1,6 @@
 @page "/dictation"
 @inject DictationService Dictation
+@inject ReviewService Review
 @inject ISpeechService Speech
 @inject IAudioPlayer Audio
 @inject SoundEffects Sounds
@@ -216,6 +217,7 @@ else
     {
         _result = Dictation.Check(phrase, _answer);
         _scores.Add(_result.Score);
+        await Review.RecordAsync(phrase, _result.Score >= PassingScore);
         await Sounds.PlayAsync(_result.IsPerfect ? Sound.Success : _result.Score >= PassingScore ? Sound.Almost : Sound.Error);
     }
 

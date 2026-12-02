@@ -1,0 +1,308 @@
+@page "/review"
+@inject ReviewService Review
+@inject DictationService Dictation
+@inject IAudioPlayer Audio
+@inject ISpeechService Speech
+@inject SoundEffects Sounds
+
+<PageTitle>Repaso · Libreglot</PageTitle>
+
+<PageHeader Title="Repaso" Subtitle="Lo que fallaste vuelve justo antes de que lo olvides." Illustration="man-question-marks">
+    <Icon><ArrowPathRoundedSquareIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_cards is null)
+{
+    @if (_summary is { } s)
+    {
+        <div class="stats stats-vertical mb-6 w-full bg-base-100 shadow sm:stats-horizontal">
+            <div class="stat">
+                <div class="stat-figure text-primary"><ClockIcon class="size-8" /></div>
+                <div class="stat-title">Para hoy</div>
+                <div class="stat-value font-numeric text-primary">@s.Due</div>
+            </div>
+            <div class="stat">
+                <div class="stat-figure text-warning"><AcademicCapIcon class="size-8" /></div>
+                <div class="stat-title">Aprendiendo</div>
+                <div class="stat-value font-numeric">@s.Learning</div>
+            </div>
+            <div class="stat">
+                <div class="stat-figure text-success"><CheckBadgeIcon class="size-8" /></div>
+                <div class="stat-title">Dominadas</div>
+                <div class="stat-value font-numeric text-success">@s.Mastered</div>
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow">
+            <div class="card-body items-center gap-4 text-center">
+                @if (s.Due > 0)
+                {
+                    <p class="font-light opacity-80">Tienes <strong class="font-numeric">@s.Due</strong> @(s.Due == 1 ? "elemento" : "elementos") para repasar.</p>
+                    <button class="btn btn-primary" @onclick="StartAsync"><PlayIcon class="size-5" /> Empezar repaso</button>
+                }
+                else if (s.Learning + s.Mastered == 0)
+                {
+                    <SparklesIcon class="size-10 text-primary" />
+                    <p class="max-w-md font-light opacity-80">
+                        Todavía no hay nada que repasar. Cada vez que falles una palabra, una frase del dictado, una oración
+                        o un verbo, aparecerá aquí para que la practiques en el momento justo.
+                    </p>
+                    <a class="btn btn-primary" href="games"><PuzzlePieceIcon class="size-5" /> Ir a los minijuegos</a>
+                }
+                else
+                {
+                    <CheckCircleIcon class="size-10 text-success" />
+                    <p class="font-light opacity-80">¡Todo al día! @NextDueText</p>
+                }
+            </div>
+        </div>
+
+        <p class="mt-4 flex items-start gap-2 text-sm font-light opacity-60">
+            <InformationCircleIcon class="size-5 shrink-0" />
+            Cada acierto aleja el siguiente repaso (1 día, 6 días, unas semanas…); cada error lo trae de vuelta enseguida.
+        </p>
+    }
+}
+else if (_index >= _cards.Count)
+{
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center text-center">
+            <Illustration Name="woman-rocket-flying" Class="w-40" Alt="¡Repaso terminado!" />
+            <h2 class="font-display text-3xl">¡Repaso terminado!</h2>
+            <p class="my-2 font-numeric text-5xl font-bold text-success">@_correct / @_cards.Count</p>
+            <p class="font-light opacity-70">Lo que fallaste volverá pronto; lo que acertaste, más adelante.</p>
+            <button class="btn btn-primary mt-4" @onclick="BackAsync"><ArrowLeftIcon class="size-5" /> Volver al repaso</button>
+        </div>
+    </div>
+}
+else
+{
+    var card = _cards[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_cards.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-5">
+            <div class="flex items-center justify-between">
+                <span class="badge badge-soft badge-primary gap-1">@KindIcon(card.Item.Kind) @KindLabel(card.Item.Kind)</span>
+                @if (card.Item.Lapses > 0)
+                {
+                    <span class="text-sm font-light opacity-60" title="Veces que volvió a fallarse después de aprenderse">Fallos: <span class="font-numeric">@card.Item.Lapses</span></span>
+                }
+            </div>
+
+            @if (card.Word is { } word)
+            {
+                <div class="text-center">
+                    <p class="text-sm font-light opacity-60">¿Cómo se dice…?</p>
+                    <p class="font-display text-4xl text-primary">@word.Translation</p>
+                </div>
+                <form @onsubmit="() => CheckWordAsync(card, word)">
+                    <input class="input input-lg w-full text-center" @bind="_text" @bind:event="oninput" readonly="@(_checked is not null)"
+                           placeholder="Escribe la palabra" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                </form>
+                @if (_checked is null)
+                {
+                    <button class="btn btn-secondary" @onclick="() => CheckWordAsync(card, word)" disabled="@string.IsNullOrWhiteSpace(_text)"><CheckIcon class="size-5" /> Comprobar</button>
+                }
+                else
+                {
+                    <AnswerFeedback Correct="_checked.Value" CorrectAnswer="@word.Term" OnNext="Next" />
+                }
+            }
+            else if (card.Phrase is { } phrase)
+            {
+                <div class="flex flex-wrap items-center gap-2">
+                    <button class="btn btn-primary" @onclick="() => PlayAsync(phrase, 1.0)" disabled="@_speaking"><PlayIcon class="size-5" /> Escuchar</button>
+                    <button class="btn btn-outline" @onclick="() => PlayAsync(phrase, 0.6)" disabled="@_speaking"><BackwardIcon class="size-5" /> Más lento</button>
+                    <span class="text-sm font-light italic opacity-70"><FilmIcon class="inline size-4" /> @phrase.Context</span>
+                </div>
+                <textarea class="textarea textarea-lg w-full resize-none" rows="2" @bind="_text" @bind:event="oninput" disabled="@(_checked is not null)"
+                          placeholder="Escribe lo que escuchas..." spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+                @if (_checked is null)
+                {
+                    <button class="btn btn-secondary" @onclick="() => CheckPhraseAsync(card, phrase)" disabled="@string.IsNullOrWhiteSpace(_text)"><CheckIcon class="size-5" /> Comprobar</button>
+                }
+                else
+                {
+                    <p class="flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> @phrase.Translation</p>
+                    <AnswerFeedback Correct="_checked.Value" CorrectAnswer="@phrase.Text" OnNext="Next" />
+                }
+            }
+            else if (card.Sentence is { } puzzle)
+            {
+                <p class="flex items-center gap-2 font-light opacity-70"><LanguageIcon class="size-5" /> @puzzle.Exercise.Translation</p>
+                <div class="flex min-h-20 flex-wrap content-start gap-2 rounded-box border-2 border-dashed p-3 @AnswerCss">
+                    @foreach (var tile in _picked)
+                    {
+                        <button class="btn btn-primary btn-sm md:btn-md" disabled="@(_checked is not null)" @onclick="() => _picked.Remove(tile)">@tile.Text</button>
+                    }
+                </div>
+                <div class="flex flex-wrap justify-center gap-2">
+                    @foreach (var tile in puzzle.Tiles)
+                    {
+                        var used = _picked.Contains(tile);
+                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")"
+                                disabled="@(used || _checked is not null)" @onclick="() => PickAsync(tile)">@tile.Text</button>
+                    }
+                </div>
+                @if (_checked is null)
+                {
+                    <button class="btn btn-secondary" @onclick="() => CheckSentenceAsync(card, puzzle)" disabled="@(_picked.Count != puzzle.Tiles.Count)"><CheckIcon class="size-5" /> Comprobar</button>
+                }
+                else
+                {
+                    <AnswerFeedback Correct="_checked.Value" CorrectAnswer="@puzzle.Exercise.Sentence" OnNext="Next" />
+                }
+            }
+            else if (card.Verb is { } verb)
+            {
+                <div class="text-center">
+                    <p class="font-display text-5xl text-primary">@verb.BaseForm</p>
+                    <p class="mt-1 font-light opacity-60">@verb.Translation</p>
+                </div>
+                <form class="grid gap-4 md:grid-cols-2" @onsubmit="() => CheckVerbAsync(card, verb)">
+                    <fieldset class="fieldset">
+                        <legend class="fieldset-legend">Past Simple</legend>
+                        <input class="input input-lg w-full" @bind="_text" readonly="@(_checked is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                    </fieldset>
+                    <fieldset class="fieldset">
+                        <legend class="fieldset-legend">Past Participle</legend>
+                        <input class="input input-lg w-full" @bind="_text2" readonly="@(_checked is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                    </fieldset>
+                    @if (_checked is null)
+                    {
+                        <button type="submit" class="btn btn-secondary md:col-span-2"><CheckIcon class="size-5" /> Comprobar</button>
+                    }
+                </form>
+                @if (_checked is not null)
+                {
+                    <AnswerFeedback Correct="_checked.Value" CorrectAnswer="@($"{verb.BaseForm} · {verb.PastSimple} · {verb.PastParticiple}")" OnNext="Next" />
+                }
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const int PassingScore = 80;
+
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private ReviewSummary? _summary;
+    private IReadOnlyList<ReviewCard>? _cards;
+    private readonly List<WordTile> _picked = [];
+    private int _index, _correct;
+    private bool? _checked;
+    private bool _speaking;
+    private string _text = "", _text2 = "";
+    private string? _loadedFor;
+
+    private string AnswerCss => _checked switch
+    {
+        true => "border-success bg-success/10",
+        false => "border-error bg-error/10",
+        null => "border-base-300"
+    };
+
+    private string NextDueText => _summary?.NextDueAtUtc is { } next
+        ? (next.ToLocalTime().Date <= DateTime.Today.AddDays(1) ? "Lo siguiente vuelve mañana." : $"Lo siguiente vuelve el {next.ToLocalTime():d 'de' MMMM}.")
+        : "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The course can change from the sidebar while this page is open.
+        if (_loadedFor == Course.Id) return;
+        _loadedFor = Course.Id;
+        _cards = null;
+        _summary = await Review.GetSummaryAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        _cards = await Review.CreateSessionAsync();
+        _index = _correct = 0;
+        ResetCard();
+    }
+
+    private async Task BackAsync()
+    {
+        _cards = null;
+        _summary = await Review.GetSummaryAsync();
+    }
+
+    private Task CheckWordAsync(ReviewCard card, VocabularyWord word) =>
+        AnswerAsync(card, WordScrambleGame.Check(word, _text));
+
+    private Task CheckPhraseAsync(ReviewCard card, DictationPhrase phrase) =>
+        AnswerAsync(card, Dictation.Check(phrase, _text).Score >= PassingScore);
+
+    private Task CheckSentenceAsync(ReviewCard card, SentencePuzzle puzzle) =>
+        AnswerAsync(card, SentenceBuilderGame.Check(puzzle.Exercise, _picked.Select(t => t.Text)));
+
+    private Task CheckVerbAsync(ReviewCard card, IrregularVerb verb) =>
+        AnswerAsync(card, IrregularVerbGame.Check(verb, _text, _text2).IsCorrect);
+
+    private async Task AnswerAsync(ReviewCard card, bool correct)
+    {
+        if (_checked is not null || string.IsNullOrWhiteSpace(_text) && card.Sentence is null) return;
+        _checked = correct;
+        if (correct) _correct++;
+        await Review.AnswerAsync(card, correct);
+    }
+
+    private Task PickAsync(WordTile tile)
+    {
+        _picked.Add(tile);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private async Task PlayAsync(DictationPhrase phrase, double rate)
+    {
+        _speaking = true;
+        try
+        {
+            var url = $"_content/Libreglot.Shared/audio/{Course.Id}/{DictationAudio.FileName(phrase)}";
+            if (!await Audio.TryPlayAsync(url, rate))
+                await Speech.SpeakAsync(phrase.Text, Course.Target.SpeechLocale, rate);
+        }
+        catch (Exception)
+        {
+            // Without audio the learner can still skip ahead; the dictation page reports the details.
+        }
+        finally
+        {
+            _speaking = false;
+        }
+    }
+
+    private void Next()
+    {
+        _index++;
+        ResetCard();
+    }
+
+    private void ResetCard()
+    {
+        _picked.Clear();
+        _checked = null;
+        _text = _text2 = "";
+    }
+
+    private static string KindLabel(ReviewKind kind) => kind switch
+    {
+        ReviewKind.Word => "Palabra",
+        ReviewKind.Phrase => "Dictado",
+        ReviewKind.Sentence => "Oración",
+        ReviewKind.Verb => "Verbo irregular",
+        _ => ""
+    };
+
+    private static RenderFragment KindIcon(ReviewKind kind) => kind switch
+    {
+        ReviewKind.Word => @<LanguageIcon class="size-4" />,
+        ReviewKind.Phrase => @<SpeakerWaveIcon class="size-4" />,
+        ReviewKind.Sentence => @<Bars3BottomLeftIcon class="size-4" />,
+        _ => @<ArrowPathIcon class="size-4" />
+    };
+}

@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IUserContext, LocalUserContext>();
         services.AddScoped<IPracticeSessionRepository, PracticeSessionRepository>();
         services.AddScoped<IPreferenceStore, SqlitePreferenceStore>();
+        services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddSingleton<IProgressTransfer, ProgressTransfer>();
 
         services.AddSingleton<IRandomizer, DefaultRandomizer>();

@@ -15,6 +15,20 @@ internal sealed class ProgressTransfer(IDbContextFactory<AppDbContext> factory) 
             .Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == fromOwnerId)
             .ExecuteUpdateAsync(u => u.SetProperty(s => EF.Property<string>(s, AppDbContext.OwnerId), toOwnerId), ct);
 
+        // Review items are unique per owner; where both have one, the account's history wins.
+        var accountItems = await db.ReviewItems
+            .Where(i => EF.Property<string>(i, AppDbContext.OwnerId) == toOwnerId)
+            .Select(i => new { i.CourseId, i.Kind, i.Key }).ToListAsync(ct);
+        var guestItems = await db.ReviewItems
+            .Where(i => EF.Property<string>(i, AppDbContext.OwnerId) == fromOwnerId).ToListAsync(ct);
+        foreach (var item in guestItems)
+        {
+            if (accountItems.Any(a => a.CourseId == item.CourseId && a.Kind == item.Kind && a.Key == item.Key))
+                db.ReviewItems.Remove(item);
+            else
+                db.Entry(item).Property(AppDbContext.OwnerId).CurrentValue = toOwnerId;
+        }
+
         var existing = await db.Preferences.Where(p => p.OwnerId == toOwnerId).Select(p => p.Key).ToListAsync(ct);
         var moved = await db.Preferences.AsNoTracking()
             .Where(p => p.OwnerId == fromOwnerId && !existing.Contains(p.Key)).ToListAsync(ct);

@@ -1,5 +1,6 @@
 @page "/games/sentence-builder"
 @inject SentenceBuilderGame Game
+@inject ReviewService Review
 @inject SoundEffects Sounds
 
 <PageTitle>Sentence Builder · Libreglot</PageTitle>
@@ -111,10 +112,11 @@ else
         return Sounds.PlayAsync(Sound.Untap);
     }
 
-    private void Check(SentencePuzzle puzzle)
+    private async Task Check(SentencePuzzle puzzle)
     {
         _checked = SentenceBuilderGame.Check(puzzle.Exercise, _picked.Select(t => t.Text));
         if (_checked.Value) _correct++;
+        await Review.RecordAsync(puzzle.Exercise, _checked.Value);
     }
 
     private void Next()
