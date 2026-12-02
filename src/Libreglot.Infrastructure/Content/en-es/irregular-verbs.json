@@ -65,5 +65,15 @@
   { "base": "hold", "pastSimple": "held", "pastParticiple": "held", "translation": "sostener", "level": "A2", "unit": 36 },
   { "base": "grow", "pastSimple": "grew", "pastParticiple": "grown", "translation": "crecer", "level": "A2", "unit": 38 },
   { "base": "become", "pastSimple": "became", "pastParticiple": "become", "translation": "llegar a ser / volverse", "level": "A2", "unit": 39 },
-  { "base": "let", "pastSimple": "let", "pastParticiple": "let", "translation": "dejar / permitir", "level": "A2", "unit": 39 }
+  { "base": "let", "pastSimple": "let", "pastParticiple": "let", "translation": "dejar / permitir", "level": "A2", "unit": 39 },
+  { "base": "understand", "pastSimple": "understood", "pastParticiple": "understood", "translation": "entender", "level": "A1", "unit": 1 },
+  { "base": "spell", "pastSimple": "spelled/spelt", "pastParticiple": "spelled/spelt", "translation": "deletrear", "level": "A1", "unit": 2 },
+  { "base": "say", "pastSimple": "said", "pastParticiple": "said", "translation": "decir", "level": "A1", "unit": 3 },
+  { "base": "stand", "pastSimple": "stood", "pastParticiple": "stood", "translation": "estar de pie, pararse", "level": "A1", "unit": 14 },
+  { "base": "wake", "pastSimple": "woke", "pastParticiple": "woken", "translation": "despertar(se)", "level": "A1", "unit": 16 },
+  { "base": "mean", "pastSimple": "meant", "pastParticiple": "meant", "translation": "querer decir, significar", "level": "A1", "unit": 17 },
+  { "base": "show", "pastSimple": "showed", "pastParticiple": "shown", "translation": "mostrar, enseñar", "level": "A1", "unit": 21 },
+  { "base": "fit", "pastSimple": "fit", "pastParticiple": "fit", "translation": "quedar (bien de talla)", "level": "A1", "unit": 29 },
+  { "base": "ring", "pastSimple": "rang", "pastParticiple": "rung", "translation": "sonar (el teléfono)", "level": "A1", "unit": 32 },
+  { "base": "hang", "pastSimple": "hung", "pastParticiple": "hung", "translation": "colgar", "level": "A1", "unit": 32 }
 ]
