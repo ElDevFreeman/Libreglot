@@ -25,6 +25,11 @@
             </NavLink>
         </li>
         <li>
+            <NavLink href="words" ActiveClass="menu-active" @onclick="OnNavigate" title="Palabras nuevas">
+                <PhotoIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PhotoIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Palabras nuevas</span>
+            </NavLink>
+        </li>
+        <li>
             <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate" title="Dictado">
                 <SpeakerWaveIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.SpeakerWaveIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Dictado</span>
             </NavLink>

@@ -5,7 +5,8 @@ namespace Libreglot.Domain.Entities;
 
 public sealed class VocabularyWord : Entity
 {
-    public VocabularyWord(string term, string translation, string topic, CefrLevel level, int? unit = null)
+    public VocabularyWord(string term, string translation, string topic, CefrLevel level, int? unit = null,
+        string? image = null, string? description = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(term);
 
@@ -14,6 +15,8 @@ public sealed class VocabularyWord : Entity
         Topic = topic;
         Level = level;
         Unit = unit;
+        Image = string.IsNullOrWhiteSpace(image) ? null : image.Trim().ToLowerInvariant();
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
     }
 
     public string Term { get; }
@@ -23,4 +26,12 @@ public sealed class VocabularyWord : Entity
 
     /// <summary>Course unit it belongs to (numbered per level), if any.</summary>
     public int? Unit { get; }
+
+    /// <summary>Picture of the word: an OpenMoji file name (hexcode, e.g. "1f34e") in wwwroot/img/words.</summary>
+    public string? Image { get; }
+
+    /// <summary>Short clue in the target language, shown with the picture ("A round fruit, red or green.").</summary>
+    public string? Description { get; }
+
+    public bool HasPicture => Image is not null;
 }

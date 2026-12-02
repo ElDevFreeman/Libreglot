@@ -65,6 +65,19 @@ public class ContentFilesTests
             p => Assert.NotNull(course.SpeakerName(p.Speaker)));
     }
 
+    [Theory]
+    [MemberData(nameof(CourseIds))]
+    public async Task Every_word_picture_is_bundled(string courseId)
+    {
+        var dir = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(dir, "Libreglot.slnx"))) dir = Path.GetDirectoryName(dir)!;
+        var pictures = Path.Combine(dir, "src", "Libreglot.Shared", "wwwroot", "img", "words");
+
+        var words = await new ContentVocabularyRepository(Store).GetAllAsync(courseId);
+
+        Assert.All(words.Where(w => w.HasPicture), w => Assert.True(File.Exists(Path.Combine(pictures, w.Image + ".svg")), $"{w.Term}: {w.Image}"));
+    }
+
     [Fact]
     public async Task Unknown_course_has_no_content()
     {

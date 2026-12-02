@@ -1,0 +1,39 @@
+@inject ISpeechService Speech
+
+@* Says a word or phrase in the course's language (device TTS). *@
+<button type="button" class="@($"btn btn-circle btn-ghost {Class}")" disabled="@_speaking" @onclick="SpeakAsync" aria-label="Escuchar" title="Escuchar">
+    @if (_speaking)
+    {
+        <span class="loading loading-dots loading-sm"></span>
+    }
+    else
+    {
+        <SpeakerWaveIcon class="size-5" />
+    }
+</button>
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+
+    private bool _speaking;
+
+    private async Task SpeakAsync()
+    {
+        _speaking = true;
+        try
+        {
+            await Speech.SpeakAsync(Text, Course.Target.SpeechLocale, 0.9);
+        }
+        catch (Exception)
+        {
+            // No voice installed for this language: the word is still written on screen.
+        }
+        finally
+        {
+            _speaking = false;
+        }
+    }
+}

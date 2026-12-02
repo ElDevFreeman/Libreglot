@@ -1,0 +1,159 @@
+@page "/words"
+@inject WordPracticeService Words
+@inject ReviewService Review
+
+<PageTitle>Palabras nuevas · Libreglot</PageTitle>
+
+<PageHeader Title="Palabras nuevas" Subtitle="Mira la imagen y escribe qué es. Si no lo sabes, te la enseñamos y la practicas.">
+    <Icon><PhotoIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_words is null)
+{
+    <PracticePicker Title="¿Qué palabras quieres aprender?" Initial="_filter" OnPick="StartAsync" />
+}
+else if (_words.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras con imagen para esa selección.
+        <button class="btn btn-sm" @onclick="() => _words = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _words.Count)
+{
+    <GameSummary Activity="PracticeActivity.NewWords" Correct="_known" Total="_words.Count" OnRestart="() => _words = null">
+        @if (_learned.Count > 0)
+        {
+            <p class="text-sm font-light opacity-70">Estas vuelven en el Repaso:</p>
+            <div class="mb-2 flex flex-wrap justify-center gap-2">
+                @foreach (var word in _learned)
+                {
+                    <span class="badge badge-outline gap-1" lang="@Course.Target.Code"><WordPicture Word="word" Class="size-4" /> @word.Term</span>
+                }
+            </div>
+        }
+    </GameSummary>
+}
+else
+{
+    var word = _words[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_words.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body">
+            @switch (_stage)
+            {
+                case Stage.Guess when _exercise is not null:
+                    <WordExerciseCard Exercise="_exercise" OnAnswered="GuessedAsync" OnNext="AfterGuess" OnDontKnow="DontKnowAsync" />
+                    break;
+
+                case Stage.Reveal:
+                    <div class="flex flex-col items-center gap-4 text-center">
+                        <span class="badge badge-warning gap-1"><LightBulbIcon class="size-4" /> Palabra nueva</span>
+                        <WordPicture Word="word" Class="size-36 md:size-44" />
+                        <div class="flex items-center gap-2">
+                            <p class="font-display text-5xl text-primary" lang="@Course.Target.Code">@word.Term</p>
+                            <SpeakButton Text="@word.Term" Class="btn-lg" />
+                        </div>
+                        <p class="text-xl">@word.Translation</p>
+                        @if (word.Description is { } description)
+                        {
+                            <p class="max-w-md font-light opacity-70" lang="@Course.Target.Code">@description</p>
+                        }
+                        <p class="text-sm font-light opacity-60">Escúchala y repítela en voz alta. Ahora vamos a practicarla.</p>
+                        <button class="btn btn-primary" @onclick="StartDrillAsync">Practicar <ArrowRightIcon class="size-5" /></button>
+                    </div>
+                    break;
+
+                case Stage.Drill when _drill is not null:
+                    <p class="mb-2 text-center text-xs font-light uppercase tracking-wide opacity-60">Práctica @(_drillIndex + 1) de @_drill.Count</p>
+                    <WordExerciseCard Exercise="_drill[_drillIndex]" OnNext="NextDrill" />
+                    break;
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private enum Stage { Guess, Reveal, Drill }
+
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<VocabularyWord>? _words;
+    private readonly List<VocabularyWord> _learned = [];
+    private int _index, _known;
+    private Stage _stage;
+    private WordExercise? _exercise;
+    private bool _guessedRight;
+    private IReadOnlyList<WordExercise>? _drill;
+    private int _drillIndex;
+    private string? _loadedFor;
+
+    protected override void OnParametersSet()
+    {
+        // The course can change from the sidebar while this page is open.
+        if (_loadedFor == Course.Id) return;
+        _loadedFor = Course.Id;
+        _words = null;
+    }
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _words = await Words.CreateNewWordsAsync(filter);
+        _index = _known = 0;
+        _learned.Clear();
+        await ShowWordAsync();
+    }
+
+    private async Task ShowWordAsync()
+    {
+        _stage = Stage.Guess;
+        _drill = null;
+        _exercise = _index < _words!.Count ? await Words.CreatePictureExerciseAsync(_words[_index]) : null;
+    }
+
+    private async Task GuessedAsync(bool correct)
+    {
+        _guessedRight = correct;
+        if (correct) _known++;
+        await Review.RecordAsync(_words![_index], correct);
+    }
+
+    private Task AfterGuess() => _guessedRight ? NextWordAsync() : Reveal();
+
+    private async Task DontKnowAsync()
+    {
+        _guessedRight = false;
+        await Review.RecordAsync(_words![_index], false);
+        await Reveal();
+    }
+
+    private Task Reveal()
+    {
+        _learned.Add(_words![_index]);
+        _stage = Stage.Reveal;
+        return Task.CompletedTask;
+    }
+
+    private async Task StartDrillAsync()
+    {
+        _drill = await Words.CreateDrillAsync(_words![_index]);
+        _drillIndex = 0;
+        _stage = Stage.Drill;
+    }
+
+    private async Task NextDrill()
+    {
+        if (++_drillIndex < _drill!.Count) return;
+        await NextWordAsync();
+    }
+
+    private async Task NextWordAsync()
+    {
+        _index++;
+        await ShowWordAsync();
+    }
+}

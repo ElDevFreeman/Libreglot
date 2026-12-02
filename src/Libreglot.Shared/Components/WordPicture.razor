@@ -1,0 +1,10 @@
+@* Picture of a word: an OpenMoji illustration (CC BY-SA 4.0, https://openmoji.org) from wwwroot/img/words. *@
+@if (Word.Image is { } image)
+{
+    <img src="_content/Libreglot.Shared/img/words/@(image).svg" alt="" class="@($"select-none drop-shadow-sm {Class}")" draggable="false" />
+}
+
+@code {
+    [Parameter, EditorRequired] public VocabularyWord Word { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+}

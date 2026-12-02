@@ -114,6 +114,8 @@ Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia 
 - [x] Soporte multilenguaje: cursos con idioma que se aprende + idioma nativo, progreso separado por curso
 - [x] Contenido en archivos JSON/Markdown por curso (`Content/en-es/`…) para que la comunidad contribuya sin tocar C#
 - [x] Audios pregenerados con voces libres distintas por personaje (Kokoro, Piper)
+- [x] Palabras nuevas con imagen (OpenMoji): adivina, escucha y practica la que no sabes
+- [x] Ejercicios al final de cada lección con el vocabulario de su unidad
 - [x] Curso de francés A1 (40 unidades, historia «Rue des Tilleuls»)
 - [x] Cuentas en la web (correo y contraseña, o Google): el progreso te sigue en cualquier navegador
 - [x] Repaso inteligente (SM-2) con lo que fallas
@@ -130,6 +132,8 @@ Libreglot es software libre y no tiene fines de lucro.
 - **Contenido educativo** (lecciones, frases, vocabulario, verbos): [CC BY-SA 4.0](LICENSE-CONTENT). Puedes copiarlo, traducirlo y adaptarlo dando crédito y compartiendo con la misma licencia.
 
 Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
+
+Las imágenes de las palabras son emojis de [OpenMoji](https://openmoji.org/) (CC BY-SA 4.0), el proyecto de emojis libres de la HfG Schwäbisch Gmünd. Van incluidas en la app, en `src/Libreglot.Shared/wwwroot/img/words/`, para que funcione sin conexión.
 
 Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con voces libres y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0):
 

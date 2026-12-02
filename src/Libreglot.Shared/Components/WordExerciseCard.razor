@@ -1,0 +1,162 @@
+@inject SoundEffects Sounds
+
+@* One vocabulary exercise (WordPracticeService). Reports the answer once; the parent moves on through OnNext. *@
+<div class="flex flex-col items-center gap-5 text-center">
+    @switch (Exercise.Kind)
+    {
+        case WordExerciseKind.NameThePicture:
+            <WordPicture Word="Exercise.Word" Class="size-36 md:size-44" />
+            @if (Exercise.Word.Description is { } description)
+            {
+                <p class="max-w-md text-lg font-light" lang="@Course.Target.Code">@description</p>
+            }
+            <p class="text-sm font-light opacity-60">¿Qué es?</p>
+            break;
+        case WordExerciseKind.ChooseTranslation:
+            <p class="text-sm font-light opacity-60">¿Qué significa?</p>
+            <p class="font-display text-4xl text-primary" lang="@Course.Target.Code">@Exercise.Word.Term</p>
+            break;
+        default:
+            @if (Exercise.Word.HasPicture && Exercise.Kind == WordExerciseKind.ChooseWord)
+            {
+                <WordPicture Word="Exercise.Word" Class="size-24" />
+            }
+            <p class="text-sm font-light opacity-60">¿Cómo se dice…?</p>
+            <p class="font-display text-4xl text-primary">@Exercise.Word.Translation</p>
+            break;
+    }
+
+    @if (Exercise.Options.Count > 0)
+    {
+        <div class="grid w-full max-w-lg gap-2 sm:grid-cols-2">
+            @foreach (var option in Exercise.Options)
+            {
+                <button class="btn btn-lg h-auto min-h-14 py-2 @OptionCss(option)" aria-disabled="@(_correct is not null)" @onclick="() => AnswerAsync(option)"
+                        lang="@(Exercise.Kind == WordExerciseKind.ChooseWord ? Course.Target.Code : null)">
+                    @option
+                </button>
+            }
+        </div>
+    }
+    else if (Exercise.Kind == WordExerciseKind.Unscramble)
+    {
+        <div class="flex flex-wrap justify-center gap-2">
+            @for (var i = 0; i < Exercise.Letters.Count; i++)
+            {
+                var pos = i;
+                var used = _picked.Contains(pos);
+                <button class="kbd kbd-lg h-12 w-12 font-numeric text-xl transition @(used ? "opacity-20" : "hover:scale-110")"
+                        disabled="@(used || _correct is not null)" @onclick="() => PickAsync(pos)">
+                    @Exercise.Letters[pos]
+                </button>
+            }
+        </div>
+        <div class="flex min-h-14 w-full max-w-lg flex-wrap justify-center gap-1 rounded-box border-2 border-dashed p-3 @AnswerCss">
+            @foreach (var pos in _picked)
+            {
+                <span class="badge badge-primary badge-lg h-9 w-9 font-numeric text-lg">@Exercise.Letters[pos]</span>
+            }
+        </div>
+        @if (_correct is null)
+        {
+            <div class="flex gap-2">
+                <button class="btn btn-ghost" @onclick="UndoAsync" disabled="@(_picked.Count == 0)"><BackspaceIcon class="size-5" /> Borrar</button>
+                <button class="btn btn-secondary" @onclick="() => AnswerAsync(Typed)" disabled="@(_picked.Count != Exercise.Letters.Count)"><CheckIcon class="size-5" /> Comprobar</button>
+            </div>
+        }
+    }
+    else
+    {
+        <form class="w-full max-w-md" @onsubmit="() => AnswerAsync(_text)">
+            <input class="input input-lg w-full text-center" @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
+                   placeholder="Escribe la palabra" autocomplete="off" autocapitalize="off" spellcheck="false" lang="@Course.Target.Code" aria-label="Tu respuesta" />
+        </form>
+        @if (_correct is null)
+        {
+            <div class="flex flex-wrap justify-center gap-2">
+                @if (OnDontKnow.HasDelegate)
+                {
+                    <button class="btn btn-ghost" @onclick="OnDontKnow"><QuestionMarkCircleIcon class="size-5" /> No lo sé</button>
+                }
+                <button class="btn btn-secondary" @onclick="() => AnswerAsync(_text)" disabled="@string.IsNullOrWhiteSpace(_text)"><CheckIcon class="size-5" /> Comprobar</button>
+            </div>
+        }
+    }
+
+    @if (_correct is not null)
+    {
+        <div class="w-full max-w-lg space-y-3">
+            <div class="flex items-center justify-center gap-2">
+                <span class="text-sm font-light opacity-70">@Exercise.Word.Term · @Exercise.Word.Translation</span>
+                <SpeakButton Text="@Exercise.Word.Term" />
+            </div>
+            <AnswerFeedback Correct="_correct.Value" CorrectAnswer="@Exercise.Answer" OnNext="OnNext" />
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    [Parameter, EditorRequired] public WordExercise Exercise { get; set; } = default!;
+
+    /// <summary>Called once with whether the answer was right.</summary>
+    [Parameter] public EventCallback<bool> OnAnswered { get; set; }
+    [Parameter] public EventCallback OnNext { get; set; }
+
+    /// <summary>Shows "No lo sé" on the typed kinds.</summary>
+    [Parameter] public EventCallback OnDontKnow { get; set; }
+
+    private readonly List<int> _picked = [];
+    private WordExercise? _shown;
+    private string _text = "";
+    private string? _chosen;
+    private bool? _correct;
+
+    private string Typed => new(_picked.Select(p => Exercise.Letters[p]).ToArray());
+
+    private string AnswerCss => _correct switch
+    {
+        true => "border-success bg-success/10",
+        false => "border-error bg-error/10",
+        null => "border-base-300"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Exercise)) return;
+        _shown = Exercise;
+        _picked.Clear();
+        _text = "";
+        _chosen = null;
+        _correct = null;
+    }
+
+    private string OptionCss(string option)
+    {
+        // Answered: locked but not disabled, so the colors still show which one was right.
+        if (_correct is null) return "btn-outline";
+        if (WordPracticeService.Matches(Exercise.Answer, option)) return "btn-success pointer-events-none";
+        return option == _chosen ? "btn-error pointer-events-none" : "btn-outline pointer-events-none opacity-50";
+    }
+
+    private async Task AnswerAsync(string? answer)
+    {
+        if (_correct is not null || string.IsNullOrWhiteSpace(answer)) return;
+        _chosen = answer;
+        _correct = WordPracticeService.Check(Exercise, answer);
+        await OnAnswered.InvokeAsync(_correct.Value);
+    }
+
+    private Task PickAsync(int pos)
+    {
+        _picked.Add(pos);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private Task UndoAsync()
+    {
+        _picked.RemoveAt(_picked.Count - 1);
+        return Sounds.PlayAsync(Sound.Untap);
+    }
+}

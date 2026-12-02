@@ -1,5 +1,7 @@
 @page "/lessons/{Slug}"
 @inject LessonService Lessons
+@inject WordPracticeService Words
+@inject ReviewService Review
 
 <PageTitle>@(_detail?.Lesson.Title ?? "Lección") · Libreglot</PageTitle>
 
@@ -31,18 +33,79 @@ else
             </div>
         </div>
     </article>
+
+    @if (_quiz is { Count: > 0 })
+    {
+        <section class="card mt-6 bg-base-100 shadow" aria-labelledby="quiz-title">
+            <div class="card-body">
+                <h2 id="quiz-title" class="card-title font-display text-2xl"><ClipboardDocumentCheckIcon class="size-7 text-primary" /> Comprueba lo que aprendiste</h2>
+                @if (!_quizStarted)
+                {
+                    <p class="font-light opacity-70">@_quiz.Count ejercicios con las palabras de esta unidad. Lo que falles vuelve en el Repaso.</p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @foreach (var word in _quiz.Select(e => e.Word))
+                        {
+                            <span class="badge badge-outline" lang="@Course.Target.Code">@word.Term</span>
+                        }
+                    </div>
+                    <div class="card-actions mt-2">
+                        <button class="btn btn-primary" @onclick="() => _quizStarted = true"><PlayIcon class="size-5" /> Empezar</button>
+                    </div>
+                }
+                else if (_quizIndex >= _quiz.Count)
+                {
+                    <div class="flex flex-col items-center gap-2 text-center">
+                        <p class="font-numeric text-5xl font-bold text-success">@_quizCorrect / @_quiz.Count</p>
+                        <p class="font-light opacity-70">@QuizMessage</p>
+                        <SessionRecorder Activity="PracticeActivity.LessonQuiz" Correct="_quizCorrect" Total="_quiz.Count" />
+                        <button class="btn btn-primary mt-2" @onclick="RestartQuizAsync"><ArrowPathIcon class="size-5" /> Otra vez</button>
+                    </div>
+                }
+                else
+                {
+                    <progress class="progress progress-primary mb-4 w-full" value="@_quizIndex" max="@_quiz.Count"></progress>
+                    <WordExerciseCard Exercise="_quiz[_quizIndex]" OnAnswered="QuizAnsweredAsync" OnNext="() => _quizIndex++" />
+                }
+            </div>
+        </section>
+    }
 }
 
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
     private LessonDetail? _detail;
     private bool _loading = true;
+    private IReadOnlyList<WordExercise>? _quiz;
+    private bool _quizStarted;
+    private int _quizIndex, _quizCorrect;
+
+    private string QuizMessage => _quizCorrect * 10 >= _quiz!.Count * 8
+        ? "¡Muy bien! Ya dominas el vocabulario de esta unidad."
+        : "Sigue practicando: las palabras que fallaste aparecerán en el Repaso.";
 
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _detail = await Lessons.GetLessonAsync(Slug);
         _loading = false;
+        await RestartQuizAsync(started: false);
+    }
+
+    private async Task RestartQuizAsync() => await RestartQuizAsync(started: true);
+
+    private async Task RestartQuizAsync(bool started)
+    {
+        _quiz = _detail is null ? null : await Words.CreateLessonQuizAsync(_detail.Lesson);
+        _quizStarted = started;
+        _quizIndex = _quizCorrect = 0;
+    }
+
+    private async Task QuizAnsweredAsync(bool correct)
+    {
+        if (correct) _quizCorrect++;
+        await Review.RecordAsync(_quiz![_quizIndex].Word, correct);
     }
 }

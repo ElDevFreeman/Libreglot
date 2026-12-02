@@ -6,5 +6,7 @@ public enum PracticeActivity
     IrregularVerbs = 2,
     WordScramble = 3,
     SentenceBuilder = 4,
-    MemoryMatch = 5
+    MemoryMatch = 5,
+    NewWords = 6,
+    LessonQuiz = 7
 }
