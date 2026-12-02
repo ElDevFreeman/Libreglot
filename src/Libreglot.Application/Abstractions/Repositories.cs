@@ -71,6 +71,18 @@ public interface IReviewRepository
     Task SaveAsync(ReviewItem item, CancellationToken ct = default);
 }
 
+/// <summary>Song library of the current learner (see <see cref="IUserContext"/>).</summary>
+public interface ISongRepository
+{
+    Task<IReadOnlyList<Song>> GetByCourseAsync(string courseId, CancellationToken ct = default);
+    Task<Song?> GetAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Inserts or updates.</summary>
+    Task SaveAsync(Song song, CancellationToken ct = default);
+
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
+}
+
 /// <summary>Moves everything a guest did to the account they just signed in to.</summary>
 public interface IProgressTransfer
 {

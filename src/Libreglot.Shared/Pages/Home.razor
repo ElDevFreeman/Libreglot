@@ -18,7 +18,7 @@
     <StreakCard />
 </section>
 
-<section class="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+<section class="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
     <HomeCard Href="words" Title="Palabras nuevas" Description="Mira la imagen y adivina la palabra; si no la sabes, la aprendes ahí mismo.">
         <Icon><PhotoIcon class="size-8" /></Icon>
     </HomeCard>
@@ -27,6 +27,9 @@
     </HomeCard>
     <HomeCard Href="lessons" Title="Lecciones" Description="@($"Gramática y vocabulario explicados en {Course.Native.Name.ToLowerInvariant()}.")">
         <Icon><BookOpenIcon class="size-8" /></Icon>
+    </HomeCard>
+    <HomeCard Href="songs" Title="Canciones" Description="Pega un enlace de YouTube o Spotify y escribe la letra mientras la escuchas.">
+        <Icon><MusicalNoteIcon class="size-8" /></Icon>
     </HomeCard>
     <HomeCard Href="games" Title="Minijuegos" Description="Verbos irregulares, palabras desordenadas, memoria y más.">
         <Icon><PuzzlePieceIcon class="size-8" /></Icon>

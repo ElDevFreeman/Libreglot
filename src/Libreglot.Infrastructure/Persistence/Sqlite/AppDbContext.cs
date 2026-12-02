@@ -13,6 +13,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PracticeSession> PracticeSessions => Set<PracticeSession>();
     public DbSet<Preference> Preferences => Set<Preference>();
     public DbSet<ReviewItem> ReviewItems => Set<ReviewItem>();
+    public DbSet<Song> Songs => Set<Song>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -8,5 +8,6 @@ public enum PracticeActivity
     SentenceBuilder = 4,
     MemoryMatch = 5,
     NewWords = 6,
-    LessonQuiz = 7
+    LessonQuiz = 7,
+    Song = 8
 }

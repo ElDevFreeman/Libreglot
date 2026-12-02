@@ -119,6 +119,7 @@ Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia 
 - [x] Curso de francés A1 (40 unidades, historia «Rue des Tilleuls»)
 - [x] Cuentas en la web (correo y contraseña, o Google): el progreso te sigue en cualquier navegador
 - [x] Repaso inteligente (SM-2) con lo que fallas
+- [x] Canciones: pega un enlace de YouTube o Spotify (o el nombre), escucha línea por línea y escribe la letra (elegir palabra, completar huecos o la línea entera); las palabras que fallas van al Repaso
 - [ ] Traducir la interfaz al idioma nativo de cada curso (hoy está en español)
 - [ ] Más cursos: francés A2+, portugués, japonés…
 - [ ] Escenas de YouTube con subtítulos (IFrame API) para dictado con audio real
@@ -134,6 +135,8 @@ Libreglot es software libre y no tiene fines de lucro.
 Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
 
 Las imágenes de las palabras son emojis de [OpenMoji](https://openmoji.org/) (CC BY-SA 4.0), el proyecto de emojis libres de la HfG Schwäbisch Gmünd, y pictogramas de [Mulberry Symbols](https://mulberrysymbols.org/) (CC BY-SA 4.0, © Steve Lee) para acciones, partes del cuerpo y otras ideas que un emoji no muestra bien. Van incluidas en la app, en `src/Libreglot.Shared/wwwroot/img/words/`, para que funcione sin conexión.
+
+Las letras sincronizadas de las canciones vienen de [LRCLIB](https://lrclib.net/), una base de datos libre de letras; los videos se reproducen desde YouTube con su reproductor oficial. Libreglot no guarda ni redistribuye las canciones: pertenecen a sus autores.
 
 Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con voces libres y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0):
 

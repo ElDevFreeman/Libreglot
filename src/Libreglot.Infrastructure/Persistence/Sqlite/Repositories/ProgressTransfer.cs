@@ -29,6 +29,10 @@ internal sealed class ProgressTransfer(IDbContextFactory<AppDbContext> factory) 
                 db.Entry(item).Property(AppDbContext.OwnerId).CurrentValue = toOwnerId;
         }
 
+        await db.Songs
+            .Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == fromOwnerId)
+            .ExecuteUpdateAsync(u => u.SetProperty(s => EF.Property<string>(s, AppDbContext.OwnerId), toOwnerId), ct);
+
         var existing = await db.Preferences.Where(p => p.OwnerId == toOwnerId).Select(p => p.Key).ToListAsync(ct);
         var moved = await db.Preferences.AsNoTracking()
             .Where(p => p.OwnerId == fromOwnerId && !existing.Contains(p.Key)).ToListAsync(ct);

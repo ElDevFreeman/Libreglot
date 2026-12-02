@@ -1,0 +1,183 @@
+@page "/songs"
+@inject SongService Songs
+@inject NavigationManager Navigation
+
+<PageTitle>Canciones · Libreglot</PageTitle>
+
+<PageHeader Title="Canciones" Subtitle="Pega un enlace de YouTube o Spotify, escucha la canción línea por línea y escribe la letra." Illustration="couple-dancing-music">
+    <Icon><MusicalNoteIcon class="size-8" /></Icon>
+</PageHeader>
+
+<div class="card bg-base-100 shadow">
+    <form class="card-body gap-4" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <h2 class="card-title">Añadir una canción</h2>
+        <div class="join w-full">
+            <label class="input join-item w-full">
+                <LinkIcon class="size-5 opacity-50" />
+                <input type="text" class="grow" placeholder="https://youtu.be/… · https://open.spotify.com/track/… · o el nombre de la canción"
+                       @bind="_input" @bind:event="oninput" disabled="@_busy" autocomplete="off" />
+            </label>
+            <button type="submit" class="btn btn-primary join-item" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">
+                @if (_busy)
+                {
+                    <span class="loading loading-spinner loading-sm"></span>
+                }
+                else
+                {
+                    <MagnifyingGlassIcon class="size-5" />
+                }
+                Buscar
+            </button>
+        </div>
+        <p class="text-sm font-light opacity-60">
+            La letra sincronizada viene de <a class="link" href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>, una base de datos libre.
+            Si la canción no está ahí, no se puede usar. De Spotify tomamos el nombre y la buscamos en YouTube.
+        </p>
+
+        @if (_problem is not null)
+        {
+            <div role="alert" class="alert alert-warning"><ExclamationTriangleIcon class="size-5" /> @_problem</div>
+        }
+
+        @if (_search is { } search && _problem is null)
+        {
+            @if (search.Matches.Count == 0)
+            {
+                <div role="alert" class="alert">
+                    <InformationCircleIcon class="size-5" />
+                    <span>No hay letra sincronizada para «@search.Query». Prueba con «artista título» o con otra versión.</span>
+                </div>
+            }
+            else
+            {
+                <p class="text-sm opacity-70">Resultados para «@search.Query»: elige la versión que corresponde.</p>
+                <ul class="list rounded-box border border-base-300">
+                    @foreach (var match in search.Matches)
+                    {
+                        <li class="list-row items-center">
+                            <MusicalNoteIcon class="size-6 text-primary" />
+                            <div>
+                                <div class="font-semibold">@match.Title</div>
+                                <div class="text-sm font-light opacity-70">@match.Artist · @match.Album</div>
+                            </div>
+                            <span class="font-numeric text-sm opacity-60">@Duration(match.DurationSeconds)</span>
+                            <button type="button" class="btn btn-sm btn-secondary" disabled="@_busy" @onclick="() => AddAsync(match)">
+                                <PlusIcon class="size-4" /> Añadir
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+    </form>
+</div>
+
+<h2 class="mb-4 mt-8 font-display text-2xl">Mis canciones</h2>
+
+@if (_library is null)
+{
+    <span class="loading loading-dots loading-md"></span>
+}
+else if (_library.Count == 0)
+{
+    <div class="rounded-box border-2 border-dashed border-base-300 p-8 text-center font-light opacity-70">
+        Todavía no añadiste canciones. Busca una arriba para empezar.
+    </div>
+}
+else
+{
+    <div class="grid gap-4 md:grid-cols-2">
+        @foreach (var song in _library)
+        {
+            <div class="card card-side bg-base-100 shadow">
+                <figure class="w-36 shrink-0">
+                    <img src="https://i.ytimg.com/vi/@song.VideoId/mqdefault.jpg" alt="" class="h-full object-cover" loading="lazy" />
+                </figure>
+                <div class="card-body gap-2 p-4">
+                    <h3 class="card-title text-base">@song.Title</h3>
+                    <p class="text-sm font-light opacity-70">@song.Artist</p>
+                    <div class="flex items-center gap-2">
+                        <progress class="progress progress-primary flex-1" value="@song.LinesDone" max="@song.LineCount"></progress>
+                        <span class="font-numeric text-xs opacity-60">@song.LinesDone/@song.LineCount</span>
+                    </div>
+                    @if (song.TimesCompleted > 0)
+                    {
+                        <span class="badge badge-success badge-soft badge-sm gap-1"><TrophyIcon class="size-3" /> Completada @Times(song.TimesCompleted)</span>
+                    }
+                    <div class="card-actions justify-end">
+                        <button class="btn btn-ghost btn-sm" title="Quitar de mis canciones" @onclick="() => DeleteAsync(song)"><TrashIcon class="size-4" /></button>
+                        <a href="songs/@song.Id" class="btn btn-primary btn-sm"><PlayIcon class="size-4" /> @(song.LinesDone > 0 ? "Continuar" : "Practicar")</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private string _input = "";
+    private bool _busy;
+    private string? _problem;
+    private SongSearch? _search;
+    private IReadOnlyList<Song>? _library;
+    private string? _courseId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_courseId == Course.Id) return;
+        _courseId = Course.Id;
+        _search = null;
+        _library = await Songs.GetLibraryAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        _busy = true;
+        _problem = null;
+        try
+        {
+            _search = await Songs.SearchAsync(_input);
+            _problem = _search.Problem;
+        }
+        catch (Exception)
+        {
+            _problem = "No pudimos conectar con el servicio de letras. Revisa tu conexión a internet.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task AddAsync(LyricsMatch match)
+    {
+        _busy = true;
+        _problem = null;
+        try
+        {
+            var song = await Songs.AddAsync(match, _search?.VideoId);
+            if (song is null)
+            {
+                _problem = "No encontramos un video de YouTube para esta canción. Pega el enlace del video directamente.";
+                return;
+            }
+            Navigation.NavigateTo($"songs/{song.Id}");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(Song song)
+    {
+        await Songs.DeleteAsync(song);
+        _library = await Songs.GetLibraryAsync();
+    }
+
+    private static string Duration(double seconds) => TimeSpan.FromSeconds(seconds).ToString(@"m\:ss");
+
+    private static string Times(int n) => n == 1 ? "1 vez" : $"{n} veces";
+}

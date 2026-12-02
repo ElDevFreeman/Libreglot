@@ -35,6 +35,11 @@
             </NavLink>
         </li>
         <li>
+            <NavLink href="songs" ActiveClass="menu-active" @onclick="OnNavigate" title="Canciones">
+                <MusicalNoteIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.MusicalNoteIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Canciones</span>
+            </NavLink>
+        </li>
+        <li>
             <NavLink href="games" ActiveClass="menu-active" @onclick="OnNavigate" title="Minijuegos">
                 <PuzzlePieceIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PuzzlePieceIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Minijuegos</span>
             </NavLink>

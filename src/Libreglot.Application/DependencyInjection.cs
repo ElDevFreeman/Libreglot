@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<ProgressService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<Words.WordPracticeService>();
+        services.AddScoped<Songs.SongService>();
         return services;
     }
 }
