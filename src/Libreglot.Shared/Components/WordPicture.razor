@@ -1,7 +1,8 @@
-@* Picture of a word: an OpenMoji illustration (CC BY-SA 4.0, https://openmoji.org) from wwwroot/img/words. *@
+@* Picture of a word, from wwwroot/img/words: OpenMoji emojis ("1f34e", CC BY-SA 4.0, https://openmoji.org) or
+   Mulberry Symbols pictograms ("mulberry/hire", CC BY-SA 4.0, https://mulberrysymbols.org) for actions and ideas. *@
 @if (Word.Image is { } image)
 {
-    <img src="_content/Libreglot.Shared/img/words/@(image).svg" alt="" class="@($"select-none drop-shadow-sm {Class}")" draggable="false" />
+    <img src="_content/Libreglot.Shared/img/words/@(image).svg" alt="" class="@($"word-picture select-none {Class}")" draggable="false" />
 }
 
 @code {

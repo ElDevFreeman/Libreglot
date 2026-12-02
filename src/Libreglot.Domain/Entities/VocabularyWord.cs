@@ -27,7 +27,10 @@ public sealed class VocabularyWord : Entity
     /// <summary>Course unit it belongs to (numbered per level), if any.</summary>
     public int? Unit { get; }
 
-    /// <summary>Picture of the word: an OpenMoji file name (hexcode, e.g. "1f34e") in wwwroot/img/words.</summary>
+    /// <summary>
+    /// Picture of the word, a path without extension in wwwroot/img/words: an OpenMoji hexcode ("1f34e") or a
+    /// Mulberry Symbols pictogram ("mulberry/hire").
+    /// </summary>
     public string? Image { get; }
 
     /// <summary>Short clue in the target language, shown with the picture ("A round fruit, red or green.").</summary>

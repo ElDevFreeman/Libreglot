@@ -88,6 +88,17 @@
 
 /* --ill-ink is hair and small dark details. base-content is white in dark themes, which made the
    hair white; use a dark brown that still stands out from the dark background. */
+/* Word pictures (WordPicture.razor) are drawn with black outlines; on the dark theme they sit on a light card. */
+.word-picture {
+  object-fit: contain;
+}
+
+[data-theme="dracula"] .word-picture {
+  border-radius: var(--radius-box);
+  background-color: color-mix(in oklch, var(--color-base-content) 88%, transparent);
+  padding: 0.5rem;
+}
+
 [data-theme="dracula"] .illustration {
   --ill-ink: oklch(45% 0.06 45);
 }
