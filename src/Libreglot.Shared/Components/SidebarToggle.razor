@@ -1,28 +1,32 @@
 @inject IJSRuntime JS
 
-@* Shows or hides the sidebar on large screens. The state lives in <html data-sidebar>, so CSS does the rest. *@
-<button type="button" class="@($"btn btn-square btn-ghost btn-sm {Class}")" @onclick="SetAsync"
-        aria-label="@Label" title="@Label">
-    @if (Hide)
-    {
-        <ChevronDoubleLeftIcon class="size-5" />
-    }
-    else
-    {
-        <Bars3Icon class="size-6" />
-    }
+@* Minimizes the sidebar to an icon rail on large screens. The state lives in <html data-sidebar>, so CSS does the rest. *@
+<button type="button" @onclick="ToggleAsync" aria-expanded="@(!_collapsed)" title="@Label">
+    <ChevronDoubleLeftIcon class="size-5 shrink-0 in-data-[sidebar=collapsed]:hidden" />
+    <ChevronDoubleRightIcon class="hidden size-5 shrink-0 in-data-[sidebar=collapsed]:block" />
+    <span class="sidebar-fade">Minimizar</span>
 </button>
 
 @code {
-    /// <summary>True for the button that hides the sidebar, false for the one that brings it back.</summary>
-    [Parameter] public bool Hide { get; set; }
-    [Parameter] public string? Class { get; set; }
+    private bool _collapsed;
 
-    private string Label => Hide ? "Ocultar barra lateral" : "Mostrar barra lateral";
+    private string Label => _collapsed ? "Expandir barra lateral" : "Minimizar barra lateral";
 
-    private async Task SetAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/layout.js");
-        await module.InvokeVoidAsync("setHidden", Hide);
+        if (!firstRender) return;
+        await using var module = await ModuleAsync();
+        _collapsed = await module.InvokeAsync<bool>("isCollapsed");
+        StateHasChanged();
     }
+
+    private async Task ToggleAsync()
+    {
+        _collapsed = !_collapsed;
+        await using var module = await ModuleAsync();
+        await module.InvokeVoidAsync("setCollapsed", _collapsed);
+    }
+
+    private ValueTask<IJSObjectReference> ModuleAsync() =>
+        JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/layout.js");
 }

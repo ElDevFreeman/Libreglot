@@ -223,29 +223,67 @@
   .audio-wave.playing > span { height: 70%; }
 }
 
-/* Hideable sidebar on large screens (SidebarToggle sets <html data-sidebar="hidden">). The drawer's
-   grid column animates to 0 while the panel slides out. */
+/* Sidebar minimized to an icon rail on large screens (SidebarToggle sets <html data-sidebar="collapsed">).
+   The panel keeps its width and the drawer column shrinks, clipping it; texts fade out meanwhile. */
 @media (min-width: 64rem) {
   .drawer.lg\:drawer-open {
     grid-template-columns: 18rem 1fr;
     transition: grid-template-columns 0.3s ease;
   }
   .drawer.lg\:drawer-open > .drawer-side {
-    overflow: hidden;
-    transition: translate 0.3s ease, opacity 0.3s ease;
+    overflow-x: hidden;
   }
-  [data-sidebar="hidden"] .drawer.lg\:drawer-open {
-    grid-template-columns: 0 1fr;
+  .sidebar .sidebar-fade {
+    transition: opacity 0.2s ease;
   }
-  [data-sidebar="hidden"] .drawer.lg\:drawer-open > .drawer-side {
-    translate: -100% 0;
+  .sidebar-menu :where(a, button) {
+    white-space: nowrap;
+  }
+  [data-sidebar="collapsed"] .drawer.lg\:drawer-open {
+    grid-template-columns: 4.5rem 1fr;
+  }
+  [data-sidebar="collapsed"] .sidebar .sidebar-fade {
     opacity: 0;
     pointer-events: none;
+  }
+  /* Rail layout: logo icon and menu icons centered in the 4.5rem column. */
+  [data-sidebar="collapsed"] .sidebar > div:first-child {
+    padding-inline: 1.5rem;
+  }
+  [data-sidebar="collapsed"] .sidebar-menu {
+    padding-inline: 0.75rem;
+  }
+  [data-sidebar="collapsed"] .sidebar-menu :where(a, button) {
+    width: 3rem;
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+  }
+  [data-sidebar="collapsed"] .sidebar-menu .sidebar-fade {
+    width: 0;
+    overflow: hidden;
+  }
+  /* The logo keeps only its icon. */
+  .sidebar > div:first-child a > span > span {
+    transition: opacity 0.2s ease;
+  }
+  [data-sidebar="collapsed"] .sidebar > div:first-child a > span > span {
+    opacity: 0;
+  }
+  /* Subtitle and course picker fold away so the menu moves up under the logo. */
+  .sidebar .sidebar-fold {
+    max-height: 6rem;
+    overflow: hidden;
+    transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.2s ease;
+  }
+  [data-sidebar="collapsed"] .sidebar .sidebar-fold {
+    max-height: 0;
+    padding-block: 0;
   }
 }
 
 @media (min-width: 64rem) and (prefers-reduced-motion: reduce) {
-  .drawer.lg\:drawer-open, .drawer.lg\:drawer-open > .drawer-side { transition: none; }
+  .drawer.lg\:drawer-open, .sidebar .sidebar-fade, .sidebar .sidebar-fold, .sidebar > div:first-child a > span > span { transition: none; }
 }
 
 .blazor-error-boundary {

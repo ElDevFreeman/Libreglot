@@ -1,45 +1,48 @@
-<aside class="flex min-h-full w-72 flex-col bg-base-100">
+@* On large screens the sidebar can be minimized to an icon rail (SidebarToggle, <html data-sidebar="collapsed">).
+   The panel keeps its width and is clipped by the drawer column; app.css fades out the .sidebar-fade parts. *@
+<aside class="sidebar flex min-h-full w-72 flex-col bg-base-100">
     <div class="px-6 py-5">
         <div class="flex items-center justify-between">
-            <a href="" @onclick="OnNavigate"><Logo Class="text-2xl" /></a>
-            <div class="flex items-center gap-1">
-                <StreakBadge Class="hidden lg:flex" OnNavigate="OnNavigate" />
-                <SidebarToggle Hide="true" Class="hidden lg:inline-flex" />
-            </div>
+            <a href="" @onclick="OnNavigate" title="Libreglot"><Logo Class="text-2xl" /></a>
+            <StreakBadge Class="sidebar-fade hidden lg:flex" OnNavigate="OnNavigate" />
         </div>
-        <p class="text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
+        <p class="sidebar-fade sidebar-fold text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
     </div>
 
-    <div class="px-4 pb-4">
+    <div class="sidebar-fade sidebar-fold px-4 pb-4">
         <CoursePicker Current="Course" />
     </div>
 
-    <ul class="menu w-full gap-1 px-4">
+    <ul class="sidebar-menu menu w-full gap-1 px-4">
         <li>
-            <NavLink href="" Match="NavLinkMatch.All" ActiveClass="menu-active" @onclick="OnNavigate">
-                <HomeIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.HomeIcon class="hidden size-5 in-[.menu-active]:block" /> Inicio
+            <NavLink href="" Match="NavLinkMatch.All" ActiveClass="menu-active" @onclick="OnNavigate" title="Inicio">
+                <HomeIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.HomeIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Inicio</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="lessons" ActiveClass="menu-active" @onclick="OnNavigate">
-                <BookOpenIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.BookOpenIcon class="hidden size-5 in-[.menu-active]:block" /> Lecciones
+            <NavLink href="lessons" ActiveClass="menu-active" @onclick="OnNavigate" title="Lecciones">
+                <BookOpenIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.BookOpenIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Lecciones</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate">
-                <SpeakerWaveIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.SpeakerWaveIcon class="hidden size-5 in-[.menu-active]:block" /> Dictado
+            <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate" title="Dictado">
+                <SpeakerWaveIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.SpeakerWaveIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Dictado</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="games" ActiveClass="menu-active" @onclick="OnNavigate">
-                <PuzzlePieceIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PuzzlePieceIcon class="hidden size-5 in-[.menu-active]:block" /> Minijuegos
+            <NavLink href="games" ActiveClass="menu-active" @onclick="OnNavigate" title="Minijuegos">
+                <PuzzlePieceIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PuzzlePieceIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Minijuegos</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="progress" ActiveClass="menu-active" @onclick="OnNavigate">
-                <ChartBarIcon class="size-5 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ChartBarIcon class="hidden size-5 in-[.menu-active]:block" /> Progreso
+            <NavLink href="progress" ActiveClass="menu-active" @onclick="OnNavigate" title="Progreso">
+                <ChartBarIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ChartBarIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Progreso</span>
             </NavLink>
         </li>
+    </ul>
+
+    <ul class="sidebar-menu menu mt-auto hidden w-full px-4 pb-4 lg:flex">
+        <li><SidebarToggle /></li>
     </ul>
 </aside>
 
