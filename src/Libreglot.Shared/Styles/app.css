@@ -21,6 +21,51 @@
   }
 }
 
+/* Title bar of the Windows app (Libreglot/Platforms/Windows/WindowsTitleBar.cs, .app-titlebar in its index.html).
+   The page paints it, so the theme change wave covers it like the rest; Windows draws the window buttons on top.
+   Outside the layers so it beats daisyUI's drawer and modal, which move down below the strip. */
+.app-titlebar {
+  display: none;
+}
+
+[data-titlebar] {
+  --app-vh: calc(100dvh - var(--titlebar-h));
+
+  & body {
+    padding-top: var(--titlebar-h);
+  }
+
+  & .app-titlebar {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 1000;
+    display: block;
+    height: var(--titlebar-h);
+    background-color: var(--color-base-100);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  & .drawer-content {
+    min-height: var(--app-vh);
+  }
+
+  & .drawer-content > header.sticky {
+    top: var(--titlebar-h);
+  }
+
+  & .drawer-side {
+    top: var(--titlebar-h);
+    height: var(--app-vh);
+  }
+
+  & .modal {
+    top: var(--titlebar-h);
+    height: auto;
+  }
+}
+
 /* Safe area for notched devices (MAUI) */
 .status-bar-safe-area {
   display: flex;

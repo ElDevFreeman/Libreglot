@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Libreglot</title>
     <base href="/" />
-    <script>(function () { var d = localStorage.getItem("libreglot.theme.dark"), dark = d === null ? matchMedia("(prefers-color-scheme: dark)").matches : d === "true"; document.documentElement.dataset.theme = dark ? "dracula" : "winter"; if (localStorage.getItem("libreglot.sidebar.collapsed") === "true") document.documentElement.dataset.sidebar = "collapsed"; })();</script>
+    <script>(function () { var d = localStorage.getItem("libreglot.theme.dark"), dark = d === null ? matchMedia("(prefers-color-scheme: dark)").matches : d === "true"; document.documentElement.dataset.theme = dark ? "dracula" : "winter"; if (localStorage.getItem("libreglot.sidebar.collapsed") === "true") document.documentElement.dataset.sidebar = "collapsed"; })();
+        // Windows app (Platforms/Windows/WindowsTitleBar.cs): the page also fills the title bar and paints it (.app-titlebar),
+        // so the theme change wave covers it too. The window sets libreglotHost before loading and calls this when the height changes.
+        window.libreglotTitleBar = function (px) { var r = document.documentElement; r.style.setProperty("--titlebar-h", px + "px"); r.toggleAttribute("data-titlebar", px > 0); };
+        if (window.libreglotHost) window.libreglotTitleBar(window.libreglotHost.titleBarHeight);</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;700&family=Outfit:wght@300;600&family=Space+Grotesk:wght@700&family=Noto+Sans+JP:wght@300;900&family=Noto+Sans:wght@300;900&family=Vazirmatn:wght@300;900&display=swap" rel="stylesheet" />
@@ -15,6 +19,13 @@
 </head>
 
 <body>
+
+    <div class="app-titlebar" aria-hidden="true">
+        <span class="flex h-full items-center gap-1.5 pl-3 font-display text-xs font-bold text-base-content">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-4 text-primary"><path stroke-linecap="round" stroke-linejoin="round" d="m10.5 21 5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 0 1 6-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 0 1-3.827-5.802" /></svg>
+            <span>Libre<span class="text-primary">glot</span></span>
+        </span>
+    </div>
 
     <div id="app">
         <div style="display:flex;height:100vh;align-items:center;justify-content:center;font-family:sans-serif;">Loading...</div>
