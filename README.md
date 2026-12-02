@@ -138,6 +138,6 @@ Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con vo
 
 Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
 
-Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuente [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL) e interruptor de tema basado en [Uiverse.io](https://uiverse.io/juanpabl0svn/mighty-fireant-46) (MIT).
+Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuente [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL) y componentes de [daisyUI](https://daisyui.com/) (MIT).
 
 ¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).

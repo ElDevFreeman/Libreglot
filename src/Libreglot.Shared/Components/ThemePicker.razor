@@ -4,14 +4,14 @@
 @inject IJSRuntime JS
 @inject IServiceProvider Services
 
-@* From Uiverse.io by juanpabl0svn - https://uiverse.io/juanpabl0svn/mighty-fireant-46
-   MIT License, Copyright (c) alexruix (Alex Ruiz), juanpabl0svn (JuanPabloSanVillegas)
-   Checked = light (sun and clouds), unchecked = dark (moon and stars), as in the original. Styles: .theme-switch in app.css. *@
+@* daisyUI theme controller with a swap (sun ↔ moon, rotating). Checked = dark.
+   The theme is set by js/theme.js (saved, with the wave animation), not by daisyUI's .theme-controller CSS:
+   that one would switch instantly and leave the wave nothing to animate. *@
 <div class="@($"flex justify-center {Class}")">
-    <label class="theme-switch" title="@(_dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro")">
-        <input type="checkbox" checked="@(!_dark)" @onchange="OnLightChangedAsync" aria-label="Tema claro" />
-        <span class="theme-switch-slider"></span>
-        <span class="theme-switch-decoration"></span>
+    <label class="theme-toggle swap swap-rotate btn btn-ghost btn-circle" title="@(_dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro")">
+        <input type="checkbox" checked="@_dark" @onchange="OnDarkChangedAsync" aria-label="Tema oscuro" />
+        <SunIcon class="swap-off size-6" />
+        <MoonIcon class="swap-on size-6" />
     </label>
 </div>
 
@@ -31,9 +31,9 @@
         StateHasChanged();
     }
 
-    private async Task OnLightChangedAsync(ChangeEventArgs e)
+    private async Task OnDarkChangedAsync(ChangeEventArgs e)
     {
-        _dark = e.Value is not true;
+        _dark = e.Value is true;
         if (_module is null) return;
 
         await _module.InvokeVoidAsync("setDark", _dark);

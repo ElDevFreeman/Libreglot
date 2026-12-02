@@ -12,7 +12,7 @@ export function isDark() {
 // Resolves once the new theme is applied, so colors() reads the new values.
 export function setDark(dark) {
   localStorage.setItem(DARK_KEY, String(dark));
-  return applyAnimated(dark ? DARK_THEME : LIGHT_THEME, dark);
+  return applyAnimated(dark ? DARK_THEME : LIGHT_THEME);
 }
 
 function apply(theme) {
@@ -20,19 +20,19 @@ function apply(theme) {
 }
 
 // Theme change animation, as in VisualFlowControlSystem: the new theme grows from the sun/moon as a
-// circle with a wavy edge (View Transitions API). The switch is painted live on top (app.css), and
+// circle with a wavy edge (View Transitions API). The toggle is painted live on top (app.css), and
 // the wave starts a bit later so both read as one gesture. Without support, or with "reduce motion",
 // the theme changes directly.
 const WAVE_MS = 1000, WAVE_DELAY_MS = 260, WAVE_FRAMES = 40, WAVE_SEGMENT = 24, WAVE_CRESTS = 9, WAVE_AMP = 34;
 
-function applyAnimated(theme, toDark) {
+function applyAnimated(theme) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!document.startViewTransition || reduce || theme === document.documentElement.dataset.theme) {
     apply(theme);
     return Promise.resolve();
   }
 
-  const { x, y } = waveOrigin(toDark);
+  const { x, y } = waveOrigin();
   const transition = document.startViewTransition(() => apply(theme));
   transition.ready.then(() => {
     document.documentElement.animate(waveFrames(x, y), {
@@ -47,13 +47,12 @@ function applyAnimated(theme, toDark) {
   return transition.updateCallbackDone.catch(() => apply(theme));
 }
 
-// Center of the sun/moon in its final position: left when dark (moon), right when light (sun).
-function waveOrigin(toDark) {
-  const el = document.querySelector(".theme-switch");
+// Center of the sun/moon toggle.
+function waveOrigin() {
+  const el = document.querySelector(".theme-toggle");
   if (!el) return { x: innerWidth, y: 0 };
   const b = el.getBoundingClientRect();
-  const half = b.height / 2;
-  return { x: toDark ? b.left + half : b.right - half, y: b.top + half };
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
 }
 
 // Starts gently and reaches the farthest corner still moving, without dead time at the end.
