@@ -5,6 +5,7 @@ using Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 using Libreglot.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Libreglot.Infrastructure;
 
@@ -16,8 +17,11 @@ public static class DependencyInjection
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
 
         services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={databasePath}"));
-        services.AddSingleton<IPracticeSessionRepository, PracticeSessionRepository>();
-        services.AddSingleton<IPreferenceStore, SqlitePreferenceStore>();
+        // Hosts with several learners (the web) replace IUserContext with a scoped one.
+        services.TryAddSingleton<IUserContext, LocalUserContext>();
+        services.AddScoped<IPracticeSessionRepository, PracticeSessionRepository>();
+        services.AddScoped<IPreferenceStore, SqlitePreferenceStore>();
+        services.AddSingleton<IProgressTransfer, ProgressTransfer>();
 
         services.AddSingleton<IRandomizer, DefaultRandomizer>();
         services.AddSingleton<ContentStore>();

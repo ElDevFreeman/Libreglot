@@ -9,7 +9,16 @@ public interface ICourseCatalog
     Task<IReadOnlyList<Course>> GetAllAsync(CancellationToken ct = default);
 }
 
-/// <summary>Small key/value settings kept on the device (e.g. the selected course).</summary>
+/// <summary>
+/// Who owns the progress and preferences being read or written. On a device it is the single local learner ("");
+/// on the web it is the signed-in account or an anonymous guest.
+/// </summary>
+public interface IUserContext
+{
+    ValueTask<string> GetOwnerIdAsync(CancellationToken ct = default);
+}
+
+/// <summary>Small key/value settings of the current learner (e.g. the selected course).</summary>
 public interface IPreferenceStore
 {
     Task<string?> GetAsync(string key, CancellationToken ct = default);
@@ -50,4 +59,11 @@ public interface IPracticeSessionRepository
     Task AddAsync(PracticeSession session, CancellationToken ct = default);
     Task<IReadOnlyList<PracticeSession>> GetByCourseAsync(string courseId, CancellationToken ct = default);
     Task<IReadOnlyList<PracticeSession>> GetAllAsync(CancellationToken ct = default);
+}
+
+/// <summary>Moves everything a guest did to the account they just signed in to.</summary>
+public interface IProgressTransfer
+{
+    /// <summary>Sessions are moved; preferences only fill keys the account doesn't have yet.</summary>
+    Task TransferAsync(string fromOwnerId, string toOwnerId, CancellationToken ct = default);
 }

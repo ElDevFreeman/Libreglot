@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @source "../**/*.razor";
+@source "../../Libreglot.Web/Components/**/*.razor";
 
 @plugin "@tailwindcss/typography";
 

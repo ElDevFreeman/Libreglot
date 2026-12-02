@@ -1,0 +1,52 @@
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+@* Only on hosts with accounts (the web). Sign-out is a form post because it has to clear a cookie. *@
+@if (_account is not null)
+{
+    @if (_account.SignedIn)
+    {
+        <li>
+            <form method="post" action="account/logout" class="contents">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="/" />
+                <button type="submit" title="@($"Cerrar sesión ({_account.Email})")">
+                    <ArrowLeftStartOnRectangleIcon class="size-5 shrink-0" />
+                    <span class="sidebar-fade flex min-w-0 flex-col items-start">
+                        <span>Cerrar sesión</span>
+                        <span class="w-full truncate text-xs font-light opacity-60">@_account.Email</span>
+                    </span>
+                </button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li>
+            <a href="@LoginHref" title="Iniciar sesión" @onclick="OnNavigate">
+                <UserCircleIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Iniciar sesión</span>
+            </a>
+        </li>
+    }
+}
+
+@code {
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private AccountInfo? _account;
+
+    private string LoginHref
+    {
+        get
+        {
+            var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+            return path.StartsWith("/account/") ? "account/login" : "account/login?returnUrl=" + Uri.EscapeDataString(path);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Services.GetService<IAccountService>() is { } accounts) _account = await accounts.GetAsync();
+    }
+}

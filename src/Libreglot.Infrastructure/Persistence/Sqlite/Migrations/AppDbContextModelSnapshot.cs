@@ -38,6 +38,13 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<int>("TotalQuestions")
                         .HasColumnType("INTEGER");
 
@@ -46,13 +53,17 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CourseId", "CompletedAtUtc");
+                    b.HasIndex("OwnerId", "CourseId", "CompletedAtUtc");
 
                     b.ToTable("PracticeSessions", (string)null);
                 });
 
             modelBuilder.Entity("Libreglot.Infrastructure.Persistence.Sqlite.Preference", b =>
                 {
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Key")
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
@@ -62,7 +73,7 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasMaxLength(1024)
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Key");
+                    b.HasKey("OwnerId", "Key");
 
                     b.ToTable("Preferences", (string)null);
                 });

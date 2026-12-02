@@ -4,26 +4,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 
-internal sealed class PracticeSessionRepository(IDbContextFactory<AppDbContext> factory) : IPracticeSessionRepository
+internal sealed class PracticeSessionRepository(IDbContextFactory<AppDbContext> factory, IUserContext user) : IPracticeSessionRepository
 {
     public async Task AddAsync(PracticeSession session, CancellationToken ct = default)
     {
+        var owner = await user.GetOwnerIdAsync(ct);
         await using var db = await factory.CreateDbContextAsync(ct);
         db.PracticeSessions.Add(session);
+        db.Entry(session).Property(AppDbContext.OwnerId).CurrentValue = owner;
         await db.SaveChangesAsync(ct);
     }
 
     public async Task<IReadOnlyList<PracticeSession>> GetByCourseAsync(string courseId, CancellationToken ct = default)
     {
+        var owner = await user.GetOwnerIdAsync(ct);
         await using var db = await factory.CreateDbContextAsync(ct);
         return await db.PracticeSessions.AsNoTracking()
-            .Where(s => s.CourseId == courseId)
+            .Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == owner && s.CourseId == courseId)
             .OrderBy(s => s.CompletedAtUtc).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<PracticeSession>> GetAllAsync(CancellationToken ct = default)
     {
+        var owner = await user.GetOwnerIdAsync(ct);
         await using var db = await factory.CreateDbContextAsync(ct);
-        return await db.PracticeSessions.AsNoTracking().OrderBy(s => s.CompletedAtUtc).ToListAsync(ct);
+        return await db.PracticeSessions.AsNoTracking()
+            .Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == owner)
+            .OrderBy(s => s.CompletedAtUtc).ToListAsync(ct);
     }
 }

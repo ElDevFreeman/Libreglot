@@ -1,0 +1,34 @@
+@page "/account/login"
+
+<PageTitle>Iniciar sesión · Libreglot</PageTitle>
+
+<AccountForm Title="Iniciar sesión" Error="@AccountErrors.Describe(Error)" ReturnUrl="@ReturnUrl">
+    <ChildContent>
+        <form method="post" action="account/login" class="flex flex-col gap-3">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            <label class="input w-full">
+                <EnvelopeIcon class="size-5 opacity-50" />
+                <input type="email" name="email" value="@Email" placeholder="Correo electrónico" autocomplete="email" required />
+            </label>
+            <label class="input w-full">
+                <KeyIcon class="size-5 opacity-50" />
+                <input type="password" name="password" placeholder="Contraseña" autocomplete="current-password" required />
+            </label>
+            <button type="submit" class="btn btn-primary mt-1"><ArrowRightEndOnRectangleIcon class="size-5" /> Entrar</button>
+        </form>
+    </ChildContent>
+    <Footer>
+        <p class="text-center text-sm">
+            ¿No tienes cuenta? <a class="link link-primary" href="@($"account/register{Query}")">Crea una gratis</a>
+        </p>
+    </Footer>
+</AccountForm>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? Email { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string Query => string.IsNullOrEmpty(ReturnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(ReturnUrl);
+}

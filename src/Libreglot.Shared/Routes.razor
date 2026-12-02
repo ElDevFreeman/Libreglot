@@ -1,6 +1,14 @@
-﻿<Router AppAssembly="typeof(Layout.MainLayout).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+﻿@inject IEnumerable<AdditionalRouteAssembly> ExtraRoutes
+
+<Router AppAssembly="typeof(Layout.MainLayout).Assembly" AdditionalAssemblies="_extra" NotFoundPage="typeof(Pages.NotFound)">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
 </Router>
+
+@code {
+    private System.Reflection.Assembly[] _extra = [];
+
+    protected override void OnInitialized() => _extra = ExtraRoutes.Select(r => r.Assembly).ToArray();
+}

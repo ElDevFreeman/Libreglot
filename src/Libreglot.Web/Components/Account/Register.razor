@@ -1,0 +1,39 @@
+@page "/account/register"
+
+<PageTitle>Crear cuenta · Libreglot</PageTitle>
+
+<AccountForm Title="Crear cuenta" Error="@AccountErrors.Describe(Error)" ReturnUrl="@ReturnUrl">
+    <ChildContent>
+        <form method="post" action="account/register" class="flex flex-col gap-3">
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+            <label class="input w-full">
+                <EnvelopeIcon class="size-5 opacity-50" />
+                <input type="email" name="email" value="@Email" placeholder="Correo electrónico" autocomplete="email" required />
+            </label>
+            <label class="input w-full">
+                <KeyIcon class="size-5 opacity-50" />
+                <input type="password" name="password" placeholder="Contraseña (mínimo 8 caracteres)" autocomplete="new-password" minlength="8" required />
+            </label>
+            <label class="input w-full">
+                <KeyIcon class="size-5 opacity-50" />
+                <input type="password" name="confirm" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required />
+            </label>
+            <p class="text-sm font-light opacity-70">Lo que ya practicaste en este navegador pasa a tu nueva cuenta.</p>
+            <button type="submit" class="btn btn-primary mt-1"><UserPlusIcon class="size-5" /> Crear cuenta</button>
+        </form>
+    </ChildContent>
+    <Footer>
+        <p class="text-center text-sm">
+            ¿Ya tienes cuenta? <a class="link link-primary" href="@($"account/login{Query}")">Inicia sesión</a>
+        </p>
+    </Footer>
+</AccountForm>
+
+@code {
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public string? Email { get; set; }
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string Query => string.IsNullOrEmpty(ReturnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(ReturnUrl);
+}

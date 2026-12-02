@@ -19,6 +19,8 @@ internal sealed class PracticeSessionConfiguration : IEntityTypeConfiguration<Pr
 
         builder.Ignore(s => s.Accuracy);
 
-        builder.HasIndex(s => new { s.CourseId, s.CompletedAtUtc });
+        builder.Property<string>(AppDbContext.OwnerId).HasMaxLength(AppDbContext.OwnerIdMaxLength).IsRequired().HasDefaultValue("");
+
+        builder.HasIndex(AppDbContext.OwnerId, nameof(PracticeSession.CourseId), nameof(PracticeSession.CompletedAtUtc));
     }
 }
