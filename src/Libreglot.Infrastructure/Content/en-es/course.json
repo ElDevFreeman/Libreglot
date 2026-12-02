@@ -3,5 +3,17 @@
   "native": { "code": "es", "name": "Español", "speechLocale": "es-MX" },
   "title": "Inglés para hispanohablantes",
   "description": "Escucha diálogos al estilo de las series, aprende gramática y diviértete con minijuegos.",
-  "greeting": "Let's practice English!"
+  "greeting": "Let's practice English!",
+  "speakers": {
+    "sofia": "Sofía",
+    "ben": "Ben",
+    "maya": "Maya",
+    "omar": "Omar",
+    "grace": "Grace",
+    "leo": "Leo",
+    "nate": "Nate",
+    "nora": "Nora",
+    "lucia": "Lucía",
+    "carmen": "Carmen"
+  }
 }

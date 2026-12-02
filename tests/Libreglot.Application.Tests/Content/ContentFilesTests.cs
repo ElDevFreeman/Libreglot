@@ -54,6 +54,17 @@ public class ContentFilesTests
         Assert.All(phrases, p => Assert.True(voices.TryGetProperty(DictationAudio.SpeakerOf(p), out _), $"{p.Speaker}: {p.Text}"));
     }
 
+    [Theory]
+    [MemberData(nameof(CourseIds))]
+    public async Task Every_dictation_character_has_a_display_name(string courseId)
+    {
+        var course = (await new ContentCourseCatalog(Store).GetAllAsync()).Single(c => c.Id == courseId);
+        var phrases = await new ContentDictationRepository(Store).GetByLevelAsync(courseId, null);
+
+        Assert.All(phrases.Where(p => DictationAudio.SpeakerOf(p) != DictationAudio.DefaultSpeaker),
+            p => Assert.NotNull(course.SpeakerName(p.Speaker)));
+    }
+
     [Fact]
     public async Task Unknown_course_has_no_content()
     {

@@ -3,7 +3,8 @@ namespace Libreglot.Domain.Courses;
 /// <summary>A learning path: the language being learned (<see cref="Target"/>) taught from the learner's language (<see cref="Native"/>).</summary>
 public sealed class Course
 {
-    public Course(Language target, Language native, string title, string description, string greeting)
+    public Course(Language target, Language native, string title, string description, string greeting,
+        IReadOnlyDictionary<string, string>? speakers = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(native);
@@ -17,6 +18,9 @@ public sealed class Course
         Title = title;
         Description = description;
         Greeting = string.IsNullOrWhiteSpace(greeting) ? title : greeting;
+        Speakers = speakers is null
+            ? new Dictionary<string, string>()
+            : speakers.ToDictionary(kv => kv.Key.Trim().ToLowerInvariant(), kv => kv.Value);
     }
 
     /// <summary>"{target}-{native}", e.g. "en-es". Also the content folder name.</summary>
@@ -29,4 +33,10 @@ public sealed class Course
 
     /// <summary>Short welcome line written in the target language, e.g. "Let's practice English!".</summary>
     public string Greeting { get; }
+
+    /// <summary>Display names of the story characters by speaker id, e.g. "sofia" → "Sofía". The narrator has none.</summary>
+    public IReadOnlyDictionary<string, string> Speakers { get; }
+
+    public string? SpeakerName(string? speaker) =>
+        speaker is not null && Speakers.TryGetValue(speaker, out var name) ? name : null;
 }

@@ -6,7 +6,8 @@ namespace Libreglot.Infrastructure.Content;
 
 internal sealed record LanguageDto(string Code, string Name, string? SpeechLocale);
 
-internal sealed record CourseDto(LanguageDto Target, LanguageDto Native, string Title, string? Description, string? Greeting);
+internal sealed record CourseDto(LanguageDto Target, LanguageDto Native, string Title, string? Description, string? Greeting,
+    Dictionary<string, string>? Speakers = null);
 
 internal sealed record LessonDto(string Slug, string Title, string? Summary, CefrLevel Level, LessonCategory Category, int? Unit = null);
 

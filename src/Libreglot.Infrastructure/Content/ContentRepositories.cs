@@ -17,7 +17,7 @@ internal sealed class ContentCourseCatalog(ContentStore store) : ICourseCatalog
             .Select(x =>
             {
                 var course = new Course(ToLanguage(x.dto.Target), ToLanguage(x.dto.Native), x.dto.Title,
-                    x.dto.Description ?? "", x.dto.Greeting ?? "");
+                    x.dto.Description ?? "", x.dto.Greeting ?? "", x.dto.Speakers);
                 if (course.Id != x.id)
                     throw new InvalidDataException($"Folder 'content/{x.id}' must be named '{course.Id}' (target-native).");
                 return course;
