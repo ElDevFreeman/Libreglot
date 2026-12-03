@@ -22,8 +22,9 @@ export async function create(host, videoId, callbacks, start) {
   const target = document.createElement("div");
   host.replaceChildren(target);
   return new Promise(resolve => {
-    const state = { player: null, timer: 0, end: null, callbacks };
+    const state = { player: null, timer: 0, ticker: 0, end: null, callbacks };
     players.set(host, state);
+    const tick = () => callbacks.invokeMethodAsync("OnTime", state.player?.getCurrentTime?.() ?? 0).catch(() => {});
     state.player = new YT.Player(target, {
       videoId,
       width: "100%",
@@ -32,7 +33,14 @@ export async function create(host, videoId, callbacks, start) {
       events: {
         onReady: () => resolve(true),
         onError: e => { callbacks.invokeMethodAsync("OnPlayerError", e.data).catch(() => {}); resolve(false); },
-        onStateChange: e => callbacks.invokeMethodAsync("OnPlayingChanged", e.data === YT.PlayerState.PLAYING).catch(() => {})
+        onStateChange: e => {
+          const playing = e.data === YT.PlayerState.PLAYING;
+          clearInterval(state.ticker);
+          // While it plays, tell the page where the video is (the timer next to the line).
+          if (playing) state.ticker = setInterval(tick, 250);
+          tick();
+          callbacks.invokeMethodAsync("OnPlayingChanged", playing).catch(() => {});
+        }
       }
     });
   });
@@ -65,10 +73,21 @@ export function pause(host) {
   s.player?.pauseVideo?.();
 }
 
+/** Where the video is now, in seconds. */
+export function currentTime(host) {
+  return players.get(host)?.player?.getCurrentTime?.() ?? 0;
+}
+
+/** Length of the video in seconds (0 until YouTube knows it). */
+export function duration(host) {
+  return players.get(host)?.player?.getDuration?.() ?? 0;
+}
+
 export function dispose(host) {
   const s = host && players.get(host);
   if (!s) return;
   clearInterval(s.timer);
+  clearInterval(s.ticker);
   try { s.player?.destroy?.(); } catch { }
   players.delete(host);
 }

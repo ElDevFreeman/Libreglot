@@ -55,6 +55,10 @@ else if (_song is not null)
                             <span class="btn btn-sm join-item pointer-events-none font-numeric">@Offset</span>
                             <button class="btn btn-sm join-item" @onclick="() => ShiftAsync(0.5)" title="La letra va adelantada"><PlusIcon class="size-4" /> 0,5 s</button>
                         </div>
+                        <p class="mt-2 font-light opacity-70">
+                            ¿Muy desfasada (por ejemplo, el video tiene una intro)? Reproduce el video, pausa justo cuando empiece a cantarse la línea actual y pulsa:
+                        </p>
+                        <button class="btn btn-sm btn-outline mt-1" @onclick="SyncHereAsync" disabled="@(!_ready)"><ClockIcon class="size-4" /> La línea @(_index + 1) empieza aquí</button>
                     </div>
                     <form @onsubmit="ChangeVideoAsync" @onsubmit:preventDefault>
                         <span class="mb-1 block font-light opacity-70">¿El video no se reproduce o es otra versión? Pega otro enlace de YouTube.</span>
@@ -123,6 +127,9 @@ else if (_song is not null)
                             }
                             <span class="@($"audio-wave self-center text-primary {(_playing ? "playing" : "opacity-40")}")" aria-hidden="true">
                                 <span></span><span></span><span></span><span></span>
+                            </span>
+                            <span class="ml-auto self-center text-xs font-light opacity-60" title="Dónde va el video / dónde empieza esta línea">
+                                Video <span class="font-numeric">@Clock(_now)</span> · línea <span class="font-numeric">@Clock(LineStart)</span>
                             </span>
                         </div>
 
@@ -338,6 +345,7 @@ else if (_song is not null)
     private bool _searchingVideo;
     private bool _ready;
     private bool _playing;
+    private double _now;
     private bool _focusAfterLine;
     private string? _playerError;
     private string _newVideo = "";
@@ -403,6 +411,13 @@ else if (_song is not null)
         _candidate = next;
         await InvokeAsync(StateHasChanged);
         return true;
+    }
+
+    [JSInvokable]
+    public async Task OnTime(double seconds)
+    {
+        _now = seconds;
+        await InvokeAsync(StateHasChanged);
     }
 
     [JSInvokable]
@@ -580,6 +595,17 @@ else if (_song is not null)
         _song.SetOffset(_song.OffsetSeconds + delta);
         await Songs.SaveAsync(_song);
     }
+
+    // The learner paused the video where the current line starts: shift the whole lyrics to match.
+    private async Task SyncHereAsync()
+    {
+        if (_module is null || _song is null || _index >= _lines.Count) return;
+        _now = await _module.InvokeAsync<double>("currentTime", _host);
+        _song.SetOffset(_now - _lines[_index].Start);
+        await Songs.SaveAsync(_song);
+    }
+
+    private static string Clock(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"m\:ss");
 
     private async Task ChangeVideoAsync()
     {

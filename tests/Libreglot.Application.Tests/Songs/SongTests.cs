@@ -127,7 +127,7 @@ public class SongTests
         Assert.Equal(1, song.TimesCompleted);
         Assert.Equal(0, song.LinesDone);
 
-        song.SetOffset(99);
+        song.SetOffset(999);
         Assert.Equal(Song.MaxOffsetSeconds, song.OffsetSeconds);
     }
 
@@ -188,7 +188,8 @@ public class SongTests
 
         var search = await service.SearchAsync("coldplay yellow");
         Assert.Equal(2, search.Videos.Count);
-        Assert.Null(search.VideoId);
+        // Both last as long as some lyrics; the lyric video (fewer ads) is chosen already.
+        Assert.Equal("v2222222222", search.VideoId);
 
         search = await service.ChooseVideoAsync(search, search.Videos.Single(v => v.Id == "v2222222222"));
         Assert.Equal("v2222222222", search.VideoId);
@@ -198,6 +199,31 @@ public class SongTests
         var song = await service.AddAsync(SongService.Ranked(search)[0], search.VideoId);
         Assert.Equal("v2222222222", song!.VideoId);
         Assert.Equal(0, lookup.VideoLookups);
+    }
+
+    [Fact]
+    public void Videos_as_long_as_the_lyrics_come_first()
+    {
+        VideoResult official = new("a", "Yellow (Official Video)", "ColdplayVEVO", 300), // 27 s of intro
+            lyric = new("b", "Yellow (Lyrics)", "Dan", 400),
+            topic = new("c", "Yellow", "Coldplay - Topic", 274),
+            live = new("d", "Yellow live", "Fan", 0);
+
+        var ordered = SongService.TimedFirst([official, lyric, topic, live], [273]);
+
+        Assert.Equal(["c", "b", "a", "d"], ordered.Select(v => v.Id));
+    }
+
+    [Fact]
+    public async Task Without_a_chosen_video_the_one_as_long_as_the_lyrics_is_used()
+    {
+        var service = Songs(new FakeLookup());
+        var live = new LyricsMatch(2, "Yellow", "Coldplay", "Live", 267, Lrc);
+
+        var song = await service.AddAsync(live, null);
+
+        // 4:28 is within 5 s of the 4:27 lyrics; the 4:33 official video isn't.
+        Assert.Equal("v2222222222", song!.VideoId);
     }
 
     [Fact]

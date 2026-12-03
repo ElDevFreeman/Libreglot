@@ -8,7 +8,7 @@ namespace Libreglot.Domain.Entities;
 /// </summary>
 public sealed class Song : Entity
 {
-    public const double MaxOffsetSeconds = 30;
+    public const double MaxOffsetSeconds = 600;
 
     private Song()
     {

@@ -66,6 +66,10 @@
                                 <div class="p-2">
                                     <div class="line-clamp-2 text-sm font-semibold">@video.Title</div>
                                     <div class="truncate text-xs font-light opacity-70">@video.Channel</div>
+                                    @if (search.Matches.Any(m => SongService.SameLength(video, m.DurationSeconds)))
+                                    {
+                                        <span class="badge badge-primary badge-soft badge-sm mt-1" title="Dura lo mismo que una de las letras: los tiempos coinciden">Coincide con la letra</span>
+                                    }
                                     @if (VideoAds.FewerAds(video))
                                     {
                                         <span class="badge badge-success badge-soft badge-sm mt-1">Menos anuncios</span>
@@ -76,7 +80,11 @@
                     </div>
                     @if (search.VideoId is null)
                     {
-                        <p class="text-sm font-light opacity-60">Si no eliges uno, usamos el primero que encontremos para la letra que elijas.</p>
+                        <p class="text-sm font-light opacity-60">Si no eliges uno, usamos el que mejor coincida con la letra que elijas.</p>
+                    }
+                    else if (search.Video is { } picked && search.Matches.Any(m => SongService.SameLength(picked, m.DurationSeconds)))
+                    {
+                        <p class="text-sm font-light opacity-60">Elegimos el video que dura lo mismo que la letra, para que los tiempos coincidan. Puedes elegir otro.</p>
                     }
                     <p class="mt-1 text-sm font-light opacity-60">
                         Los videos con letra y los canales «- Topic» suelen tener menos anuncios que los oficiales.
@@ -223,7 +231,7 @@ else
     }
 
     private static bool SameLength(SongSearch search, LyricsMatch match) =>
-        search.Video is { DurationSeconds: > 0 } video && Math.Abs(match.DurationSeconds - video.DurationSeconds) <= 5;
+        search.Video is { } video && SongService.SameLength(video, match.DurationSeconds);
 
     private async Task AddAsync(LyricsMatch match)
     {

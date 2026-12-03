@@ -13,7 +13,9 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
 {
     public async Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default)
     {
-        using var doc = await GetJsonAsync($"https://lrclib.net/api/search?q={Uri.EscapeDataString(query)}", ct);
+        var url = $"https://lrclib.net/api/search?q={Uri.EscapeDataString(query)}";
+        // LRCLIB is sometimes slow for a moment; a second try usually answers.
+        using var doc = await GetJsonAsync(url, ct) ?? await GetJsonAsync(url, ct);
         if (doc?.RootElement.ValueKind != JsonValueKind.Array) return [];
 
         var matches = new List<LyricsMatch>();

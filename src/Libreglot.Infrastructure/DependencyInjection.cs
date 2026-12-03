@@ -36,7 +36,7 @@ public static class DependencyInjection
         services.AddSingleton<ISyncStore, DeviceSync>();
         services.AddSingleton<IMusicLookup>(_ =>
         {
-            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             // LRCLIB asks clients to identify themselves.
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Libreglot/1.0 (open-source language learning app)");
             http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");

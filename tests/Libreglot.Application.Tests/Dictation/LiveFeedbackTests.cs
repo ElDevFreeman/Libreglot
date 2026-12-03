@@ -25,9 +25,25 @@ public class LiveFeedbackTests
     }
 
     [Fact]
-    public void Case_punctuation_and_curly_apostrophes_are_ignored()
+    public void Case_and_curly_apostrophes_are_ignored()
     {
-        Assert.Equal("+ +++++ ++++ ", Marks("I don't know.", "i DON\u2019T know."));
+        Assert.Equal("+ +++++ +++++", Marks("I don't know.", "i DON\u2019T know."));
+    }
+
+    [Fact]
+    public void Punctuation_is_checked()
+    {
+        Assert.Equal("+ ++++ +++++ +++ + +++++ ++++ ++++", Marks("I like eggs, but I don't like tea.", "I like eggs, but I don't like tea."));
+        Assert.Equal("++++x", Marks("eggs, but", "eggs."));
+        Assert.Equal("+++ ++++x", Marks("say \"tea.\"", "say \u201Ctea!"));
+    }
+
+    [Fact]
+    public void Final_period_is_optional()
+    {
+        Assert.Equal("+++", Marks("tea.", "tea"));
+        Assert.Equal("++++", Marks("tea", "tea."));
+        Assert.Equal("+++", Marks("Hi.", "hi."));
     }
 
     [Fact]

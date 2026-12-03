@@ -16,9 +16,43 @@ public class DictationCheckerTests
     }
 
     [Fact]
-    public void Ignores_case_punctuation_and_curly_apostrophes()
+    public void Ignores_case_and_curly_apostrophes_and_quotes()
     {
-        var result = _checker.Check("I'm sorry, I didn't catch your name.", "i’m sorry i didn't catch your name");
+        var result = _checker.Check("I'm sorry, I didn't say \"tea.\"", "i’m SORRY, i didn't say “tea.”");
+
+        Assert.True(result.IsPerfect);
+    }
+
+    [Fact]
+    public void Punctuation_counts()
+    {
+        var result = _checker.Check("I like eggs, but I don't like tea.", "I like eggs but I dont like tea.");
+
+        Assert.Equal(WordStatus.Misspelled, result.Words.Single(w => w.Expected == "eggs,").Status);
+        Assert.Equal(WordStatus.Misspelled, result.Words.Single(w => w.Expected == "don't").Status);
+    }
+
+    [Fact]
+    public void Final_period_of_a_sentence_is_optional()
+    {
+        Assert.True(_checker.Check("I like eggs, but I don't like tea.", "I like eggs, but I don't like tea").IsPerfect);
+        Assert.True(_checker.Check("I'm home. Are you?", "I'm home Are you?").IsPerfect);
+        Assert.True(_checker.Check("She said \"no.\"", "She said \"no\"").IsPerfect);
+        Assert.False(_checker.Check("Where are you?", "Where are you").IsPerfect);
+    }
+
+    [Fact]
+    public void Abbreviations_keep_their_periods()
+    {
+        Assert.False(_checker.Check("Hello, may I speak to Mr. Ortiz, please?", "Hello, may I speak to Mr Ortiz, please?").IsPerfect);
+        Assert.False(_checker.Check("It's nine a.m.", "It's nine am").IsPerfect);
+        Assert.True(_checker.Check("It's nine a.m.", "It's nine a.m.").IsPerfect);
+    }
+
+    [Fact]
+    public void Loose_punctuation_is_not_an_extra_word()
+    {
+        var result = _checker.Check("Bonjour, Lyon !", "Bonjour, Lyon!");
 
         Assert.True(result.IsPerfect);
     }
