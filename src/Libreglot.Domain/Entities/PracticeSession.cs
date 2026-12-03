@@ -39,6 +39,11 @@ public sealed class PracticeSession : Entity
 
     public double Accuracy => (double)CorrectAnswers / TotalQuestions;
 
+    /// <summary>Rebuilds a session saved outside the database (the browser's storage).</summary>
+    public static PracticeSession Restore(Guid id, string courseId, PracticeActivity activity, int correctAnswers, int totalQuestions,
+        DateTime completedAtUtc) =>
+        new(courseId, activity, correctAnswers, totalQuestions, completedAtUtc) { Id = id };
+
     public static int CalculateXp(int correctAnswers, int totalQuestions) =>
         correctAnswers * XpPerCorrectAnswer + (correctAnswers == totalQuestions ? PerfectRoundBonus : 0);
 }

@@ -61,6 +61,17 @@ public sealed class Song : Entity
 
     public double Completion => LineCount == 0 ? 0 : (double)LinesDone / LineCount;
 
+    /// <summary>Rebuilds a song saved outside the database (the browser's storage).</summary>
+    public static Song Restore(Guid id, string courseId, string videoId, string title, string artist, string lyrics, int lineCount,
+        double durationSeconds, double offsetSeconds, int linesDone, int timesCompleted, DateTime addedAtUtc,
+        DateTime? lastPracticedAtUtc) =>
+        new()
+        {
+            Id = id, CourseId = courseId, VideoId = videoId, Title = title, Artist = artist, Lyrics = lyrics, LineCount = lineCount,
+            DurationSeconds = durationSeconds, OffsetSeconds = offsetSeconds, LinesDone = linesDone, TimesCompleted = timesCompleted,
+            AddedAtUtc = Utc(addedAtUtc), LastPracticedAtUtc = lastPracticedAtUtc is { } at ? Utc(at) : null
+        };
+
     public void SetOffset(double seconds) =>
         OffsetSeconds = Math.Round(Math.Clamp(seconds, -MaxOffsetSeconds, MaxOffsetSeconds), 2);
 

@@ -91,6 +91,46 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal("DuplicateUserName", duplicate.Code);
     }
 
+    [SkippableFact]
+    public async Task A_browser_guest_and_an_app_share_the_account()
+    {
+        var api = Api();
+        var browser = new LocalStore(new MemoryStorage(), new LocalChanges(), TimeProvider.System);
+        await browser.LoadAsync();
+        var tokens = new MemoryTokens();
+        var browserApi = new LibreglotApi(api.CreateClient(), tokens, TimeProvider.System);
+        using var browserAccount = new AccountSession(browserApi, tokens, browser, new LocalChanges(), TimeProvider.System);
+
+        var item = new ReviewItem("en-es", ReviewKind.Word, "apple", DateTime.UtcNow);
+        item.Fail(DateTime.UtcNow);
+        await browser.SaveAsync(item);
+        await browser.AddAsync(new PracticeSession("en-es", PracticeActivity.NewWords, 3, 3, DateTime.UtcNow));
+        var song = new Song("en-es", "dQw4w9WgXcQ", "Song", "Artist", "[00:01.00] hi", 1, 60, DateTime.UtcNow);
+        await browser.SaveAsync(song);
+        await browserAccount.RegisterAsync("zoe@example.com", "secreto123");
+        Assert.Equal(SyncState.Synced, browserAccount.Status.State);
+
+        var app = await DeviceAsync();
+        await app.Account.LoginAsync("zoe@example.com", "secreto123");
+        Assert.Single(await app.Sessions.GetAllAsync());
+
+        // The app deletes the song; the browser picks up the deletion.
+        await app.Songs.DeleteAsync(song.Id);
+        await app.Account.SyncAsync();
+        await browserAccount.SyncAsync();
+        Assert.Null(await browser.GetAsync(song.Id));
+        Assert.NotNull((await browser.FindAsync("en-es", ReviewKind.Word, "apple"))!.LastReviewedAtUtc);
+
+        // A fresh browser load reads it all back from storage.
+        var storage = new MemoryStorage();
+        var first = new LocalStore(storage, new LocalChanges(), TimeProvider.System);
+        await first.LoadAsync();
+        await first.SetAsync("course", "fr-es");
+        var reloaded = new LocalStore(storage, new LocalChanges(), TimeProvider.System);
+        await reloaded.LoadAsync();
+        Assert.Equal("fr-es", await ((Abstractions.IPreferenceStore)reloaded).GetAsync("course"));
+    }
+
     private async Task<Device> DeviceAsync()
     {
         var api = Api();
@@ -119,6 +159,7 @@ public sealed class ApiTests : IAsyncLifetime
             var changes = new LocalChanges();
             Sessions = new PracticeSessionRepository(db, user, changes);
             Preferences = new SqlitePreferenceStore(db, user, changes);
+            Songs = new SongRepository(db, user, changes);
             Api = new LibreglotApi(http, Tokens, TimeProvider.System);
             Account = new AccountSession(Api, Tokens, new DeviceSync(db), new LocalChanges(), TimeProvider.System);
         }
@@ -126,8 +167,27 @@ public sealed class ApiTests : IAsyncLifetime
         public MemoryTokens Tokens { get; } = new();
         public PracticeSessionRepository Sessions { get; }
         public SqlitePreferenceStore Preferences { get; }
+        public SongRepository Songs { get; }
         public LibreglotApi Api { get; }
         public AccountSession Account { get; }
+    }
+
+    private sealed class MemoryStorage : ILocalStorage
+    {
+        private readonly Dictionary<string, string> _values = [];
+
+        public Task<IReadOnlyDictionary<string, string>> LoadAsync() =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(_values));
+
+        public Task SaveAsync(IReadOnlyDictionary<string, string?> changes)
+        {
+            foreach (var (key, value) in changes)
+            {
+                if (value is null) _values.Remove(key);
+                else _values[key] = value;
+            }
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class MemoryTokens : ITokenStore

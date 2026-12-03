@@ -52,6 +52,15 @@ public sealed class ReviewItem : Entity
 
     public bool IsMastered => IntervalDays >= MasteredIntervalDays;
 
+    /// <summary>Rebuilds an item saved outside the database (the browser's storage).</summary>
+    public static ReviewItem Restore(Guid id, string courseId, ReviewKind kind, string key, int repetitions, int intervalDays,
+        double ease, int lapses, DateTime dueAtUtc, DateTime? lastReviewedAtUtc) =>
+        new(courseId, kind, key, dueAtUtc)
+        {
+            Id = id, Repetitions = repetitions, IntervalDays = intervalDays, Ease = ease, Lapses = lapses,
+            LastReviewedAtUtc = lastReviewedAtUtc is { } at ? Utc(at) : null
+        };
+
     public bool IsDue(DateTime nowUtc) => DueAtUtc <= Utc(nowUtc);
 
     /// <summary>A mistake: back to the start, due right away, and a little harder from now on.</summary>

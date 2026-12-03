@@ -14,6 +14,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<Abstractions.IRandomizer, Abstractions.DefaultRandomizer>();
         services.AddSingleton<DictationChecker>();
         services.AddScoped<CourseService>();
         services.AddScoped<DictationService>();

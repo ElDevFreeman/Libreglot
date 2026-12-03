@@ -1,6 +1,4 @@
-using Libreglot.Application.Abstractions;
-
-namespace Libreglot.Infrastructure.Services;
+namespace Libreglot.Application.Abstractions;
 
 internal sealed class DefaultRandomizer : IRandomizer
 {

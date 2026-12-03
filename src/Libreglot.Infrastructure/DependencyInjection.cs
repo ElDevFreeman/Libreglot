@@ -43,7 +43,6 @@ public static class DependencyInjection
             return new MusicLookup(http);
         });
 
-        services.AddSingleton<IRandomizer, DefaultRandomizer>();
         services.TryAddSingleton<IContentSource, EmbeddedContentSource>();
         services.AddCourseContent();
         return services;
