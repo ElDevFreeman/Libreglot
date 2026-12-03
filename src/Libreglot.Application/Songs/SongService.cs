@@ -139,8 +139,29 @@ public sealed class SongService(
         var course = await courses.GetCurrentAsync(ct);
         var song = new Song(course.Id, videoId, title, match.Artist, match.SyncedLyrics, lines.Count,
             match.DurationSeconds, time.GetUtcNow().UtcDateTime);
+        await AlignAsync(song, lines, ct);
         await songs.SaveAsync(song, ct);
         return song;
+    }
+
+    /// <summary>
+    /// Shifts the lyrics to the video using its YouTube captions (an intro, a longer version). False when the captions
+    /// are missing or don't tell; the offset then stays as it was.
+    /// </summary>
+    public async Task<bool> SyncWithCaptionsAsync(Song song, CancellationToken ct = default)
+    {
+        if (!await AlignAsync(song, Lines(song), ct)) return false;
+        await songs.SaveAsync(song, ct);
+        return true;
+    }
+
+    private async Task<bool> AlignAsync(Song song, IReadOnlyList<LyricLine> lines, CancellationToken ct)
+    {
+        var language = song.CourseId.Split('-')[0];
+        var captions = await lookup.GetCaptionsAsync(song.VideoId, language, ct);
+        if (SongSync.Offset(lines, captions) is not { } offset) return false;
+        song.SetOffset(offset);
+        return true;
     }
 
     /// <summary>Uses another video (a different version, or one that plays in the app).</summary>
@@ -149,6 +170,7 @@ public sealed class SongService(
         var parsed = SongLinks.Parse(link);
         if (parsed.Kind != SongLinkKind.YouTube || await lookup.GetYouTubeVideoAsync(parsed.Value, ct) is null) return false;
         song.ChangeVideo(parsed.Value);
+        await AlignAsync(song, Lines(song), ct);
         await songs.SaveAsync(song, ct);
         return true;
     }
@@ -179,6 +201,7 @@ public sealed class SongService(
     public async Task UseVideoAsync(Song song, string videoId, CancellationToken ct = default)
     {
         song.ChangeVideo(videoId);
+        await AlignAsync(song, Lines(song), ct);
         await songs.SaveAsync(song, ct);
     }
 

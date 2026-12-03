@@ -63,6 +63,83 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
         return html is null ? [] : ParseYouTubeResults(html);
     }
 
+    // The caption links of the watch page need a token now; the ones YouTube's Android app gets don't.
+    private const string PlayerRequest =
+        """{"context":{"client":{"clientName":"ANDROID","clientVersion":"20.10.38","androidSdkVersion":30,"hl":"en"}},"videoId":"{id}"}""";
+
+    public async Task<IReadOnlyList<CaptionWord>> GetCaptionsAsync(string videoId, string language, CancellationToken ct = default)
+    {
+        string? track;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+            {
+                Content = new StringContent(PlayerRequest.Replace("{id}", videoId), System.Text.Encoding.UTF8, "application/json")
+            };
+            request.Headers.UserAgent.ParseAdd("com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip");
+            using var response = await http.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode) return [];
+            using var player = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            track = CaptionTrack(player.RootElement, language);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return [];
+        }
+        if (track is null) return [];
+        var xml = await GetTextAsync(track + "&fmt=3", ct);
+        return xml is null ? [] : ParseCaptions(xml);
+    }
+
+    /// <summary>The link of the captions in the language: written ones first, then auto-generated ("asr").</summary>
+    internal static string? CaptionTrack(JsonElement player, string language)
+    {
+        if (!player.TryGetProperty("captions", out var c)
+            || !c.TryGetProperty("playerCaptionsTracklistRenderer", out var r)
+            || !r.TryGetProperty("captionTracks", out var tracks)
+            || tracks.ValueKind != JsonValueKind.Array) return null;
+        return tracks.EnumerateArray()
+            .Where(t => Text(t, "languageCode") is { } code
+                        && (code == language || code.StartsWith(language + "-", StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(t => Text(t, "kind") == "asr" ? 1 : 0)
+            .Select(t => Text(t, "baseUrl"))
+            .FirstOrDefault(u => u is not null);
+    }
+
+    /// <summary>
+    /// Words of YouTube's timedtext format 3: <c>&lt;p t="ms"&gt;</c> paragraphs, with <c>&lt;s t="ms from p"&gt;</c>
+    /// words in auto-generated ones. Sound labels ("[Music]") are left out.
+    /// </summary>
+    internal static IReadOnlyList<CaptionWord> ParseCaptions(string xml)
+    {
+        var words = new List<CaptionWord>();
+        try
+        {
+            var doc = System.Xml.Linq.XDocument.Parse(xml);
+            foreach (var p in doc.Descendants("p"))
+            {
+                if (!double.TryParse((string?)p.Attribute("t"), out var pt)) continue;
+                var parts = p.Elements("s").ToList();
+                if (parts.Count == 0)
+                {
+                    var t = pt / 1000;
+                    foreach (var w in p.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) words.Add(new CaptionWord(t, w));
+                    continue;
+                }
+                foreach (var s in parts)
+                {
+                    var t = (pt + (double.TryParse((string?)s.Attribute("t"), out var st) ? st : 0)) / 1000;
+                    foreach (var w in s.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) words.Add(new CaptionWord(t, w));
+                }
+            }
+        }
+        catch (System.Xml.XmlException)
+        {
+            return [];
+        }
+        return words.Where(w => !w.Text.Contains('[') && !w.Text.Contains(']')).ToList();
+    }
+
     /// <summary>The results YouTube's search page embeds as <c>var ytInitialData = {…};</c>.</summary>
     internal static IReadOnlyList<VideoResult> ParseYouTubeResults(string html)
     {

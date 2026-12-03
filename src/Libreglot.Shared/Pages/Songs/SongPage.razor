@@ -59,6 +59,21 @@ else if (_song is not null)
                             ¿Muy desfasada (por ejemplo, el video tiene una intro)? Reproduce el video, pausa justo cuando empiece a cantarse la línea actual y pulsa:
                         </p>
                         <button class="btn btn-sm btn-outline mt-1" @onclick="SyncHereAsync" disabled="@(!_ready)"><ClockIcon class="size-4" /> La línea @(_index + 1) empieza aquí</button>
+                        <button class="btn btn-sm btn-ghost mt-1" @onclick="SyncWithCaptionsAsync" disabled="@_syncing">
+                            @if (_syncing)
+                            {
+                                <span class="loading loading-spinner loading-xs"></span>
+                            }
+                            else
+                            {
+                                <ArrowPathIcon class="size-4" />
+                            }
+                            Ajustar con los subtítulos de YouTube
+                        </button>
+                        @if (_syncMessage is not null)
+                        {
+                            <p class="mt-1 font-light" role="status">@_syncMessage</p>
+                        }
                     </div>
                     <form @onsubmit="ChangeVideoAsync" @onsubmit:preventDefault>
                         <span class="mb-1 block font-light opacity-70">¿El video no se reproduce o es otra versión? Pega otro enlace de YouTube.</span>
@@ -606,6 +621,30 @@ else if (_song is not null)
     }
 
     private static string Clock(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(@"m\:ss");
+
+    private bool _syncing;
+    private string? _syncMessage;
+
+    private async Task SyncWithCaptionsAsync()
+    {
+        if (_song is null) return;
+        _syncing = true;
+        _syncMessage = null;
+        try
+        {
+            _syncMessage = await Songs.SyncWithCaptionsAsync(_song)
+                ? $"Listo: la letra se movió {Offset} para seguir al video."
+                : "Este video no tiene subtítulos que sirvan para ajustarla. Usa el botón de arriba.";
+        }
+        catch (Exception)
+        {
+            _syncMessage = "No pudimos conectar con YouTube. Revisa tu conexión a internet.";
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
 
     private async Task ChangeVideoAsync()
     {

@@ -18,6 +18,50 @@ public class SongTests
         """;
 
     [Fact]
+    public void The_captions_tell_how_far_the_video_is_from_the_lyrics()
+    {
+        var lines = LrcParser.Parse("""
+            [00:05.00] Look at the stars
+            [00:11.00] look how they shine for you
+            [00:17.00] and everything you do
+            [00:21.00] yeah they were all yellow
+            [00:40.00] look at the stars
+            """);
+        // Auto-generated captions of a video with a 28.5 s longer intro, with a mistake and a repeated chorus.
+        var captions = new List<CaptionWord>();
+        void Say(double at, string text) => captions.AddRange(text.Split(' ').Select((w, i) => new CaptionWord(at + i * 0.3, w)));
+        Say(33.5, "look at the");
+        Say(39.5, "stars look how they Shine for");
+        Say(45.5, "everything you");
+        Say(49.6, "yeah they were all yellow");
+        Say(68.5, "look at the stars");
+
+        var offset = SongSync.Offset(lines, captions);
+        Assert.NotNull(offset);
+        Assert.InRange(offset.Value, 28.4, 28.9);
+        Assert.Null(SongSync.Offset(lines, []));
+    }
+
+    [Fact]
+    public async Task Adding_a_song_lines_it_up_with_the_video_captions()
+    {
+        var lookup = new FakeLookup
+        {
+            Captions = [new(40, "when"), new(40.3, "the"), new(40.6, "night"), new(42, "I"), new(42.3, "don't"), new(42.6, "know"),
+                new(44, "we"), new(44.3, "sing")]
+        };
+        var lrc = """
+            [00:12.50] When the night is cold
+            [00:14.50] I don't know why
+            [00:16.50] we sing
+            """;
+
+        var song = await Songs(lookup).AddAsync(new LyricsMatch(1, "Song", "Band", "", 200, lrc), "v1111111111");
+
+        Assert.Equal(27.5, song!.OffsetSeconds, 1);
+    }
+
+    [Fact]
     public void Lrc_lines_are_sorted_and_breaks_end_the_previous_line()
     {
         var lines = LrcParser.Parse(Lrc);
@@ -281,6 +325,11 @@ public class SongTests
         public Task<IReadOnlyList<VideoResult>> SearchYouTubeAsync(string query, CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<VideoResult>>(
                 [new("v1111111111", "Coldplay - Yellow (Official Video)", "Coldplay", 273), new("v2222222222", "Yellow (Lyrics)", "Dan", 268)]);
+
+        public IReadOnlyList<CaptionWord> Captions { get; set; } = [];
+
+        public Task<IReadOnlyList<CaptionWord>> GetCaptionsAsync(string videoId, string language, CancellationToken ct = default) =>
+            Task.FromResult(Captions);
     }
 
     private sealed class InOrder : IRandomizer
