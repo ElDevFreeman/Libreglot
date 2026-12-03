@@ -9,6 +9,16 @@ internal sealed class ProgressTransfer(IDbContextFactory<AppDbContext> factory) 
     {
         if (fromOwnerId == toOwnerId) return;
         await using var db = await factory.CreateDbContextAsync(ct);
+        // Server databases retry dropped connections; a retry has to replay the whole transaction.
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await MoveAsync(db, fromOwnerId, toOwnerId, ct);
+        });
+    }
+
+    private static async Task MoveAsync(AppDbContext db, string fromOwnerId, string toOwnerId, CancellationToken ct)
+    {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
 
         await db.PracticeSessions

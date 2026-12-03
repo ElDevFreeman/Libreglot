@@ -10,6 +10,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     internal const int OwnerIdMaxLength = 64;
 
+    /// <summary>
+    /// Schema of the tables on PostgreSQL. Supabase publishes <c>public</c> through its Data API, so the app's tables
+    /// live elsewhere and are reachable only through our own API. SQLite has no schemas.
+    /// </summary>
+    public const string PostgresSchema = "libreglot";
+
+    private const string NpgsqlProvider = "Npgsql.EntityFrameworkCore.PostgreSQL";
+
     public DbSet<PracticeSession> PracticeSessions => Set<PracticeSession>();
     public DbSet<Preference> Preferences => Set<Preference>();
     public DbSet<ReviewItem> ReviewItems => Set<ReviewItem>();
@@ -17,6 +25,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        if (Database.ProviderName == NpgsqlProvider) modelBuilder.HasDefaultSchema(PostgresSchema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         modelBuilder.Entity<Preference>(b =>
         {

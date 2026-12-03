@@ -15,8 +15,13 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string databasePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        return services.AddInfrastructure(o => o.UseSqlite($"Data Source={databasePath}"));
+    }
 
-        services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite($"Data Source={databasePath}"));
+    /// <param name="database">Picks the provider, e.g. <c>UseSqlite</c> or <c>UseLibreglotPostgres</c> (server hosts).</param>
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, Action<DbContextOptionsBuilder> database)
+    {
+        services.AddDbContextFactory<AppDbContext>(database);
         // Hosts with several learners (the web) replace IUserContext with a scoped one.
         services.TryAddSingleton<IUserContext, LocalUserContext>();
         services.AddScoped<IPracticeSessionRepository, PracticeSessionRepository>();
