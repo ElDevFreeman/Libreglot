@@ -1,0 +1,20 @@
+{
+  "name": "Libreglot",
+  "short_name": "Libreglot",
+  "description": "Aprende idiomas gratis: lecciones, dictados, juegos y canciones.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#0b5fff",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "_content/Libreglot.Shared/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

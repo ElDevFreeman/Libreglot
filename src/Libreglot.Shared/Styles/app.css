@@ -2,6 +2,7 @@
 
 @source "../**/*.razor";
 @source "../../Libreglot.Web/Components/**/*.razor";
+@source "../../Libreglot.Web.Client/wwwroot/index.html";
 
 @plugin "@tailwindcss/typography";
 

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="winter">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Libreglot</title>
+    <meta name="description" content="Aprende idiomas gratis: lecciones, dictados, juegos y canciones. Funciona sin conexión." />
+    <base href="/" />
+    <script>(function () { var d = localStorage.getItem("libreglot.theme.dark"), dark = d === null ? matchMedia("(prefers-color-scheme: dark)").matches : d === "true"; document.documentElement.dataset.theme = dark ? "dracula" : "winter"; if (localStorage.getItem("libreglot.sidebar.collapsed") === "true") document.documentElement.dataset.sidebar = "collapsed"; })();</script>
+    <link rel="preload" id="webassembly" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;700&family=Outfit:wght@300;600&family=Space+Grotesk:wght@700&family=Noto+Sans+JP:wght@300;900&family=Noto+Sans:wght@300;900&family=Vazirmatn:wght@300;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="_content/Libreglot.Shared/app.css" />
+    <link rel="stylesheet" href="Libreglot.Web.Client.styles.css" />
+    <link rel="icon" type="image/svg+xml" href="_content/Libreglot.Shared/favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0b5fff" />
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="app-boot" role="status">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="app-boot-logo"><path stroke-linecap="round" stroke-linejoin="round" d="m10.5 21 5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 0 1 6-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 0 1-3.827-5.802" /></svg>
+            <span>Libre<b>glot</b></span>
+            <progress class="app-boot-bar"></progress>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" class="alert alert-error fixed bottom-4 left-1/2 z-50 hidden w-fit -translate-x-1/2">
+        Algo salió mal. <a href="." class="link">Recargar</a>
+    </div>
+
+    <style>
+        .app-boot { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; font: 700 1.5rem "Space Grotesk", sans-serif; color: var(--color-base-content, #333); background: var(--color-base-200, #f4f6fb); }
+        .app-boot b { color: var(--color-primary, #0b5fff); }
+        .app-boot-logo { width: 3rem; height: 3rem; color: var(--color-primary, #0b5fff); }
+        .app-boot-bar { width: 10rem; accent-color: var(--color-primary, #0b5fff); }
+        #blazor-error-ui[style*="block"] { display: flex !important; }
+    </style>
+
+    <script>
+        // Sync when the connection comes back and when the learner returns to the tab (BrowserEvents.cs).
+        window.libreglotWatch = function (events) {
+            const resume = () => events.invokeMethodAsync("Resume");
+            window.addEventListener("online", resume);
+            document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") resume(); });
+        };
+    </script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("service-worker.js", { updateViaCache: "none" });</script>
+</body>
+
+</html>

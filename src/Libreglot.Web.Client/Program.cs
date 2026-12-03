@@ -1,0 +1,61 @@
+using System.Reflection;
+using Libreglot.Application;
+using Libreglot.Application.Abstractions;
+using Libreglot.Application.Accounts;
+using Libreglot.Application.Sync;
+using Libreglot.Content;
+using Libreglot.Shared;
+using Libreglot.Shared.Services;
+using Libreglot.Web.Client;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<Routes>("#app");
+builder.RootComponents.Add<HeadOutlet>("head::after");
+
+var site = new Uri(builder.HostEnvironment.BaseAddress);
+var api = Uri.TryCreate(builder.Configuration["Api"], UriKind.Absolute, out var address)
+    ? new Uri(address.AbsoluteUri.TrimEnd('/') + "/")
+    : null;
+
+builder.Services.AddApplication();
+
+// Course content: static files next to the app, downloaded as they're needed and in the background.
+var files = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+    .First(a => a.Key == "LibreglotContent").Value!.Split(';');
+var content = new HttpContentSource(new HttpClient { BaseAddress = site }, files);
+builder.Services.AddSingleton<IContentSource>(content);
+builder.Services.AddCourseContent();
+
+// Progress: in the browser (IndexedDB), synced through the API when signed in.
+builder.Services.AddSingleton<ILocalStorage, IndexedDbStorage>();
+builder.Services.AddSingleton<LocalChanges>();
+builder.Services.AddSingleton<LocalStore>();
+builder.Services.AddSingleton<IPracticeSessionRepository>(sp => sp.GetRequiredService<LocalStore>());
+builder.Services.AddSingleton<IReviewRepository>(sp => sp.GetRequiredService<LocalStore>());
+builder.Services.AddSingleton<ISongRepository>(sp => sp.GetRequiredService<LocalStore>());
+builder.Services.AddSingleton<IPreferenceStore>(sp => sp.GetRequiredService<LocalStore>());
+builder.Services.AddSingleton<ISyncStore>(sp => sp.GetRequiredService<LocalStore>());
+
+builder.Services.AddSingleton<ITokenStore, BrowserTokenStore>();
+builder.Services.AddSingleton(sp => new LibreglotApi(
+    new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromSeconds(30) },
+    sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<TimeProvider>()));
+builder.Services.AddSingleton<AccountSession>();
+builder.Services.AddScoped<IBrowserSignIn, RedirectSignIn>();
+builder.Services.AddSingleton<IMusicLookup>(new ApiMusicLookup(new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromSeconds(20) }));
+
+builder.Services.AddScoped<ISpeechService, WebSpeechService>();
+builder.Services.AddScoped<IAudioPlayer, WebAudioPlayer>();
+builder.Services.AddScoped<SoundEffects>();
+
+var host = builder.Build();
+
+await host.Services.GetRequiredService<LocalStore>().LoadAsync();
+var session = host.Services.GetRequiredService<AccountSession>();
+_ = session.StartAsync();
+await BrowserEvents.WatchAsync(host.Services, session);
+_ = content.PrefetchAsync();
+
+await host.RunAsync();

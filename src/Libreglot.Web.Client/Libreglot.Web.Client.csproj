@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- The web app: Blazor WebAssembly, published as static files (dotnet publish -c Release, then upload wwwroot).
+       It keeps the learner's progress in the browser (IndexedDB) and syncs it through Libreglot.Api when signed in;
+       the address of the API goes in wwwroot/appsettings.json ("Api"). -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+    <!-- Only the framework is trimmed: the content and sync records are read with reflection-based JSON. -->
+    <TrimMode>partial</TrimMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Libreglot.Shared\Libreglot.Shared.csproj" />
+    <ProjectReference Include="..\Libreglot.Content\Libreglot.Content.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
+  </ItemGroup>
+
+  <!-- The course files are served as they are under content/, downloaded when needed (see HttpContentSource);
+       the app gets the list of them at build time. -->
+  <ItemGroup>
+    <CourseFile Include="..\Libreglot.Content\Courses\**\*.json;..\Libreglot.Content\Courses\**\*.md" />
+    <Content Include="@(CourseFile)" Link="wwwroot\content\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Never" />
+    <AssemblyMetadata Include="LibreglotContent" Value="@(CourseFile->'%(RecursiveDir)%(Filename)%(Extension)')" />
+  </ItemGroup>
+
+</Project>

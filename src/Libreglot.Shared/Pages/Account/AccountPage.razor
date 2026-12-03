@@ -166,8 +166,30 @@
         _status = _session.Status;
         _session.Changed += OnChanged;
         if (!_session.Available || _status.SignedIn) return;
+        if (await FinishGoogleAsync()) return;
         try { _google = (await _session.Api.GetProvidersAsync()).Google; }
         catch (Exception) { _google = false; }
+    }
+
+    /// <summary>On the web, Google sends the page back here with the outcome in the fragment.</summary>
+    private async Task<bool> FinishGoogleAsync()
+    {
+        var hash = Navigation.Uri.IndexOf('#');
+        if (hash < 0) return false;
+        var fragment = Navigation.Uri[(hash + 1)..];
+        var values = fragment.Split('&').Select(p => p.Split('=', 2)).Where(p => p.Length == 2)
+            .ToDictionary(p => p[0], p => Uri.UnescapeDataString(p[1]));
+        if (!values.TryGetValue("code", out var code) && !values.ContainsKey("error")) return false;
+
+        // Keep the code out of the history and the address bar.
+        Navigation.NavigateTo(Navigation.Uri[..hash], replace: true);
+        if (code is null)
+        {
+            _error = "external";
+            return false;
+        }
+        await RunAsync(() => _session!.CompleteGoogleAsync(code));
+        return _session!.Status.SignedIn;
     }
 
     private async Task SubmitAsync()
