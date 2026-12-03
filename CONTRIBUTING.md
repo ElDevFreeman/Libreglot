@@ -27,7 +27,13 @@ Al contribuir contenido aceptas publicarlo bajo **CC BY-SA 4.0** (ver `LICENSE-C
    dotnet test
    ```
 
-5. Si cambias el modelo de datos, crea una migración de EF Core (ver README).
+   Las pruebas de la API y de la sincronización necesitan PostgreSQL: define `LIBREGLOT_TEST_POSTGRES`
+   (por ejemplo `Host=localhost;Port=5432;Username=postgres`). Sin esa variable se saltan.
+
+5. Si cambias el modelo de datos, crea la migración en **los dos** proveedores, SQLite y PostgreSQL (ver README).
+   Si cambias lo que se sincroniza, actualiza también `LocalStore` (la web) y los contratos de `Application/Sync`.
+6. Para probar la web como en producción, publícala (`dotnet publish src/Libreglot.Web.Client -c Release`) y sirve
+   `wwwroot` con cualquier servidor estático: el service worker solo cachea en la versión publicada.
 
 Al contribuir código aceptas publicarlo bajo **GNU AGPL-3.0** (ver `LICENSE`).
 

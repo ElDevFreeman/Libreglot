@@ -3,38 +3,44 @@
 > **Free knowledge for every language.** Conocimiento libre para todos los idiomas.
 
 Libreglot es una app **libre y gratuita** para aprender idiomas: **dictado** con frases estilo series, **lecciones** de gramática, **minijuegos** y seguimiento de **progreso** (XP, niveles y rachas).
-Una sola UI en Blazor que corre como **app nativa (.NET MAUI Blazor Hybrid)** y como **web (Blazor Server)**.
+Una sola UI en Blazor que corre como **app nativa (.NET MAUI Blazor Hybrid)** y como **web (Blazor WebAssembly)**. Las dos funcionan sin conexión y, con una cuenta, sincronizan el progreso entre dispositivos.
 
 Hoy el contenido es para hispanohablantes que aprenden inglés; la meta es sumar más idiomas (español, francés, japonés…) con ayuda de la comunidad.
 
-**Stack:** .NET 10 · .NET MAUI · Blazor · EF Core + SQLite · Tailwind CSS v4 · daisyUI 5 · Heroicons · Markdig · xUnit
+**Stack:** .NET 10 · .NET MAUI · Blazor · EF Core (SQLite en el dispositivo, PostgreSQL en el servidor) · ASP.NET Identity · Tailwind CSS v4 · daisyUI 5 · Heroicons · Markdig · xUnit
 
 ## Funciones
 
 - **Dictado:** escucha una frase (TTS, velocidad normal o lenta) y escribe lo que oyes; la corrección marca palabra por palabra.
 - **Lecciones:** gramática explicada en español con ejemplos en inglés (Markdown). El curso de inglés sigue una historia continua, "Maple Street": 40 unidades A1 en Monterrey y 40 unidades A2 en Portland, cada una con lección, dictado, vocabulario, oraciones y verbos irregulares.
 - **Minijuegos:** Irregular Verbs, Word Scramble, Sentence Builder y Memory Match.
-- **Progreso:** cada ronda se guarda en SQLite y suma XP, nivel y racha diaria.
+- **Progreso:** cada ronda se guarda en el dispositivo y suma XP, nivel y racha diaria. Con una cuenta se sincroniza con el servidor.
 
-## Arquitectura limpia
+## Arquitectura
 
 ```
 src/
-├── Libreglot.Domain/          Entidades y reglas de negocio puras (sin dependencias)
-├── Libreglot.Application/     Casos de uso, lógica de juegos, interfaces (puertos)
-├── Libreglot.Infrastructure/  EF Core + SQLite, repositorios, lecciones Markdown
-├── Libreglot.Shared/          UI Razor compartida (páginas, componentes, Tailwind)
-├── Libreglot.Web/             Host web (Blazor Server)
-└── Libreglot/                 Host MAUI (Android, iOS, Windows, macOS)
+├── Libreglot.Domain/                  Entidades y reglas de negocio puras (sin dependencias)
+├── Libreglot.Application/             Casos de uso, juegos, interfaces (puertos), cliente de la API y sincronización
+├── Libreglot.Content/                 Cursos (JSON + Markdown) y los repositorios que los leen; también corre en el navegador
+├── Libreglot.Infrastructure/          EF Core + SQLite (apps), servicios de música; lleva los cursos incrustados
+├── Libreglot.Infrastructure.Postgres/ Proveedor PostgreSQL y sus migraciones (servidor)
+├── Libreglot.Api/                     Servidor: cuentas, sincronización y búsqueda de canciones
+├── Libreglot.Shared/                  UI Razor compartida (páginas, componentes, Tailwind)
+├── Libreglot.Web.Client/              Web (Blazor WebAssembly, archivos estáticos)
+└── Libreglot/                         App MAUI (Android, iOS, Windows, macOS)
 tests/
 └── Libreglot.Application.Tests/
 ```
 
-Dependencias (siempre apuntan hacia adentro):
-
 ```
-Web / MAUI ──► Shared ──► Application ──► Domain
-     └───────► Infrastructure ──┘
+ Web (WASM, hosting estático)      App MAUI (SQLite local)
+ progreso en IndexedDB                     │
+            └──────── HTTPS ───────┬───────┘
+                                   ▼
+                    Libreglot.Api (ASP.NET Core)
+                                   │
+                    Supabase PostgreSQL ──► copia nocturna (GitHub Actions)
 ```
 
 - La **UI (Shared)** solo conoce **Application**, nunca Infrastructure.
@@ -42,38 +48,103 @@ Web / MAUI ──► Shared ──► Application ──► Domain
   (por ejemplo, `ISpeechService`) y cada host registra su propia implementación:
   - Web: `WebSpeechService` (Web Speech API del navegador)
   - MAUI: `MauiSpeechService` (TTS nativo)
+- **Sin conexión primero:** el progreso siempre se guarda en el dispositivo (SQLite en la app, IndexedDB en la web) y se
+  sube cuando hay conexión. Las rondas solo se agregan; repasos, canciones y preferencias usan "gana el último cambio".
+  Sin cuenta todo funciona igual; al iniciar sesión, el progreso del invitado pasa a la cuenta.
+- **La web** descarga los cursos como archivos sueltos (`content/…`): abre en cuanto llega lo que pide la primera
+  página y baja el resto en segundo plano. El service worker los guarda para usarla sin conexión.
 
 ## Requisitos
 
-- .NET SDK 10 o superior, con el workload `maui`
+- .NET SDK 10 o superior, con el workload `maui` (solo para la app)
 - Node.js 20 o superior (para Tailwind)
+- PostgreSQL 17 (solo para ejecutar la API en local; las pruebas de la API se saltan sin él)
 
 ## Cómo ejecutar
 
 ```bash
-# Web
-dotnet run --project src/Libreglot.Web
+# API (necesita una base PostgreSQL; ver src/Libreglot.Api/appsettings.Development.json)
+dotnet run --project src/Libreglot.Api --launch-profile https
 
-# App de escritorio en Windows
+# Web (usa la API de https://localhost:7300/, ver wwwroot/appsettings.Development.json)
+dotnet run --project src/Libreglot.Web.Client
+
+# App de escritorio en Windows (en Debug usa la API de http://localhost:5300/)
 dotnet build src/Libreglot/Libreglot.csproj -f net10.0-windows10.0.19041.0 -t:Run
 
 # Android (requiere emulador o dispositivo)
 dotnet build src/Libreglot/Libreglot.csproj -f net10.0-android -t:Run
 
-# Pruebas
-dotnet test
+# Pruebas (las de la API usan PostgreSQL si defines LIBREGLOT_TEST_POSTGRES)
+LIBREGLOT_TEST_POSTGRES="Host=localhost;Port=5432;Username=postgres" dotnet test
 ```
 
-## Base de datos (SQLite)
+Sin API, la web y la app funcionan igual pero sin cuentas: el progreso se queda en el dispositivo.
 
-- Se crea sola al arrancar y aplica las migraciones pendientes (`InitializeDatabaseAsync`).
-- Ubicación: web en `src/Libreglot.Web/App_Data/libreglot.db`; MAUI en `FileSystem.AppDataDirectory`.
-- Nueva migración:
+## Bases de datos
+
+- **App (SQLite):** en `FileSystem.AppDataDirectory`. Se crea sola y aplica las migraciones al arrancar.
+- **Servidor (PostgreSQL):** dos esquemas, `libreglot` (progreso) y `accounts` (usuarios de Identity y claves de
+  DataProtection). La API aplica las migraciones al arrancar.
+- Nuevas migraciones (una por proveedor):
 
   ```bash
   dotnet tool restore
-  dotnet ef migrations add NombreDeLaMigracion --project src/Libreglot.Infrastructure --output-dir Persistence/Sqlite/Migrations
+  dotnet ef migrations add Nombre --project src/Libreglot.Infrastructure --context AppDbContext --output-dir Persistence/Sqlite/Migrations
+  dotnet ef migrations add Nombre --project src/Libreglot.Infrastructure.Postgres --output-dir Migrations
+  # Cuentas
+  dotnet ef migrations add Nombre --project src/Libreglot.Api --context AccountDbContext --output-dir Accounts/Migrations
   ```
+
+## Publicar
+
+### 1. Base de datos (Supabase)
+
+1. Crea un proyecto en [Supabase](https://supabase.com/). Solo se usa su PostgreSQL.
+2. En **Connect → Session pooler** copia la cadena de conexión (puerto 5432; el *transaction pooler* no sirve para
+   las migraciones).
+3. Copias de seguridad: el flujo `.github/workflows/database-backup.yml` hace un `pg_dump` cifrado cada noche.
+   Define los secretos del repositorio `SUPABASE_DB_URL` (la URI del session pooler) y `BACKUP_PASSPHRASE`.
+
+### 2. API (Render, Fly.io, Azure App Service…)
+
+El `Dockerfile` de la raíz construye la API; escucha en el puerto 8080. Variables de entorno:
+
+| Variable | Valor |
+| --- | --- |
+| `ConnectionStrings__Libreglot` | `Host=aws-0-<región>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<proyecto>;Password=…;SSL Mode=Require` |
+| `Clients__Origins__0` | Dirección de la web, por ejemplo `https://libreglot.pages.dev` (agrega `__1`, `__2`… para más) |
+| `Authentication__Google__ClientId` / `Authentication__Google__ClientSecret` | Opcional, para entrar con Google |
+
+Para Google crea en Google Cloud un cliente OAuth de tipo *Aplicación web* con
+`https://<dirección de la API>/signin-google` como URI de redirección autorizada. La app nativa vuelve con
+`libreglot://auth` (y en Windows con `http://127.0.0.1:<puerto>`); no hace falta registrarlas en Google.
+
+Comprueba que responde en `https://<dirección de la API>/health`.
+
+### 3. Web (Cloudflare Pages, Netlify, GitHub Pages…)
+
+```bash
+dotnet publish src/Libreglot.Web.Client -c Release -o out
+```
+
+Sube `out/wwwroot`. Antes, pon la dirección de la API en `out/wwwroot/appsettings.json` (`{ "Api": "https://…/" }`)
+y borra `appsettings.json.br`/`.gz` para que el servidor no sirva la versión vieja. El archivo `_redirects` hace que
+cualquier ruta abra `index.html` (Cloudflare Pages y Netlify lo leen).
+
+El flujo `.github/workflows/web.yml` hace todo esto en cada push a `main`: define la variable `LIBREGLOT_API_URL` y,
+para subirla a Cloudflare Pages, los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`. Si no, descarga el
+artefacto `web` y súbelo donde quieras.
+
+### 4. App
+
+La dirección de la API se fija al compilar:
+
+```bash
+dotnet publish src/Libreglot/Libreglot.csproj -f net10.0-android -c Release -p:LibreglotApiUrl=https://<dirección de la API>/
+```
+
+Sin `LibreglotApiUrl` la app funciona solo en el dispositivo.
 
 ## Tailwind + daisyUI
 
@@ -85,7 +156,7 @@ dotnet test
   cd src/Libreglot.Shared
   npm run css:watch
   ```
-  y en otra terminal: `dotnet watch --project src/Libreglot.Web -p:SkipTailwind=true`
+  y en otra terminal: `dotnet watch --project src/Libreglot.Web.Client -p:SkipTailwind=true`
 - Temas: `winter` (claro) y `dracula` (oscuro). Se cambian en `Styles/app.css`.
 - Fuentes (Google Fonts): Outfit (texto), Space Grotesk (`font-display`), Exo 2 (`font-numeric`).
 
@@ -117,7 +188,7 @@ Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia 
 - [x] Palabras nuevas con imagen (OpenMoji y Mulberry Symbols): adivina, escucha y practica la que no sabes
 - [x] Ejercicios al final de cada lección con el vocabulario de su unidad
 - [x] Curso de francés A1 (40 unidades, historia «Rue des Tilleuls»)
-- [x] Cuentas en la web (correo y contraseña, o Google): el progreso te sigue en cualquier navegador
+- [x] Cuentas (correo y contraseña, o Google): el progreso se sincroniza entre la web y la app, y ambas funcionan sin conexión
 - [x] Repaso inteligente (SM-2) con lo que fallas
 - [x] Canciones: pega un enlace de YouTube o Spotify (o el nombre), escucha línea por línea y escribe la letra (elegir palabra, completar huecos o la línea entera); las palabras que fallas van al Repaso
 - [ ] Traducir la interfaz al idioma nativo de cada curso (hoy está en español)

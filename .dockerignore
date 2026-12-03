@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/node_modules/
+.git/
+.vs/
+tests/
+tools/
+src/Libreglot/
+src/Libreglot.Web.Client/
+src/Libreglot.Shared/

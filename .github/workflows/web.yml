@@ -1,0 +1,59 @@
+name: Web
+
+# Publishes the web app (Blazor WebAssembly) as static files.
+# Repository variable (Settings → Secrets and variables → Actions → Variables):
+#   LIBREGLOT_API_URL       Address of Libreglot.Api, e.g. https://libreglot-api.onrender.com/
+# Optional, to upload it to Cloudflare Pages (otherwise download the "web" artifact and upload it anywhere):
+#   secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID; variable CLOUDFLARE_PROJECT (default "libreglot")
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publish
+        run: dotnet publish src/Libreglot.Web.Client -c Release -o out
+
+      - name: Point it at the API
+        env:
+          API: ${{ vars.LIBREGLOT_API_URL }}
+        run: |
+          if [ -z "$API" ]; then echo "::warning::LIBREGLOT_API_URL isn't set: the web keeps progress in the browser only."; fi
+          printf '{ "Api": "%s" }\n' "$API" > out/wwwroot/appsettings.json
+          rm -f out/wwwroot/appsettings.json.br out/wwwroot/appsettings.json.gz out/wwwroot/appsettings.Development.json*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: out/wwwroot
+          retention-days: 14
+
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PROJECT || 'libreglot' }}
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@3 pages deploy out/wwwroot --project-name "$PROJECT" --branch main
