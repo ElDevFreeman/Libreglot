@@ -25,5 +25,6 @@ internal sealed class ReviewItemConfiguration : IEntityTypeConfiguration<ReviewI
         builder.Property<string>(AppDbContext.OwnerId).HasMaxLength(AppDbContext.OwnerIdMaxLength).IsRequired().HasDefaultValue("");
 
         builder.HasIndex(AppDbContext.OwnerId, nameof(ReviewItem.CourseId), nameof(ReviewItem.Kind), nameof(ReviewItem.Key)).IsUnique();
+        AppDbContext.AddSyncColumns(builder, updatable: true);
     }
 }

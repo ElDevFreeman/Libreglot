@@ -26,5 +26,9 @@ internal sealed class SongConfiguration : IEntityTypeConfiguration<Song>
         builder.Property<string>(AppDbContext.OwnerId).HasMaxLength(AppDbContext.OwnerIdMaxLength).IsRequired().HasDefaultValue("");
 
         builder.HasIndex(AppDbContext.OwnerId, nameof(Song.CourseId));
+        AppDbContext.AddSyncColumns(builder, updatable: true);
+        // Deleting keeps a tombstone so the deletion reaches the learner's other devices.
+        builder.Property<bool>(AppDbContext.Deleted);
+        builder.HasQueryFilter(s => !EF.Property<bool>(s, AppDbContext.Deleted));
     }
 }

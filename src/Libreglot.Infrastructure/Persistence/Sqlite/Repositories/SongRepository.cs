@@ -27,9 +27,10 @@ internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IU
     {
         var owner = await user.GetOwnerIdAsync(ct);
         await using var db = await factory.CreateDbContextAsync(ct);
-        if (await db.Songs.AnyAsync(s => s.Id == song.Id, ct))
+        // Tombstones count too: saving a deleted song brings it back.
+        if (await db.Songs.IgnoreQueryFilters().AnyAsync(s => s.Id == song.Id, ct))
         {
-            if (!await db.Songs.AnyAsync(s => s.Id == song.Id && EF.Property<string>(s, AppDbContext.OwnerId) == owner, ct)) return;
+            if (!await db.Songs.IgnoreQueryFilters().AnyAsync(s => s.Id == song.Id && EF.Property<string>(s, AppDbContext.OwnerId) == owner, ct)) return;
             db.Songs.Update(song);
             db.Entry(song).Property(AppDbContext.OwnerId).IsModified = false;
         }
@@ -38,6 +39,8 @@ internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IU
             db.Songs.Add(song);
             db.Entry(song).Property(AppDbContext.OwnerId).CurrentValue = owner;
         }
+        db.Entry(song).Property(AppDbContext.UpdatedAtUtc).CurrentValue = DateTime.UtcNow;
+        db.Entry(song).Property(AppDbContext.Pending).CurrentValue = true;
         await db.SaveChangesAsync(ct);
     }
 
@@ -45,6 +48,12 @@ internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IU
     {
         var owner = await user.GetOwnerIdAsync(ct);
         await using var db = await factory.CreateDbContextAsync(ct);
-        await db.Songs.Where(s => s.Id == id && EF.Property<string>(s, AppDbContext.OwnerId) == owner).ExecuteDeleteAsync(ct);
+        var now = DateTime.UtcNow;
+        await db.Songs.Where(s => s.Id == id && EF.Property<string>(s, AppDbContext.OwnerId) == owner)
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(s => EF.Property<bool>(s, AppDbContext.Deleted), true)
+                .SetProperty(s => EF.Property<DateTime>(s, AppDbContext.UpdatedAtUtc), now)
+                .SetProperty(s => EF.Property<DateTime>(s, AppDbContext.StoredAtUtc), now)
+                .SetProperty(s => EF.Property<bool>(s, AppDbContext.Pending), true), ct);
     }
 }

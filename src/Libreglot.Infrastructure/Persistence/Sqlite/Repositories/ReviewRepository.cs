@@ -40,6 +40,8 @@ internal sealed class ReviewRepository(IDbContextFactory<AppDbContext> factory, 
             db.ReviewItems.Add(item);
             db.Entry(item).Property(AppDbContext.OwnerId).CurrentValue = owner;
         }
+        db.Entry(item).Property(AppDbContext.UpdatedAtUtc).CurrentValue = DateTime.UtcNow;
+        db.Entry(item).Property(AppDbContext.Pending).CurrentValue = true;
         await db.SaveChangesAsync(ct);
     }
 }

@@ -12,6 +12,7 @@ internal sealed class PracticeSessionRepository(IDbContextFactory<AppDbContext> 
         await using var db = await factory.CreateDbContextAsync(ct);
         db.PracticeSessions.Add(session);
         db.Entry(session).Property(AppDbContext.OwnerId).CurrentValue = owner;
+        db.Entry(session).Property(AppDbContext.Pending).CurrentValue = true;
         await db.SaveChangesAsync(ct);
     }
 

@@ -26,7 +26,9 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                     TotalQuestions = table.Column<int>(type: "integer", nullable: false),
                     XpEarned = table.Column<int>(type: "integer", nullable: false),
                     CompletedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "")
+                    OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: ""),
+                    Pending = table.Column<bool>(type: "boolean", nullable: false),
+                    StoredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -40,7 +42,10 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                 {
                     OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     Key = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    Value = table.Column<string>(type: "character varying(1024)", maxLength: 1024, nullable: false)
+                    Value = table.Column<string>(type: "character varying(1024)", maxLength: 1024, nullable: false),
+                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    StoredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Pending = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -62,7 +67,10 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                     Lapses = table.Column<int>(type: "integer", nullable: false),
                     DueAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     LastReviewedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "")
+                    OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: ""),
+                    Pending = table.Column<bool>(type: "boolean", nullable: false),
+                    StoredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -87,7 +95,11 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                     TimesCompleted = table.Column<int>(type: "integer", nullable: false),
                     AddedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     LastPracticedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "")
+                    Deleted = table.Column<bool>(type: "boolean", nullable: false),
+                    OwnerId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: ""),
+                    Pending = table.Column<bool>(type: "boolean", nullable: false),
+                    StoredAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -101,6 +113,18 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                 columns: new[] { "OwnerId", "CourseId", "CompletedAtUtc" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_PracticeSessions_OwnerId_StoredAtUtc",
+                schema: "libreglot",
+                table: "PracticeSessions",
+                columns: new[] { "OwnerId", "StoredAtUtc" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Preferences_OwnerId_StoredAtUtc",
+                schema: "libreglot",
+                table: "Preferences",
+                columns: new[] { "OwnerId", "StoredAtUtc" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_ReviewItems_OwnerId_CourseId_Kind_Key",
                 schema: "libreglot",
                 table: "ReviewItems",
@@ -108,10 +132,22 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_ReviewItems_OwnerId_StoredAtUtc",
+                schema: "libreglot",
+                table: "ReviewItems",
+                columns: new[] { "OwnerId", "StoredAtUtc" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Songs_OwnerId_CourseId",
                 schema: "libreglot",
                 table: "Songs",
                 columns: new[] { "OwnerId", "CourseId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Songs_OwnerId_StoredAtUtc",
+                schema: "libreglot",
+                table: "Songs",
+                columns: new[] { "OwnerId", "StoredAtUtc" });
         }
 
         /// <inheritdoc />

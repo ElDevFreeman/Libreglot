@@ -45,6 +45,12 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("TotalQuestions")
                         .HasColumnType("INTEGER");
 
@@ -52,6 +58,8 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.HasIndex("OwnerId", "CourseId", "CompletedAtUtc");
 
@@ -100,10 +108,21 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Repetitions")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.HasIndex("OwnerId", "CourseId", "Kind", "Key")
                         .IsUnique();
@@ -128,6 +147,9 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("INTEGER");
 
                     b.Property<double>("DurationSeconds")
                         .HasColumnType("REAL");
@@ -155,12 +177,21 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("TimesCompleted")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("VideoId")
@@ -171,6 +202,8 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId", "CourseId");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.ToTable("Songs", (string)null);
                 });
@@ -185,12 +218,23 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasMaxLength(1024)
                         .HasColumnType("TEXT");
 
                     b.HasKey("OwnerId", "Key");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.ToTable("Preferences", (string)null);
                 });

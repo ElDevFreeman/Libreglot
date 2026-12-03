@@ -22,5 +22,6 @@ internal sealed class PracticeSessionConfiguration : IEntityTypeConfiguration<Pr
         builder.Property<string>(AppDbContext.OwnerId).HasMaxLength(AppDbContext.OwnerIdMaxLength).IsRequired().HasDefaultValue("");
 
         builder.HasIndex(AppDbContext.OwnerId, nameof(PracticeSession.CourseId), nameof(PracticeSession.CompletedAtUtc));
+        AppDbContext.AddSyncColumns(builder, updatable: false);
     }
 }

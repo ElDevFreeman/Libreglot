@@ -3,7 +3,6 @@ using Libreglot.Domain.Entities;
 using Libreglot.Domain.Enums;
 using Libreglot.Infrastructure.Persistence.Sqlite;
 using Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
-using Libreglot.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libreglot.Application.Tests.Persistence;
@@ -11,20 +10,16 @@ namespace Libreglot.Application.Tests.Persistence;
 /// <summary>Each learner (account or guest) only sees their own progress, and a guest's moves on sign-in.</summary>
 public abstract class OwnershipTests : IAsyncLifetime
 {
-    private Factory _factory = default!;
+    private TestDatabase _factory = default!;
 
-    protected abstract DbContextOptions<AppDbContext> CreateOptions();
+    protected abstract bool Postgres { get; }
 
-    protected virtual Task CleanUpAsync() => Task.CompletedTask;
+    public async Task InitializeAsync() => _factory = await TestDatabase.CreateAsync(Postgres);
 
-    public async Task InitializeAsync()
+    public async Task DisposeAsync()
     {
-        _factory = new Factory(CreateOptions());
-        await using var db = _factory.CreateDbContext();
-        await db.Database.MigrateAsync();
+        if (_factory is not null) await _factory.DisposeAsync();
     }
-
-    public Task DisposeAsync() => CleanUpAsync();
 
     [SkippableFact]
     public async Task Sessions_and_preferences_are_kept_per_owner()
@@ -119,51 +114,14 @@ public abstract class OwnershipTests : IAsyncLifetime
     {
         public ValueTask<string> GetOwnerIdAsync(CancellationToken ct = default) => ValueTask.FromResult(owner);
     }
-
-    private sealed class Factory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
-    {
-        public AppDbContext CreateDbContext() => new(options);
-    }
 }
 
 public sealed class SqliteOwnershipTests : OwnershipTests
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"libreglot-test-{Guid.NewGuid():N}.db");
-
-    protected override DbContextOptions<AppDbContext> CreateOptions() =>
-        new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={_path};Pooling=False").Options;
-
-    protected override Task CleanUpAsync()
-    {
-        File.Delete(_path);
-        return Task.CompletedTask;
-    }
+    protected override bool Postgres => false;
 }
 
-/// <summary>
-/// Runs against a real PostgreSQL when <c>LIBREGLOT_TEST_POSTGRES</c> holds a connection string to a server where the
-/// user may create databases (e.g. <c>Host=localhost;Username=postgres</c>). Each test gets a fresh database.
-/// </summary>
 public sealed class PostgresOwnershipTests : OwnershipTests
 {
-    private static readonly string? Server = Environment.GetEnvironmentVariable("LIBREGLOT_TEST_POSTGRES");
-    private readonly string _database = $"libreglot_test_{Guid.NewGuid():N}";
-    private DbContextOptions<AppDbContext>? _options;
-
-    public static bool Available => !string.IsNullOrWhiteSpace(Server);
-
-    protected override DbContextOptions<AppDbContext> CreateOptions()
-    {
-        Skip.IfNot(Available, "Set LIBREGLOT_TEST_POSTGRES to run the PostgreSQL tests.");
-        var builder = new DbContextOptionsBuilder<AppDbContext>();
-        builder.UseLibreglotPostgres($"{Server};Database={_database};Pooling=False");
-        return _options = builder.Options;
-    }
-
-    protected override async Task CleanUpAsync()
-    {
-        if (_options is null) return;
-        await using var db = new AppDbContext(_options);
-        await db.Database.EnsureDeletedAsync();
-    }
+    protected override bool Postgres => true;
 }

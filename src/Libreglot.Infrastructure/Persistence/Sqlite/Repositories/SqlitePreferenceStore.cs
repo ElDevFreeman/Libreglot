@@ -19,9 +19,13 @@ internal sealed class SqlitePreferenceStore(IDbContextFactory<AppDbContext> fact
         await using var db = await factory.CreateDbContextAsync(ct);
         var existing = await db.Preferences.FindAsync([owner, key], ct);
         if (existing is null)
-            db.Preferences.Add(new Preference { OwnerId = owner, Key = key, Value = value });
+            db.Preferences.Add(existing = new Preference { OwnerId = owner, Key = key, Value = value });
+        else if (existing.Value == value)
+            return;
         else
             existing.Value = value;
+        existing.UpdatedAtUtc = DateTime.UtcNow;
+        existing.Pending = true;
         await db.SaveChangesAsync(ct);
     }
 }

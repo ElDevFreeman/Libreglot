@@ -1,0 +1,89 @@
+using Libreglot.Domain.Entities;
+using Libreglot.Domain.Enums;
+
+namespace Libreglot.Application.Sync;
+
+// Wire format of POST /sync, shared by the API and the apps. A device keeps its own copy of the learner's progress
+// and exchanges changes with the server:
+//  - practice sessions are append-only, deduplicated by id;
+//  - review items (matched by course, kind and key, since two offline devices may create the same one), songs and
+//    preferences are last-write-wins by UpdatedAtUtc. Deleted songs travel as tombstones.
+// Property names match the entities', so the stores can copy values across by name.
+
+/// <param name="Since">Cursor returned by the previous sync; null on the first one (everything is returned).</param>
+/// <param name="Changes">What changed on the device since its last successful push.</param>
+public sealed record SyncRequest(DateTime? Since, SyncChanges Changes);
+
+/// <param name="Cursor">Send it back as <see cref="SyncRequest.Since"/> next time.</param>
+/// <param name="Changes">What changed on the server since <see cref="SyncRequest.Since"/> (may echo the device's own).</param>
+public sealed record SyncResponse(DateTime Cursor, SyncChanges Changes);
+
+public sealed record SyncChanges(
+    IReadOnlyList<SessionChange> Sessions,
+    IReadOnlyList<ReviewChange> Reviews,
+    IReadOnlyList<SongChange> Songs,
+    IReadOnlyList<PreferenceChange> Preferences)
+{
+    /// <summary>Most rows of each kind in one request; devices send the rest in the next one.</summary>
+    public const int MaxPerKind = 500;
+
+    public static SyncChanges Empty { get; } = new([], [], [], []);
+
+    public int Count => Sessions.Count + Reviews.Count + Songs.Count + Preferences.Count;
+}
+
+public sealed record SessionChange(
+    Guid Id, string CourseId, PracticeActivity Activity, int CorrectAnswers, int TotalQuestions, int XpEarned,
+    DateTime CompletedAtUtc);
+
+public sealed record ReviewChange(
+    Guid Id, string CourseId, ReviewKind Kind, string Key, int Repetitions, int IntervalDays, double Ease, int Lapses,
+    DateTime DueAtUtc, DateTime? LastReviewedAtUtc, DateTime UpdatedAtUtc);
+
+public sealed record SongChange(
+    Guid Id, string CourseId, string VideoId, string Title, string Artist, string Lyrics, int LineCount,
+    double DurationSeconds, double OffsetSeconds, int LinesDone, int TimesCompleted, DateTime AddedAtUtc,
+    DateTime? LastPracticedAtUtc, bool Deleted, DateTime UpdatedAtUtc);
+
+public sealed record PreferenceChange(string Key, string Value, DateTime UpdatedAtUtc);
+
+public static class SyncValidation
+{
+    /// <summary>Checks what a device sent; returns the first problem, or null when it can be stored.</summary>
+    public static string? Validate(SyncRequest request)
+    {
+        var c = request.Changes;
+        if (c is null) return "changes are required";
+        if (c.Sessions is null || c.Reviews is null || c.Songs is null || c.Preferences is null) return "every list is required";
+        if (new[] { c.Sessions.Count, c.Reviews.Count, c.Songs.Count, c.Preferences.Count }.Any(n => n > SyncChanges.MaxPerKind))
+            return $"at most {SyncChanges.MaxPerKind} changes of each kind";
+
+        foreach (var s in c.Sessions)
+        {
+            if (!Text(s.CourseId, 16)) return "session: bad course";
+            if (!Enum.IsDefined(s.Activity)) return "session: bad activity";
+            if (s.TotalQuestions <= 0 || s.CorrectAnswers < 0 || s.CorrectAnswers > s.TotalQuestions) return "session: bad score";
+        }
+        foreach (var r in c.Reviews)
+        {
+            if (!Text(r.CourseId, 16) || !Text(r.Key, 512)) return "review: bad course or key";
+            if (!Enum.IsDefined(r.Kind)) return "review: bad kind";
+            if (r.Repetitions < 0 || r.IntervalDays < 0 || r.Lapses < 0 || !double.IsFinite(r.Ease)) return "review: bad schedule";
+        }
+        foreach (var s in c.Songs)
+        {
+            if (!Text(s.CourseId, 16) || !Text(s.VideoId, 16) || !Text(s.Title, 256) || (s.Artist?.Length ?? 257) > 256)
+                return "song: bad course, video, title or artist";
+            if (string.IsNullOrEmpty(s.Lyrics) || s.Lyrics.Length > 100_000) return "song: bad lyrics";
+            if (s.LineCount <= 0 || s.LinesDone < 0 || s.TimesCompleted < 0 || !double.IsFinite(s.DurationSeconds)
+                || !double.IsFinite(s.OffsetSeconds)) return "song: bad progress";
+        }
+        foreach (var p in c.Preferences)
+        {
+            if (!Text(p.Key, 64) || p.Value is null || p.Value.Length > 1024) return "preference: bad key or value";
+        }
+        return null;
+    }
+
+    private static bool Text(string? value, int max) => !string.IsNullOrWhiteSpace(value) && value.Length <= max;
+}

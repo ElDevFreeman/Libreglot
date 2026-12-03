@@ -51,6 +51,12 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .HasColumnType("character varying(64)")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("TotalQuestions")
                         .HasColumnType("integer");
 
@@ -58,6 +64,8 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.HasIndex("OwnerId", "CourseId", "CompletedAtUtc");
 
@@ -106,10 +114,21 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .HasColumnType("character varying(64)")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Repetitions")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.HasIndex("OwnerId", "CourseId", "Kind", "Key")
                         .IsUnique();
@@ -134,6 +153,9 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("boolean");
 
                     b.Property<double>("DurationSeconds")
                         .HasColumnType("double precision");
@@ -161,6 +183,12 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .HasColumnType("character varying(64)")
                         .HasDefaultValue("");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("TimesCompleted")
                         .HasColumnType("integer");
 
@@ -168,6 +196,9 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("VideoId")
                         .IsRequired()
@@ -177,6 +208,8 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId", "CourseId");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.ToTable("Songs", "libreglot");
                 });
@@ -191,12 +224,23 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<bool>("Pending")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("StoredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
                     b.HasKey("OwnerId", "Key");
+
+                    b.HasIndex("OwnerId", "StoredAtUtc");
 
                     b.ToTable("Preferences", "libreglot");
                 });

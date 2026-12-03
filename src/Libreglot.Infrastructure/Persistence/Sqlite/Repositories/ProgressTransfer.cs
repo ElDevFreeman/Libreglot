@@ -23,7 +23,9 @@ internal sealed class ProgressTransfer(IDbContextFactory<AppDbContext> factory) 
 
         await db.PracticeSessions
             .Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == fromOwnerId)
-            .ExecuteUpdateAsync(u => u.SetProperty(s => EF.Property<string>(s, AppDbContext.OwnerId), toOwnerId), ct);
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(s => EF.Property<string>(s, AppDbContext.OwnerId), toOwnerId)
+                .SetProperty(s => EF.Property<DateTime>(s, AppDbContext.StoredAtUtc), DateTime.UtcNow), ct);
 
         // Review items are unique per owner; where both have one, the account's history wins.
         var accountItems = await db.ReviewItems
@@ -39,14 +41,16 @@ internal sealed class ProgressTransfer(IDbContextFactory<AppDbContext> factory) 
                 db.Entry(item).Property(AppDbContext.OwnerId).CurrentValue = toOwnerId;
         }
 
-        await db.Songs
+        await db.Songs.IgnoreQueryFilters()
             .Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == fromOwnerId)
-            .ExecuteUpdateAsync(u => u.SetProperty(s => EF.Property<string>(s, AppDbContext.OwnerId), toOwnerId), ct);
+            .ExecuteUpdateAsync(u => u
+                .SetProperty(s => EF.Property<string>(s, AppDbContext.OwnerId), toOwnerId)
+                .SetProperty(s => EF.Property<DateTime>(s, AppDbContext.StoredAtUtc), DateTime.UtcNow), ct);
 
         var existing = await db.Preferences.Where(p => p.OwnerId == toOwnerId).Select(p => p.Key).ToListAsync(ct);
         var moved = await db.Preferences.AsNoTracking()
             .Where(p => p.OwnerId == fromOwnerId && !existing.Contains(p.Key)).ToListAsync(ct);
-        db.Preferences.AddRange(moved.Select(p => new Preference { OwnerId = toOwnerId, Key = p.Key, Value = p.Value }));
+        db.Preferences.AddRange(moved.Select(p => new Preference { OwnerId = toOwnerId, Key = p.Key, Value = p.Value, UpdatedAtUtc = p.UpdatedAtUtc }));
         await db.SaveChangesAsync(ct);
         await db.Preferences.Where(p => p.OwnerId == fromOwnerId).ExecuteDeleteAsync(ct);
 
