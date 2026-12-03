@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject SongService Songs
 @inject SoundEffects Sounds
+@inject ITranslator Translator
 @inject IJSRuntime JS
 
 <PageTitle>@(_song?.Title ?? "Canción") · Libreglot</PageTitle>
@@ -247,6 +248,39 @@ else if (_song is not null)
                                 <button class="btn btn-outline" @onclick="() => PlayLineAsync(1.0)"><ArrowPathIcon class="size-5" /> Oír otra vez</button>
                                 <button class="btn btn-primary flex-1" @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
                             </div>
+
+                            <div class="flex flex-col gap-2 rounded-box bg-base-200 p-3">
+                                <span class="flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> Toca una palabra para traducirla</span>
+                                <div class="flex flex-wrap gap-1" lang="@Course.Target.Code">
+                                    @foreach (var token in SongExercises.Tokenize(exercise.Line.Text).Where(t => t.Word.Length > 0))
+                                    {
+                                        var word = token.Word;
+                                        <button class="btn btn-sm @(_word == word ? "btn-primary" : "btn-ghost")" disabled="@_translating" @onclick="() => TranslateWordAsync(word)">@token.Text</button>
+                                    }
+                                </div>
+                                @if (_word is not null && _wordTranslation is not null)
+                                {
+                                    <p class="text-sm" aria-live="polite"><span class="font-semibold" lang="@Course.Target.Code">@_word</span> → <span lang="@Course.Native.Code">@_wordTranslation</span></p>
+                                }
+                                @if (_lineTranslation is not null)
+                                {
+                                    <p class="italic" lang="@Course.Native.Code" aria-live="polite">@_lineTranslation</p>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-outline self-start" disabled="@_translating" @onclick="() => TranslateLineAsync(exercise)">
+                                        @if (_translating)
+                                        {
+                                            <span class="loading loading-spinner loading-xs"></span>
+                                        }
+                                        Traducir la línea
+                                    </button>
+                                }
+                                @if (_translationProblem)
+                                {
+                                    <p class="text-sm text-warning">No pudimos traducir ahora. Revisa tu conexión o inténtalo más tarde (el servicio gratuito tiene un límite diario).</p>
+                                }
+                            </div>
                         }
                     </div>
                 </div>
@@ -430,6 +464,41 @@ else if (_song is not null)
         _feedback = [];
         _lineResult = null;
         _firstInput = null;
+        _word = null;
+        _wordTranslation = null;
+        _lineTranslation = null;
+        _translationProblem = false;
+    }
+
+    private string? _word;
+    private string? _wordTranslation;
+    private string? _lineTranslation;
+    private bool _translating;
+    private bool _translationProblem;
+
+    // Only on request: the free translation quota is small, so nothing is translated ahead of time.
+    private async Task TranslateWordAsync(string word)
+    {
+        _word = word;
+        _wordTranslation = await TranslateAsync(word);
+    }
+
+    private async Task TranslateLineAsync(SongExercise exercise) => _lineTranslation = await TranslateAsync(exercise.Line.Text);
+
+    private async Task<string?> TranslateAsync(string text)
+    {
+        _translating = true;
+        _translationProblem = false;
+        try
+        {
+            var result = await Translator.TranslateAsync(text, Course.Target.Code, Course.Native.Code);
+            _translationProblem = result is null;
+            return result;
+        }
+        finally
+        {
+            _translating = false;
+        }
     }
 
     private void ModeChanged() => NewExercise();

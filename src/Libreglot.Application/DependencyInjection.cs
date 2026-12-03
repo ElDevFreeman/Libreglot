@@ -15,6 +15,8 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<Abstractions.IRandomizer, Abstractions.DefaultRandomizer>();
+        services.TryAddSingleton<Abstractions.ITranslator>(_ =>
+            new Abstractions.MyMemoryTranslator(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }));
         services.AddSingleton<DictationChecker>();
         services.AddScoped<CourseService>();
         services.AddScoped<DictationService>();

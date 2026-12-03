@@ -132,6 +132,20 @@ public class SongTests
     }
 
     [Fact]
+    public void The_translation_skips_memories_that_repeat_the_original()
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse("""
+            {"responseData":{"translatedText":"I don't know why","match":1},"quotaFinished":false,"responseStatus":200,
+             "matches":[{"translation":"I don't know why","match":1},{"translation":"<x id=\"1\"/>Yo no","match":0.99},
+                        {"translation":"Yo no sé por qué","match":0.98},{"translation":"No se por que","match":0.9}]}
+            """);
+        Assert.Equal("Yo no sé por qué", MyMemoryTranslator.Best(doc.RootElement, "I don't know why"));
+
+        using var quota = System.Text.Json.JsonDocument.Parse("""{"responseData":{"translatedText":"MYMEMORY WARNING"},"quotaFinished":true}""");
+        Assert.Null(MyMemoryTranslator.Best(quota.RootElement, "hello"));
+    }
+
+    [Fact]
     public void Lyric_and_topic_videos_count_as_fewer_ads_and_come_first()
     {
         var official = new VideoResult("a0000000000", "Coldplay - Yellow (Official Video)", "Coldplay", 273);
