@@ -105,7 +105,11 @@ else if (_song is not null)
                 <div class="card bg-base-100 shadow">
                     <div class="card-body gap-4">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-sm opacity-60">Línea <span class="font-numeric">@(_index + 1)</span> de <span class="font-numeric">@_lines.Count</span></span>
+                            <div class="flex items-center gap-1">
+                                <button class="btn btn-ghost btn-sm btn-square" title="Línea anterior" aria-label="Línea anterior" disabled="@(_index == 0)" @onclick="() => GoToAsync(_index - 1)"><ChevronLeftIcon class="size-5" /></button>
+                                <span class="text-sm opacity-60">Línea <span class="font-numeric">@(_index + 1)</span> de <span class="font-numeric">@_lines.Count</span></span>
+                                <button class="btn btn-ghost btn-sm btn-square" title="Saltar esta línea" aria-label="Saltar esta línea" disabled="@(_index >= _lines.Count - 1)" @onclick="() => GoToAsync(_index + 1)"><ChevronRightIcon class="size-5" /></button>
+                            </div>
                             <span class="badge badge-soft badge-primary">@KindName(exercise.Kind)</span>
                         </div>
 
@@ -305,6 +309,10 @@ else if (_song is not null)
     private string _newVideo = "";
     private string? _videoProblem;
 
+    // Where the player is cued when it loads: the line the learner resumes from.
+    private double LineStart => _song is null || _lines.Count == 0 ? 0
+        : Math.Max(0, _lines[Math.Min(_index, _lines.Count - 1)].Start + _song.OffsetSeconds - 0.25);
+
     private string Offset => (_song?.OffsetSeconds ?? 0).ToString("+0.0;-0.0;0", System.Globalization.CultureInfo.GetCultureInfo("es")) + " s";
 
     protected override async Task OnParametersSetAsync()
@@ -329,7 +337,7 @@ else if (_song is not null)
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/youtube.js");
                 _callbacks ??= DotNetObjectReference.Create(this);
-                _ready = await _module.InvokeAsync<bool>("create", _host, wanted, _callbacks);
+                _ready = await _module.InvokeAsync<bool>("create", _host, wanted, _callbacks, LineStart);
             }
             catch (JSException)
             {
@@ -465,6 +473,16 @@ else if (_song is not null)
         _index++;
         NewExercise();
         if (_index < _lines.Count) await PlayLineAsync(1.0);
+    }
+
+    /// <summary>Moves to another line (back to redo one, or ahead to skip it) and remembers it for next time.</summary>
+    private async Task GoToAsync(int index)
+    {
+        if (_song is null || index < 0 || index >= _lines.Count || index == _index) return;
+        _index = index;
+        NewExercise();
+        await Songs.RecordLineAsync(_song, _index, []);
+        await PlayLineAsync(1.0);
     }
 
     private async Task ContinueAsync()

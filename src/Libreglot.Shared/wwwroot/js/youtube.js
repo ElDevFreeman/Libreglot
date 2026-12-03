@@ -15,8 +15,8 @@ function loadApi() {
   return apiReady;
 }
 
-/** Puts a player inside host (an element Blazor leaves empty). Resolves true when it can play. */
-export async function create(host, videoId, callbacks) {
+/** Puts a player inside host (an element Blazor leaves empty), cued at start (seconds). Resolves true when it can play. */
+export async function create(host, videoId, callbacks, start) {
   dispose(host);
   await loadApi();
   const target = document.createElement("div");
@@ -28,7 +28,7 @@ export async function create(host, videoId, callbacks) {
       videoId,
       width: "100%",
       height: "100%",
-      playerVars: { playsinline: 1, rel: 0, controls: 1, disablekb: 1, iv_load_policy: 3, origin: location.origin },
+      playerVars: { start: Math.max(0, Math.floor(start ?? 0)), playsinline: 1, rel: 0, controls: 1, disablekb: 1, iv_load_policy: 3, origin: location.origin },
       events: {
         onReady: () => resolve(true),
         onError: e => { callbacks.invokeMethodAsync("OnPlayerError", e.data).catch(() => {}); resolve(false); },
