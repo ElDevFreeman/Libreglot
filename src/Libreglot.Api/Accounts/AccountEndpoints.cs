@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Libreglot.Application.Api;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -37,7 +38,8 @@ public static class AccountEndpoints
         group.MapGet("/providers", async (IAuthenticationSchemeProvider schemes) =>
             new ProvidersResponse(await schemes.GetSchemeAsync(GoogleScheme) is not null));
 
-        group.MapGet("/me", (ClaimsPrincipal user) => new MeResponse(user.FindFirstValue(ClaimTypes.Name) ?? ""))
+        group.MapGet("/me", (ClaimsPrincipal user) =>
+                new MeResponse(user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", user.FindFirstValue(ClaimTypes.Name) ?? ""))
             .RequireAuthorization();
 
         group.MapGet("/google", (string returnUrl, SignInManager<IdentityUser> signIn, IOptions<ClientOptions> clients,
@@ -55,10 +57,10 @@ public static class AccountEndpoints
             if (!IsClient(returnUrl, clients.Value)) return Results.BadRequest("returnUrl is not one of the apps.");
             var user = remoteError is null ? await FindOrCreateAsync(signIn) : null;
             await http.SignOutAsync(IdentityConstants.ExternalScheme);
-            if (user is null) return Results.Redirect(returnUrl + "#error=external");
+            if (user is null) return Results.Redirect(Callback(returnUrl, clients.Value, "error=external"));
 
             var code = Codes(protection).Protect(user.Id, clock.GetUtcNow().Add(CodeLifetime));
-            return Results.Redirect(returnUrl + "#code=" + Uri.EscapeDataString(code));
+            return Results.Redirect(Callback(returnUrl, clients.Value, "code=" + Uri.EscapeDataString(code)));
         }).ExcludeFromDescription();
 
         group.MapPost("/google/token", async ([FromBody] GoogleCodeRequest request, SignInManager<IdentityUser> signIn,
@@ -101,17 +103,24 @@ public static class AccountEndpoints
     private static ITimeLimitedDataProtector Codes(IDataProtectionProvider protection) =>
         protection.CreateProtector(CodePurpose).ToTimeLimitedDataProtector();
 
-    internal static bool IsClient(string returnUrl, ClientOptions clients)
+    /// <summary>
+    /// The web app gets the result in the fragment, which never reaches its static host's logs. Native apps listen on
+    /// their URI scheme or, on Windows, on a loopback port (RFC 8252), and read the query.
+    /// </summary>
+    private static string Callback(string returnUrl, ClientOptions clients, string result) =>
+        IsWeb(new Uri(returnUrl), clients)
+            ? returnUrl + "#" + result
+            : returnUrl + (returnUrl.Contains('?') ? "&" : "?") + result;
+
+    private static bool IsWeb(Uri uri, ClientOptions clients)
     {
-        if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri)) return false;
-        if (uri.Scheme == clients.AppScheme) return true;
         var origin = uri.GetLeftPart(UriPartial.Authority);
         return clients.Origins.Any(o => string.Equals(o.TrimEnd('/'), origin, StringComparison.OrdinalIgnoreCase));
     }
+
+    private static bool IsNative(Uri uri, ClientOptions clients) =>
+        uri.Scheme == clients.AppScheme || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback && !uri.IsDefaultPort);
+
+    internal static bool IsClient(string returnUrl, ClientOptions clients) =>
+        Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri) && (IsWeb(uri, clients) || IsNative(uri, clients));
 }
-
-public sealed record ProvidersResponse(bool Google);
-
-public sealed record MeResponse(string Email);
-
-public sealed record GoogleCodeRequest(string Code);
