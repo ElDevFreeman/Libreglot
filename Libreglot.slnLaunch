@@ -1,0 +1,24 @@
+[
+  {
+    "Name": "API + Web",
+    "Projects": [
+      { "Path": "src\\Libreglot.Api\\Libreglot.Api.csproj", "Action": "Start", "DebugTarget": "https" },
+      { "Path": "src\\Libreglot.Web.Client\\Libreglot.Web.Client.csproj", "Action": "Start", "DebugTarget": "https" }
+    ]
+  },
+  {
+    "Name": "API + App (Windows)",
+    "Projects": [
+      { "Path": "src\\Libreglot.Api\\Libreglot.Api.csproj", "Action": "Start", "DebugTarget": "https" },
+      { "Path": "src\\Libreglot\\Libreglot.csproj", "Action": "Start", "DebugTarget": "Windows · API local" }
+    ]
+  },
+  {
+    "Name": "API + Web + App",
+    "Projects": [
+      { "Path": "src\\Libreglot.Api\\Libreglot.Api.csproj", "Action": "Start", "DebugTarget": "https" },
+      { "Path": "src\\Libreglot.Web.Client\\Libreglot.Web.Client.csproj", "Action": "Start", "DebugTarget": "https" },
+      { "Path": "src\\Libreglot\\Libreglot.csproj", "Action": "Start", "DebugTarget": "Windows · API local" }
+    ]
+  }
+]

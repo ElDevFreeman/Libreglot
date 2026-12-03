@@ -1,0 +1,24 @@
+[
+  {
+    "Name": "Web + MAUI",
+    "Projects": [
+      {
+        "Path": "src\\Libreglot.Web\\Libreglot.Web.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\Libreglot\\Libreglot.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "MAUI",
+    "Projects": [
+      {
+        "Path": "src\\Libreglot\\Libreglot.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

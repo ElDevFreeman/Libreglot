@@ -3,6 +3,20 @@
     "Windows Machine": {
       "commandName": "Project",
       "nativeDebugging": false
+    },
+    "Windows · API local": {
+      "commandName": "Project",
+      "nativeDebugging": false,
+      "environmentVariables": {
+        "LIBREGLOT_API_URL": "http://localhost:5300/"
+      }
+    },
+    "Windows · sin API": {
+      "commandName": "Project",
+      "nativeDebugging": false,
+      "environmentVariables": {
+        "LIBREGLOT_API_URL": "none"
+      }
     }
   }
 }

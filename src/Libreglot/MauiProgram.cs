@@ -63,11 +63,16 @@ public static class MauiProgram
         return app;
     }
 
-    /// <summary>The <c>LibreglotApiUrl</c> the app was built with (see Libreglot.csproj), or null.</summary>
+    /// <summary>
+    /// The API to use: LIBREGLOT_API_URL when set (the Windows launch profiles in Properties/launchSettings.json;
+    /// "none" runs without an API), otherwise the <c>LibreglotApiUrl</c> the app was built with (see Libreglot.csproj).
+    /// </summary>
     private static Uri? ApiAddress()
     {
-        var value = typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(a => a.Key == "LibreglotApiUrl")?.Value;
+        var value = Environment.GetEnvironmentVariable("LIBREGLOT_API_URL") is { Length: > 0 } fromProfile
+            ? fromProfile
+            : typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "LibreglotApiUrl")?.Value;
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return null;
         return uri.AbsoluteUri.EndsWith('/') ? uri : new Uri(uri.AbsoluteUri + "/");
     }
