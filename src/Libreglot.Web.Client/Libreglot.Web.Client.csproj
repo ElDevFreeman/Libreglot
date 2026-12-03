@@ -29,11 +29,20 @@
   </ItemGroup>
 
   <!-- The course files are served as they are under content/, downloaded when needed (see HttpContentSource);
-       the app gets the list of them at build time. -->
+       the app gets the list of them at build time. They are copied into wwwroot/content (ignored by git) because the
+       development server only serves files that really are in wwwroot, not linked ones. -->
   <ItemGroup>
     <CourseFile Include="..\Libreglot.Content\Courses\**\*.json;..\Libreglot.Content\Courses\**\*.md" />
-    <Content Include="@(CourseFile)" Link="wwwroot\content\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Never" />
+    <Content Remove="wwwroot\content\**" />
     <AssemblyMetadata Include="LibreglotContent" Value="@(CourseFile->'%(RecursiveDir)%(Filename)%(Extension)')" />
   </ItemGroup>
+
+  <Target Name="CopyCourseFiles" BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets">
+    <Copy SourceFiles="@(CourseFile)" DestinationFiles="@(CourseFile->'wwwroot\content\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <Content Remove="wwwroot\content\**" />
+      <Content Include="@(CourseFile->'wwwroot\content\%(RecursiveDir)%(Filename)%(Extension)')" CopyToOutputDirectory="Never" />
+    </ItemGroup>
+  </Target>
 
 </Project>
