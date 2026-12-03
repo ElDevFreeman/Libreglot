@@ -1,5 +1,8 @@
+using System.Reflection;
 using Libreglot.Application;
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Accounts;
+using Libreglot.Accounts;
 using Libreglot.Infrastructure;
 using Libreglot.Services;
 using Microsoft.Extensions.Logging;
@@ -32,6 +35,14 @@ public static class MauiProgram
         builder.Services.AddSingleton<Libreglot.Shared.Services.IWindowChrome, Libreglot.WinUI.WindowsTitleBar>();
 #endif
 
+        // Accounts and sync: the progress stays on the device and syncs with the API when there's a connection.
+        builder.Services.AddSingleton<ITokenStore, SecureTokenStore>();
+        builder.Services.AddSingleton<IBrowserSignIn, BrowserSignIn>();
+        builder.Services.AddSingleton(sp => new LibreglotApi(
+            new HttpClient { BaseAddress = ApiAddress(), Timeout = TimeSpan.FromSeconds(30) },
+            sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<TimeProvider>()));
+        builder.Services.AddSingleton<AccountSession>();
+
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
@@ -42,6 +53,22 @@ public static class MauiProgram
         // Small local DB: migrating synchronously at startup keeps the first page consistent.
         app.Services.InitializeDatabaseAsync().GetAwaiter().GetResult();
 
+        var session = app.Services.GetRequiredService<AccountSession>();
+        _ = session.StartAsync();
+        Connectivity.Current.ConnectivityChanged += (_, e) =>
+        {
+            if (e.NetworkAccess == NetworkAccess.Internet) _ = session.SyncAsync();
+        };
+
         return app;
+    }
+
+    /// <summary>The <c>LibreglotApiUrl</c> the app was built with (see Libreglot.csproj), or null.</summary>
+    private static Uri? ApiAddress()
+    {
+        var value = typeof(MauiProgram).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "LibreglotApiUrl")?.Value;
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)) return null;
+        return uri.AbsoluteUri.EndsWith('/') ? uri : new Uri(uri.AbsoluteUri + "/");
     }
 }

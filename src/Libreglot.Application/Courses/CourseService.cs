@@ -38,4 +38,15 @@ public sealed class CourseService(ICourseCatalog catalog, IPreferenceStore prefe
         _current = course;
         Changed?.Invoke(course);
     }
+
+    /// <summary>Picks up a course chosen elsewhere (another device) after a sync.</summary>
+    public async Task RefreshAsync(CancellationToken ct = default)
+    {
+        var saved = await preferences.GetAsync(PreferenceKey, ct);
+        if (saved is null || saved == _current?.Id) return;
+        var course = (await catalog.GetAllAsync(ct)).FirstOrDefault(c => c.Id == saved);
+        if (course is null) return;
+        _current = course;
+        Changed?.Invoke(course);
+    }
 }

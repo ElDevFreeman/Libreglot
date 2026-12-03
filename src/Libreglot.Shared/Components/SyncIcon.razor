@@ -1,0 +1,22 @@
+@using Libreglot.Application.Accounts
+
+@switch (State)
+{
+    case SyncState.Syncing:
+        <ArrowPathIcon class="@($"animate-spin text-primary {Class}")" />
+        break;
+    case SyncState.Offline:
+        <CloudIcon class="@($"opacity-40 {Class}")" />
+        break;
+    case SyncState.SignedOut:
+        <ExclamationTriangleIcon class="@($"text-warning {Class}")" />
+        break;
+    default:
+        <CloudArrowUpIcon class="@($"text-success {Class}")" />
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public SyncState State { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

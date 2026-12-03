@@ -1,0 +1,249 @@
+@page "/account"
+@using Libreglot.Application.Accounts
+@using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
+@inject IServiceProvider Services
+@inject NavigationManager Navigation
+
+<PageTitle>Cuenta · Libreglot</PageTitle>
+
+<div class="mx-auto flex max-w-md flex-col gap-6 py-4">
+    @if (_session is null || !_session.Available)
+    {
+        <div class="text-center">
+            <CloudIcon class="mx-auto size-14 opacity-40" />
+            <h1 class="mt-2 font-display text-3xl">Sin cuenta</h1>
+            <p class="mt-1 font-light opacity-70">Esta versión guarda tu progreso solo en este dispositivo.</p>
+        </div>
+    }
+    else if (_status.SignedIn)
+    {
+        <div class="text-center">
+            <UserCircleIcon class="mx-auto size-14 text-primary" />
+            <h1 class="mt-2 font-display text-3xl">Tu cuenta</h1>
+            <p class="mt-1 truncate font-light opacity-70">@_status.Email</p>
+        </div>
+
+        <div class="card bg-base-100 shadow">
+            <div class="card-body gap-4">
+                <div class="flex items-center gap-3">
+                    <SyncIcon State="_status.State" Class="size-8 shrink-0" />
+                    <div class="flex-1">
+                        <p class="font-semibold">@StateTitle</p>
+                        <p class="text-sm font-light opacity-70">@StateDetail</p>
+                    </div>
+                </div>
+                @if (_status.State == SyncState.SignedOut)
+                {
+                    <button class="btn btn-primary" @onclick="LogoutAsync"><ArrowRightEndOnRectangleIcon class="size-5" /> Volver a iniciar sesión</button>
+                }
+                else
+                {
+                    <button class="btn" disabled="@(_status.State == SyncState.Syncing)" @onclick="SyncAsync">
+                        <ArrowPathIcon class="@($"size-5 {(_status.State == SyncState.Syncing ? "animate-spin" : "")}")" /> Sincronizar ahora
+                    </button>
+                }
+            </div>
+        </div>
+
+        <button class="btn btn-ghost" @onclick="LogoutAsync"><ArrowLeftStartOnRectangleIcon class="size-5" /> Cerrar sesión</button>
+        <p class="text-center text-sm font-light opacity-60">Al cerrar sesión, tu progreso se queda en este dispositivo.</p>
+    }
+    else
+    {
+        <div class="text-center">
+            <UserCircleIcon class="mx-auto size-14 text-primary" />
+            <h1 class="mt-2 font-display text-3xl">@(_register ? "Crear cuenta" : "Iniciar sesión")</h1>
+            <p class="mt-1 font-light opacity-70">Guarda tu progreso en tu cuenta y continúa en cualquier dispositivo. Sin cuenta, todo sigue funcionando en este.</p>
+        </div>
+
+        @if (AccountErrors.Describe(_error) is { } message)
+        {
+            <div role="alert" class="alert alert-error alert-soft"><ExclamationTriangleIcon class="size-5" /> <span>@message</span></div>
+        }
+
+        <div class="card bg-base-100 shadow">
+            <div class="card-body gap-4">
+                @if (_google && _browser is not null)
+                {
+                    <button type="button" class="btn w-full border-base-300 bg-base-100" disabled="@_busy" @onclick="GoogleAsync">
+                        <svg class="size-5" viewBox="0 0 48 48" aria-hidden="true">
+                            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                            <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                        </svg>
+                        Continuar con Google
+                    </button>
+                    <div class="divider my-0 text-sm opacity-60">o con tu correo</div>
+                }
+
+                <form class="flex flex-col gap-3" @onsubmit="SubmitAsync">
+                    <label class="input w-full">
+                        <EnvelopeIcon class="size-5 opacity-50" />
+                        <input type="email" @bind="_email" placeholder="Correo electrónico" autocomplete="email" required />
+                    </label>
+                    <label class="input w-full">
+                        <KeyIcon class="size-5 opacity-50" />
+                        <input type="password" @bind="_password" placeholder="@(_register ? "Contraseña (mínimo 8 caracteres)" : "Contraseña")"
+                               autocomplete="@(_register ? "new-password" : "current-password")" minlength="@(_register ? 8 : 1)" required />
+                    </label>
+                    @if (_register)
+                    {
+                        <label class="input w-full">
+                            <KeyIcon class="size-5 opacity-50" />
+                            <input type="password" @bind="_confirm" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required />
+                        </label>
+                        <p class="text-sm font-light opacity-70">Lo que ya practicaste en este dispositivo pasa a tu nueva cuenta.</p>
+                    }
+                    <button type="submit" class="btn btn-primary mt-1" disabled="@_busy">
+                        @if (_busy)
+                        {
+                            <span class="loading loading-spinner loading-sm"></span>
+                        }
+                        else if (_register)
+                        {
+                            <UserPlusIcon class="size-5" />
+                        }
+                        else
+                        {
+                            <ArrowRightEndOnRectangleIcon class="size-5" />
+                        }
+                        @(_register ? "Crear cuenta" : "Entrar")
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <p class="text-center text-sm">
+            @if (_register)
+            {
+                <span>¿Ya tienes cuenta? </span><button class="link link-primary" @onclick="() => Toggle(false)">Inicia sesión</button>
+            }
+            else
+            {
+                <span>¿No tienes cuenta? </span><button class="link link-primary" @onclick="() => Toggle(true)">Crea una gratis</button>
+            }
+        </p>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private AccountSession? _session;
+    private IBrowserSignIn? _browser;
+    private AccountStatus _status = new(null, SyncState.Local, null);
+    private bool _google;
+    private bool _register;
+    private bool _busy;
+    private string? _error;
+    private string _email = "";
+    private string _password = "";
+    private string _confirm = "";
+
+    private string StateTitle => _status.State switch
+    {
+        SyncState.Syncing => "Sincronizando…",
+        SyncState.Offline => "Sin conexión",
+        SyncState.SignedOut => "Tu sesión caducó",
+        _ => "Progreso sincronizado"
+    };
+
+    private string StateDetail => _status.State switch
+    {
+        SyncState.Offline => "Tu progreso se guarda en este dispositivo y se enviará cuando vuelva la conexión.",
+        SyncState.SignedOut => "Inicia sesión otra vez para seguir sincronizando. No se perdió nada.",
+        _ when _status.LastSyncUtc is { } at => $"Última vez: {at.ToLocalTime():g}",
+        _ => "Tu progreso te sigue en todos tus dispositivos."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _session = Services.GetService<AccountSession>();
+        _browser = Services.GetService<IBrowserSignIn>();
+        if (_session is null) return;
+        _status = _session.Status;
+        _session.Changed += OnChanged;
+        if (!_session.Available || _status.SignedIn) return;
+        try { _google = (await _session.Api.GetProvidersAsync()).Google; }
+        catch (Exception) { _google = false; }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_register && _password != _confirm)
+        {
+            _error = "mismatch";
+            return;
+        }
+        await RunAsync(() => _register
+            ? _session!.RegisterAsync(_email.Trim(), _password)
+            : _session!.LoginAsync(_email.Trim(), _password));
+    }
+
+    private Task GoogleAsync() => RunAsync(() => _session!.LoginWithGoogleAsync(_browser!));
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+            if (_session!.Status.SignedIn) Done();
+        }
+        catch (ApiException e)
+        {
+            _error = e.Code;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "offline";
+        }
+        catch (TaskCanceledException)
+        {
+            _error = "offline";
+        }
+        finally
+        {
+            _busy = false;
+            _password = _confirm = "";
+        }
+    }
+
+    private void Done()
+    {
+        if (!string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/') && !ReturnUrl.StartsWith("//"))
+            Navigation.NavigateTo(ReturnUrl);
+    }
+
+    private Task SyncAsync() => _session!.SyncAsync();
+
+    private async Task LogoutAsync()
+    {
+        await _session!.LogoutAsync();
+        if (!_google)
+        {
+            try { _google = (await _session.Api.GetProvidersAsync()).Google; }
+            catch (Exception) { }
+        }
+    }
+
+    private void Toggle(bool register)
+    {
+        _register = register;
+        _error = null;
+    }
+
+    private void OnChanged(AccountStatus status) => InvokeAsync(() =>
+    {
+        _status = status;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        if (_session is not null) _session.Changed -= OnChanged;
+    }
+}

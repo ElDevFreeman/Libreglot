@@ -1,7 +1,9 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Sync;
 using Libreglot.Content;
 using Libreglot.Infrastructure.Persistence.Sqlite;
 using Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
+using Libreglot.Infrastructure.Persistence.Sqlite.Sync;
 using Libreglot.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<ISongRepository, SongRepository>();
         services.AddSingleton<IProgressTransfer, ProgressTransfer>();
+        services.AddSingleton<LocalChanges>();
+        services.AddSingleton<ISyncStore, DeviceSync>();
         services.AddSingleton<IMusicLookup>(_ =>
         {
             var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };

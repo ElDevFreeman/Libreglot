@@ -7,7 +7,7 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Sync;
 /// A device's side of the sync. The device keeps the whole progress of its single learner (owner "") and works
 /// offline; when it can reach the server it pushes what changed and pulls what other devices did.
 /// </summary>
-public sealed class DeviceSync(IDbContextFactory<AppDbContext> factory)
+public sealed class DeviceSync(IDbContextFactory<AppDbContext> factory) : ISyncStore
 {
     /// <summary>Preferences with this prefix are this device's bookkeeping and never leave it.</summary>
     public const string LocalKeyPrefix = "sync:";

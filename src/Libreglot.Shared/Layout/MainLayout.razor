@@ -1,6 +1,10 @@
 @inherits LayoutComponentBase
 @implements IDisposable
+@using Libreglot.Application.Accounts
+@using Microsoft.Extensions.DependencyInjection
 @inject CourseService Courses
+@inject ProgressService Progress
+@inject IServiceProvider Services
 
 <div class="drawer lg:drawer-open">
     <input id="app-drawer" type="checkbox" class="drawer-toggle" @bind="_drawerOpen" />
@@ -49,10 +53,13 @@
 @code {
     private bool _drawerOpen;
     private Course? _course;
+    private AccountSession? _session;
 
     protected override async Task OnInitializedAsync()
     {
         Courses.Changed += OnCourseChanged;
+        _session = Services.GetService<AccountSession>();
+        if (_session is not null) _session.Received += OnReceived;
         _course = await Courses.GetCurrentAsync();
     }
 
@@ -62,5 +69,16 @@
         StateHasChanged();
     });
 
-    public void Dispose() => Courses.Changed -= OnCourseChanged;
+    // Progress from another device: pick up its course choice and streak; open pages keep what they show.
+    private void OnReceived() => InvokeAsync(async () =>
+    {
+        await Courses.RefreshAsync();
+        await Progress.RefreshAsync();
+    });
+
+    public void Dispose()
+    {
+        Courses.Changed -= OnCourseChanged;
+        if (_session is not null) _session.Received -= OnReceived;
+    }
 }

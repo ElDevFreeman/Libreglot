@@ -1,10 +1,11 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Sync;
 using Libreglot.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 
-internal sealed class ReviewRepository(IDbContextFactory<AppDbContext> factory, IUserContext user) : IReviewRepository
+internal sealed class ReviewRepository(IDbContextFactory<AppDbContext> factory, IUserContext user, LocalChanges changes) : IReviewRepository
 {
     public async Task<IReadOnlyList<ReviewItem>> GetByCourseAsync(string courseId, CancellationToken ct = default)
     {
@@ -43,5 +44,6 @@ internal sealed class ReviewRepository(IDbContextFactory<AppDbContext> factory, 
         db.Entry(item).Property(AppDbContext.UpdatedAtUtc).CurrentValue = DateTime.UtcNow;
         db.Entry(item).Property(AppDbContext.Pending).CurrentValue = true;
         await db.SaveChangesAsync(ct);
+        changes.Notify();
     }
 }

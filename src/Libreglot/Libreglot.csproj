@@ -72,6 +72,15 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
   </ItemGroup>
 
+  <!-- Address of Libreglot.Api; without one the app keeps the progress on the device only.
+       dotnet publish -p:LibreglotApiUrl=https://api.example.org/ -->
+  <PropertyGroup Condition="'$(LibreglotApiUrl)' == '' And '$(Configuration)' == 'Debug'">
+    <LibreglotApiUrl Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">http://localhost:5300/</LibreglotApiUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="LibreglotApiUrl" Value="$(LibreglotApiUrl)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Libreglot.Shared\Libreglot.Shared.csproj" />
     <ProjectReference Include="..\Libreglot.Infrastructure\Libreglot.Infrastructure.csproj" />

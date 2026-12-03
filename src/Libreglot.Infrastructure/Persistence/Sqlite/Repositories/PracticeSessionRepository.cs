@@ -1,10 +1,11 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Sync;
 using Libreglot.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 
-internal sealed class PracticeSessionRepository(IDbContextFactory<AppDbContext> factory, IUserContext user) : IPracticeSessionRepository
+internal sealed class PracticeSessionRepository(IDbContextFactory<AppDbContext> factory, IUserContext user, LocalChanges changes) : IPracticeSessionRepository
 {
     public async Task AddAsync(PracticeSession session, CancellationToken ct = default)
     {
@@ -14,6 +15,7 @@ internal sealed class PracticeSessionRepository(IDbContextFactory<AppDbContext> 
         db.Entry(session).Property(AppDbContext.OwnerId).CurrentValue = owner;
         db.Entry(session).Property(AppDbContext.Pending).CurrentValue = true;
         await db.SaveChangesAsync(ct);
+        changes.Notify();
     }
 
     public async Task<IReadOnlyList<PracticeSession>> GetByCourseAsync(string courseId, CancellationToken ct = default)

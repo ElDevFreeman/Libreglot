@@ -52,6 +52,9 @@ public sealed class ProgressService(IPracticeSessionRepository repository, Cours
         return new RecordedSession(session, after, !before.PracticedToday);
     }
 
+    /// <summary>Re-reads the streak after progress arrived from elsewhere (another device).</summary>
+    public async Task RefreshAsync(CancellationToken ct = default) => StreakChanged?.Invoke(await GetStreakAsync(ct));
+
     public async Task<StreakStatus> GetStreakAsync(CancellationToken ct = default)
     {
         var sessions = await repository.GetAllAsync(ct);

@@ -1,9 +1,10 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Sync;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 
-internal sealed class SqlitePreferenceStore(IDbContextFactory<AppDbContext> factory, IUserContext user) : IPreferenceStore
+internal sealed class SqlitePreferenceStore(IDbContextFactory<AppDbContext> factory, IUserContext user, LocalChanges changes) : IPreferenceStore
 {
     public async Task<string?> GetAsync(string key, CancellationToken ct = default)
     {
@@ -27,5 +28,6 @@ internal sealed class SqlitePreferenceStore(IDbContextFactory<AppDbContext> fact
         existing.UpdatedAtUtc = DateTime.UtcNow;
         existing.Pending = true;
         await db.SaveChangesAsync(ct);
+        changes.Notify();
     }
 }

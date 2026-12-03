@@ -1,14 +1,22 @@
+using Libreglot.Application.Accounts;
+
 namespace Libreglot;
 
 public partial class App : Microsoft.Maui.Controls.Application
 {
-    public App()
+    private readonly AccountSession _session;
+
+    public App(AccountSession session)
     {
+        _session = session;
         InitializeComponent();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        return new Window(new MainPage()) { Title = "Libreglot" };
+        var window = new Window(new MainPage()) { Title = "Libreglot" };
+        // Back in the foreground: pick up what other devices did meanwhile.
+        window.Resumed += (_, _) => _ = _session.SyncAsync();
+        return window;
     }
 }

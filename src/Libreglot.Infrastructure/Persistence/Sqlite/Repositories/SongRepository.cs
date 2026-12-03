@@ -1,10 +1,11 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Sync;
 using Libreglot.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 
-internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IUserContext user) : ISongRepository
+internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IUserContext user, LocalChanges changes) : ISongRepository
 {
     public async Task<IReadOnlyList<Song>> GetByCourseAsync(string courseId, CancellationToken ct = default)
     {
@@ -42,6 +43,7 @@ internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IU
         db.Entry(song).Property(AppDbContext.UpdatedAtUtc).CurrentValue = DateTime.UtcNow;
         db.Entry(song).Property(AppDbContext.Pending).CurrentValue = true;
         await db.SaveChangesAsync(ct);
+        changes.Notify();
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
@@ -55,5 +57,6 @@ internal sealed class SongRepository(IDbContextFactory<AppDbContext> factory, IU
                 .SetProperty(s => EF.Property<DateTime>(s, AppDbContext.UpdatedAtUtc), now)
                 .SetProperty(s => EF.Property<DateTime>(s, AppDbContext.StoredAtUtc), now)
                 .SetProperty(s => EF.Property<bool>(s, AppDbContext.Pending), true), ct);
+        changes.Notify();
     }
 }

@@ -173,10 +173,10 @@ public abstract class SyncTests : IAsyncLifetime
             _test = test;
             _bind = bind;
             var user = new LocalUser();
-            Sessions = new PracticeSessionRepository(db, user);
-            Reviews = new ReviewRepository(db, user);
-            Songs = new SongRepository(db, user);
-            Preferences = new SqlitePreferenceStore(db, user);
+            Sessions = new PracticeSessionRepository(db, user, new LocalChanges());
+            Reviews = new ReviewRepository(db, user, new LocalChanges());
+            Songs = new SongRepository(db, user, new LocalChanges());
+            Preferences = new SqlitePreferenceStore(db, user, new LocalChanges());
             Sync = new DeviceSync(db);
         }
 

@@ -1,10 +1,31 @@
+@using Libreglot.Application.Accounts
 @using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 
-@* Only on hosts with accounts (the web). Sign-out is a form post because it has to clear a cookie. *@
-@if (_account is not null)
+@if (_session is { Available: true })
 {
+    <li>
+        <NavLink href="account" ActiveClass="menu-active" @onclick="OnNavigate" title="@SessionTitle">
+            @if (_status.SignedIn)
+            {
+                <SyncIcon State="_status.State" Class="size-5 shrink-0" />
+                <span class="sidebar-fade flex min-w-0 flex-col items-start">
+                    <span>Mi cuenta</span>
+                    <span class="w-full truncate text-xs font-light opacity-60">@_status.Email</span>
+                </span>
+            }
+            else
+            {
+                <UserCircleIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Iniciar sesión</span>
+            }
+        </NavLink>
+    </li>
+}
+else if (_account is not null)
+{
+    @* The old server-rendered site: sign-out is a form post because it has to clear a cookie. *@
     @if (_account.SignedIn)
     {
         <li>
@@ -34,7 +55,17 @@
 @code {
     [Parameter] public EventCallback OnNavigate { get; set; }
 
+    private AccountSession? _session;
+    private AccountStatus _status = new(null, SyncState.Local, null);
     private AccountInfo? _account;
+
+    private string SessionTitle => _status switch
+    {
+        { SignedIn: false } => "Iniciar sesión",
+        { State: SyncState.Offline } => $"{_status.Email}: sin conexión, se sincronizará después",
+        { State: SyncState.SignedOut } => $"{_status.Email}: vuelve a iniciar sesión",
+        _ => $"{_status.Email}: sincronizado"
+    };
 
     private string LoginHref
     {
@@ -47,6 +78,26 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (Services.GetService<IAccountService>() is { } accounts) _account = await accounts.GetAsync();
+        _session = Services.GetService<AccountSession>();
+        if (_session is not null)
+        {
+            _status = _session.Status;
+            _session.Changed += OnChanged;
+        }
+        else if (Services.GetService<IAccountService>() is { } accounts)
+        {
+            _account = await accounts.GetAsync();
+        }
+    }
+
+    private void OnChanged(AccountStatus status) => InvokeAsync(() =>
+    {
+        _status = status;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        if (_session is not null) _session.Changed -= OnChanged;
     }
 }

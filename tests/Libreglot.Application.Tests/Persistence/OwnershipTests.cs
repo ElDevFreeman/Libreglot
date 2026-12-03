@@ -1,3 +1,4 @@
+using Libreglot.Application.Sync;
 using Libreglot.Application.Abstractions;
 using Libreglot.Domain.Entities;
 using Libreglot.Domain.Enums;
@@ -62,8 +63,8 @@ public abstract class OwnershipTests : IAsyncLifetime
     public async Task Review_items_are_saved_per_owner_and_move_on_sign_in()
     {
         var now = DateTime.UtcNow;
-        var guest = new ReviewRepository(_factory, new FixedUser("g:1"));
-        var ana = new ReviewRepository(_factory, new FixedUser("u:ana"));
+        var guest = new ReviewRepository(_factory, new FixedUser("g:1"), new LocalChanges());
+        var ana = new ReviewRepository(_factory, new FixedUser("u:ana"), new LocalChanges());
 
         var apple = new ReviewItem("en-es", ReviewKind.Word, "apple", now);
         apple.Fail(now);
@@ -79,7 +80,7 @@ public abstract class OwnershipTests : IAsyncLifetime
 
         var saved = await guest.FindAsync("en-es", ReviewKind.Word, "apple");
         Assert.Equal(1, saved!.Repetitions);
-        Assert.Empty(await new ReviewRepository(_factory, new FixedUser("g:2")).GetByCourseAsync("en-es"));
+        Assert.Empty(await new ReviewRepository(_factory, new FixedUser("g:2"), new LocalChanges()).GetByCourseAsync("en-es"));
 
         await new ProgressTransfer(_factory).TransferAsync("g:1", "u:ana");
 
@@ -105,7 +106,7 @@ public abstract class OwnershipTests : IAsyncLifetime
     private (PracticeSessionRepository, SqlitePreferenceStore) For(string owner)
     {
         var user = new FixedUser(owner);
-        return (new PracticeSessionRepository(_factory, user), new SqlitePreferenceStore(_factory, user));
+        return (new PracticeSessionRepository(_factory, user, new LocalChanges()), new SqlitePreferenceStore(_factory, user, new LocalChanges()));
     }
 
     private static PracticeSession Session(string course) => new(course, PracticeActivity.Dictation, 3, 5, DateTime.UtcNow);
