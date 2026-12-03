@@ -1,6 +1,7 @@
 using Libreglot.Application.Abstractions;
 using Libreglot.Application.Sync;
 using Libreglot.Content;
+using Libreglot.Infrastructure.Content;
 using Libreglot.Infrastructure.Persistence.Sqlite;
 using Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 using Libreglot.Infrastructure.Persistence.Sqlite.Sync;
@@ -43,6 +44,7 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<IRandomizer, DefaultRandomizer>();
+        services.TryAddSingleton<IContentSource, EmbeddedContentSource>();
         services.AddCourseContent();
         return services;
     }

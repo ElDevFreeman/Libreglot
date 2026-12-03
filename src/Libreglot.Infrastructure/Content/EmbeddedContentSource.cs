@@ -1,9 +1,10 @@
 using System.Reflection;
+using Libreglot.Content;
 
-namespace Libreglot.Content;
+namespace Libreglot.Infrastructure.Content;
 
 /// <summary>
-/// Reads the files under <c>Courses/</c>, embedded in this assembly as <c>content/{courseId}/{file}</c>.
+/// Reads the files under <c>Libreglot.Content/Courses/</c>, embedded in this assembly as <c>content/{courseId}/{file}</c>.
 /// Each course is a folder (e.g. <c>en-es</c>) with a <c>course.json</c> plus one JSON file per activity.
 /// </summary>
 public sealed class EmbeddedContentSource : IContentSource

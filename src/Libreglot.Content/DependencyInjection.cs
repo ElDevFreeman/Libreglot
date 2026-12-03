@@ -1,18 +1,16 @@
 using Libreglot.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Libreglot.Content;
 
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the course repositories. They read from the registered <see cref="IContentSource"/>,
-    /// or from the files embedded in this assembly when the host didn't register one.
+    /// Registers the course repositories. They read from the <see cref="IContentSource"/> the host registers (the files
+    /// embedded in the apps, or downloaded by the web).
     /// </summary>
     public static IServiceCollection AddCourseContent(this IServiceCollection services)
     {
-        services.TryAddSingleton<IContentSource, EmbeddedContentSource>();
         services.AddSingleton<ContentStore>();
         services.AddSingleton<ICourseCatalog, ContentCourseCatalog>();
         services.AddSingleton<ILessonRepository, ContentLessonRepository>();

@@ -1,5 +1,6 @@
 using Libreglot.Application.Dictation;
 using Libreglot.Content;
+using Libreglot.Infrastructure.Content;
 
 namespace Libreglot.Application.Tests.Content;
 

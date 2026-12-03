@@ -19,6 +19,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
   </ItemGroup>
 
+  <!-- The apps carry the course files inside this assembly (see Content/EmbeddedContentSource). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Libreglot.Content\Courses\**\*.json;..\Libreglot.Content\Courses\**\*.md" LogicalName="content/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="Libreglot.Application.Tests" />
   </ItemGroup>

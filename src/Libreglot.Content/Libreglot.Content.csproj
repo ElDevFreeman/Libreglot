@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Course content (JSON + Markdown) and the repositories that read it. No database here, so it also runs in the browser. -->
+  <!-- Course content (JSON + Markdown) and the repositories that read it. No database here, so it also runs in the browser.
+       The files reach the apps embedded in Libreglot.Infrastructure and the web as static files (Libreglot.Web.Client). -->
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -18,10 +19,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Libreglot.Application.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="Courses\**\*.json;Courses\**\*.md" LogicalName="content/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
