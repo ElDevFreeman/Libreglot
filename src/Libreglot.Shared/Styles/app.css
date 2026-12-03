@@ -19,6 +19,44 @@
   h1:focus {
     outline: none;
   }
+
+  /* Scrollbars in the app's colors instead of the system's: a thin rounded thumb that follows the theme. */
+  :root {
+    --scrollbar-thumb: color-mix(in oklab, var(--color-base-content) 25%, transparent);
+    --scrollbar-thumb-hover: color-mix(in oklab, var(--color-primary) 70%, transparent);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: var(--scrollbar-thumb) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  /* Firefox has no ::-webkit-scrollbar; Chromium ignores it when scrollbar-color is set, so only here. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+  }
 }
 
 /* Title bar of the Windows app (Libreglot/Platforms/Windows/WindowsTitleBar.cs, .app-titlebar in its index.html).

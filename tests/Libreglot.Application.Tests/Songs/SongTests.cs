@@ -132,6 +132,21 @@ public class SongTests
     }
 
     [Fact]
+    public void Lyric_and_topic_videos_count_as_fewer_ads_and_come_first()
+    {
+        var official = new VideoResult("a0000000000", "Coldplay - Yellow (Official Video)", "Coldplay", 273);
+        var vevo = new VideoResult("b0000000000", "Yellow (Lyrics)", "ColdplayVEVO", 270);
+        var topic = new VideoResult("c0000000000", "Yellow", "Coldplay - Topic", 269);
+        var lyrics = new VideoResult("d0000000000", "Coldplay - Yellow (Letra en español)", "Dan Music", 268);
+
+        Assert.False(VideoAds.FewerAds(official));
+        Assert.False(VideoAds.FewerAds(vevo));
+        Assert.True(VideoAds.FewerAds(topic));
+        Assert.True(VideoAds.FewerAds(lyrics));
+        Assert.Equal([topic, lyrics, official, vevo], VideoAds.FewerAdsFirst([official, topic, vevo, lyrics]));
+    }
+
+    [Fact]
     public void YouTube_results_are_read_from_the_search_page()
     {
         const string html = """
@@ -161,7 +176,7 @@ public class SongTests
         Assert.Equal(2, search.Videos.Count);
         Assert.Null(search.VideoId);
 
-        search = await service.ChooseVideoAsync(search, search.Videos[1]);
+        search = await service.ChooseVideoAsync(search, search.Videos.Single(v => v.Id == "v2222222222"));
         Assert.Equal("v2222222222", search.VideoId);
         // The 4:27 lyrics match the chosen 4:28 video better than the 4:33 album one.
         Assert.Equal(2, SongService.Ranked(search)[0].Id);
@@ -179,7 +194,7 @@ public class SongTests
         var search = await service.SearchAsync("that yellow song");
         Assert.Empty(search.Matches);
 
-        search = await service.ChooseVideoAsync(search, search.Videos[0]);
+        search = await service.ChooseVideoAsync(search, search.Videos.Single(v => v.Id == "v1111111111"));
         Assert.Equal("Coldplay Yellow", search.Query);
         Assert.NotEmpty(search.Matches);
     }

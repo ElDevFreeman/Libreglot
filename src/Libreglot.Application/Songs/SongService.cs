@@ -69,7 +69,7 @@ public sealed class SongService(
                 // By name: the lyrics and the videos are looked up at once; the learner picks the video.
                 var lyrics = lookup.SearchLyricsAsync(query, ct);
                 var videos = lookup.SearchYouTubeAsync(query, ct);
-                return new SongSearch(query, null, await lyrics, Videos: await videos);
+                return new SongSearch(query, null, await lyrics, Videos: VideoAds.FewerAdsFirst(await videos));
         }
 
         if (query.Length == 0) return new SongSearch("", videoId, []);

@@ -66,6 +66,10 @@
                                 <div class="p-2">
                                     <div class="line-clamp-2 text-sm font-semibold">@video.Title</div>
                                     <div class="truncate text-xs font-light opacity-70">@video.Channel</div>
+                                    @if (VideoAds.FewerAds(video))
+                                    {
+                                        <span class="badge badge-success badge-soft badge-sm mt-1">Menos anuncios</span>
+                                    }
                                 </div>
                             </button>
                         }
@@ -74,6 +78,14 @@
                     {
                         <p class="text-sm font-light opacity-60">Si no eliges uno, usamos el primero que encontremos para la letra que elijas.</p>
                     }
+                    <p class="mt-1 text-sm font-light opacity-60">
+                        Los videos con letra y los canales «- Topic» suelen tener menos anuncios que los oficiales.
+                        @if (OperatingSystem.IsBrowser())
+                        {
+                            <text>Si tienes YouTube Premium, inicia sesión en <a class="link" href="https://www.youtube.com" target="_blank" rel="noopener">youtube.com</a>
+                        en este navegador y los videos saldrán sin anuncios (si el navegador bloquea las cookies de terceros, puede no funcionar).</text>
+                        }
+                    </p>
                 </div>
             }
 
@@ -95,14 +107,14 @@
                     @foreach (var match in SongService.Ranked(search))
                     {
                         <li class="list-row items-center">
-                            <MusicalNoteIcon class="size-6 text-primary" />
-                            <div>
+                            <MusicalNoteIcon class="hidden size-6 text-primary sm:block" />
+                            <div class="list-col-grow min-w-0">
                                 <div class="font-semibold">@match.Title</div>
                                 <div class="text-sm font-light opacity-70">@match.Artist · @match.Album</div>
                             </div>
                             <span class="font-numeric text-sm @(SameLength(search, match) ? "text-success" : "opacity-60")" title="@(SameLength(search, match) ? "Dura lo mismo que el video" : null)">@Duration(match.DurationSeconds)</span>
-                            <button type="button" class="btn btn-sm btn-secondary" disabled="@_busy" @onclick="() => AddAsync(match)">
-                                <PlusIcon class="size-4" /> Añadir
+                            <button type="button" class="btn btn-sm btn-secondary" aria-label="Añadir @match.Title" disabled="@_busy" @onclick="() => AddAsync(match)">
+                                <PlusIcon class="size-4" /><span class="hidden sm:inline">Añadir</span>
                             </button>
                         </li>
                     }
