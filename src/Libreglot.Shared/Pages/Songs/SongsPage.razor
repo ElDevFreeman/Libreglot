@@ -162,7 +162,13 @@ else
                     </div>
                     @if (song.TimesCompleted > 0)
                     {
-                        <span class="badge badge-success badge-soft badge-sm gap-1"><TrophyIcon class="size-3" /> Completada @Times(song.TimesCompleted)</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if (song.BestScore is { } best)
+                            {
+                                <TrophyBadge Trophy="SongTrophies.For(best)" Score="best" />
+                            }
+                            <span class="text-xs font-light opacity-60">Completada @Times(song.TimesCompleted)</span>
+                        </div>
                     }
                     <div class="card-actions justify-end">
                         <button class="btn btn-ghost btn-sm" title="Quitar de mis canciones" @onclick="() => DeleteAsync(song)"><TrashIcon class="size-4" /></button>

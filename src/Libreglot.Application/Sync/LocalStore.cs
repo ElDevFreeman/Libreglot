@@ -133,7 +133,7 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
     {
         var row = Changed(new Row<SongChange>(new SongChange(song.Id, song.CourseId, song.VideoId, song.Title, song.Artist,
             song.Lyrics, song.LineCount, song.DurationSeconds, song.OffsetSeconds, song.LinesDone, song.TimesCompleted,
-            song.AddedAtUtc, song.LastPracticedAtUtc, Deleted: false, Now), true));
+            song.AddedAtUtc, song.LastPracticedAtUtc, Deleted: false, Now, song.LineScores, song.BestScore), true));
         _songs[song.Id] = row;
         await WriteAsync(Entry(SongKey, song.Id, row));
     }
@@ -149,7 +149,7 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
 
     private static Song ToSong(SongChange s) =>
         Song.Restore(s.Id, s.CourseId, s.VideoId, s.Title, s.Artist, s.Lyrics, s.LineCount, s.DurationSeconds, s.OffsetSeconds,
-            s.LinesDone, s.TimesCompleted, s.AddedAtUtc, s.LastPracticedAtUtc);
+            s.LinesDone, s.TimesCompleted, s.AddedAtUtc, s.LastPracticedAtUtc, s.LineScores, s.BestScore);
 
     // ---- Preferences
 

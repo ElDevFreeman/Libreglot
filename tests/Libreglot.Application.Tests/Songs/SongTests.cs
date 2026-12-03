@@ -176,6 +176,70 @@ public class SongTests
     }
 
     [Fact]
+    public void A_pass_is_scored_over_every_line_and_keeps_the_best()
+    {
+        var song = new Song("en-es", "QDYfEBY9NM4", "Song", "Band", Lrc, 4, 200, DateTime.UtcNow);
+        song.ScoreLine(0, 100);
+        song.ScoreLine(1, 50);
+        song.ScoreLine(1, 80); // Redoing a line replaces its score.
+        Assert.Equal(90, song.PassScore);
+
+        // Line 3 was skipped: it counts as 0.
+        song.ScoreLine(3, 100);
+        Assert.Equal(70, song.Advance(4, DateTime.UtcNow));
+        Assert.Equal(70, song.BestScore);
+        Assert.Null(song.PassScore);
+
+        for (var i = 0; i < 4; i++) song.ScoreLine(i, 60);
+        Assert.Equal(60, song.Advance(4, DateTime.UtcNow));
+        Assert.Equal(70, song.BestScore);
+    }
+
+    [Fact]
+    public void Scores_survive_the_local_storage()
+    {
+        var song = new Song("en-es", "QDYfEBY9NM4", "Song", "Band", Lrc, 4, 200, DateTime.UtcNow);
+        song.ScoreLine(2, 75);
+        var copy = Song.Restore(song.Id, song.CourseId, song.VideoId, song.Title, song.Artist, song.Lyrics, song.LineCount,
+            song.DurationSeconds, song.OffsetSeconds, song.LinesDone, song.TimesCompleted, song.AddedAtUtc, null, song.LineScores, 95);
+        Assert.Equal(75, copy.PassScore);
+        Assert.Equal(95, copy.BestScore);
+    }
+
+    [Theory]
+    [InlineData(null, SongTrophy.None)]
+    [InlineData(59, SongTrophy.None)]
+    [InlineData(60, SongTrophy.Bronze)]
+    [InlineData(85, SongTrophy.Silver)]
+    [InlineData(99, SongTrophy.Gold)]
+    [InlineData(100, SongTrophy.Platinum)]
+    public void Trophies_go_by_the_score(int? score, SongTrophy expected)
+    {
+        Assert.Equal(expected, SongTrophies.For(score));
+    }
+
+    [Fact]
+    public void Order_words_shuffles_the_line_and_checks_the_order()
+    {
+        var song = LrcParser.Parse(Lrc);
+        var exercise = SongExercises.Create(song[1], song, SongMode.OrderWords, 0, new InOrder());
+
+        Assert.Equal(SongExerciseKind.OrderWords, exercise.Kind);
+        Assert.Equal(["I", "don't", "know", "why"], exercise.Tokens.Select(t => t.Text));
+        Assert.NotEqual(exercise.Tokens.Select(t => t.Text), exercise.Options);
+        Assert.Equal(exercise.Tokens.Select(t => t.Text).Order(), exercise.Options.Order());
+        Assert.True(SongExercises.IsInOrder(exercise, ["i", "DON'T", "know", "why"]));
+        Assert.False(SongExercises.IsInOrder(exercise, exercise.Options));
+    }
+
+    [Fact]
+    public void A_line_with_nothing_to_order_asks_to_choose()
+    {
+        var line = LrcParser.Parse("[00:01.00] na na na")[0];
+        Assert.Equal(SongExerciseKind.ChooseWord, SongExercises.Create(line, [line], SongMode.OrderWords, 0, new InOrder()).Kind);
+    }
+
+    [Fact]
     public void The_translation_skips_memories_that_repeat_the_original()
     {
         using var doc = System.Text.Json.JsonDocument.Parse("""

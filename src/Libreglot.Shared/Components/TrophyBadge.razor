@@ -1,0 +1,20 @@
+<span class="@($"trophy trophy-{Trophy.ToString().ToLowerInvariant()} {Class}")" title="@Title">
+    <TrophyIcon class="size-4" />
+    @if (ShowName)
+    {
+        <span>@SongTrophies.Name(Trophy)</span>
+    }
+    @if (Score is { } score)
+    {
+        <span class="font-numeric">@score%</span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public SongTrophy Trophy { get; set; }
+    [Parameter] public int? Score { get; set; }
+    [Parameter] public bool ShowName { get; set; } = true;
+    [Parameter] public string? Class { get; set; }
+
+    private string Title => Score is { } score ? $"{SongTrophies.Name(Trophy)}: {score}% de la canción bien" : SongTrophies.Name(Trophy);
+}

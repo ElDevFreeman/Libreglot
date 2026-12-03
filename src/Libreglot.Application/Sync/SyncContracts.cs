@@ -47,7 +47,11 @@ public sealed record ReviewChange(
 public sealed record SongChange(
     Guid Id, string CourseId, string VideoId, string Title, string Artist, string Lyrics, int LineCount,
     double DurationSeconds, double OffsetSeconds, int LinesDone, int TimesCompleted, DateTime AddedAtUtc,
-    DateTime? LastPracticedAtUtc, bool Deleted, DateTime UpdatedAtUtc);
+    DateTime? LastPracticedAtUtc, bool Deleted, DateTime UpdatedAtUtc, string? LineScores = null, int? BestScore = null)
+{
+    // Older apps don't send these: an empty pass and no trophy yet.
+    public string LineScores { get; init; } = LineScores ?? "";
+}
 
 public sealed record PreferenceChange(string Key, string Value, DateTime UpdatedAtUtc);
 
@@ -82,6 +86,7 @@ public static class SyncValidation
             if (string.IsNullOrEmpty(s.Lyrics) || s.Lyrics.Length > 100_000) return "song: bad lyrics";
             if (s.LineCount <= 0 || s.LinesDone < 0 || s.TimesCompleted < 0 || !double.IsFinite(s.DurationSeconds)
                 || !double.IsFinite(s.OffsetSeconds)) return "song: bad progress";
+            if (s.LineScores.Length > 8 * s.LineCount || s.BestScore is < 0 or > 100) return "song: bad score";
         }
         foreach (var p in c.Preferences)
         {

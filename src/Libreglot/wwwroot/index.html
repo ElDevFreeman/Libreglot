@@ -28,8 +28,32 @@
     </div>
 
     <div id="app">
-        <div style="display:flex;height:100vh;align-items:center;justify-content:center;font-family:sans-serif;">Loading...</div>
+        <div class="app-boot" role="status" aria-label="Cargando Libreglot">
+            <div class="app-boot-orbit" aria-hidden="true">
+                <div class="app-boot-ring">
+                    <span style="--i:0"><em>A</em></span><span style="--i:1"><em>ñ</em></span><span style="--i:2"><em>Ж</em></span><span style="--i:3"><em>あ</em></span><span style="--i:4"><em>ع</em></span>
+                    <span style="--i:5"><em>字</em></span><span style="--i:6"><em>Ω</em></span><span style="--i:7"><em>ç</em></span><span style="--i:8"><em>ß</em></span><span style="--i:9"><em>한</em></span>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="app-boot-logo"><path stroke-linecap="round" stroke-linejoin="round" d="m10.5 21 5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 0 1 6-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 0 1-3.827-5.802" /></svg>
+            </div>
+            <span>Libre<b>glot</b></span>
+        </div>
     </div>
+
+    <style>
+        .app-boot { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; font: 700 1.5rem "Space Grotesk", sans-serif; color: var(--color-base-content, #333); background: var(--color-base-200, #f4f6fb); }
+        .app-boot b { color: var(--color-primary, #0b5fff); }
+        /* Letters of ten scripts circle the logo while Blazor starts (same as the web's index.html, without progress). */
+        .app-boot-orbit { position: relative; width: 11rem; height: 11rem; display: flex; align-items: center; justify-content: center; }
+        .app-boot-ring { position: absolute; inset: 0; animation: app-boot-spin 14s linear infinite; }
+        .app-boot-ring span { position: absolute; left: 50%; top: 50%; width: 2rem; height: 2rem; margin: -1rem; display: flex; align-items: center; justify-content: center; font: 900 1.25rem "Noto Sans", "Noto Sans JP", Vazirmatn, sans-serif; color: var(--color-secondary, #ff6ec7); transform: rotate(calc(var(--i) * 36deg)) translateY(-5rem) rotate(calc(var(--i) * -36deg)); }
+        .app-boot-ring span:nth-child(even) { color: var(--color-accent, #47c2a5); }
+        .app-boot-ring em { font-style: normal; display: block; animation: app-boot-spin 14s linear infinite reverse; }
+        .app-boot-logo { width: 3.5rem; height: 3.5rem; color: var(--color-primary, #0b5fff); animation: app-boot-pulse 2s ease-in-out infinite; }
+        @keyframes app-boot-spin { to { transform: rotate(360deg); } }
+        @keyframes app-boot-pulse { 50% { transform: scale(1.08); } }
+        @media (prefers-reduced-motion: reduce) { .app-boot-ring, .app-boot-ring em, .app-boot-logo { animation: none; } }
+    </style>
 
     <script src="_framework/blazor.webview.js" autostart="false"></script>
 

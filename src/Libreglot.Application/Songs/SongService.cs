@@ -218,18 +218,23 @@ public sealed class SongService(
     public DictationResult CheckLine(SongExercise exercise, string typed) => checker.Check(exercise.Line.Text, typed);
 
     /// <summary>
-    /// Saves how far the learner got. Missed words that are part of the course vocabulary go to the review queue.
+    /// Saves how far the learner got and, when given, the score (0-100) of the line just answered (the one before
+    /// <paramref name="linesDone"/>). Missed words that are part of the course vocabulary go to the review queue.
     /// </summary>
-    public async Task RecordLineAsync(Song song, int linesDone, IEnumerable<string> missedWords, CancellationToken ct = default)
+    /// <returns>The score of the whole pass when this line completed it; otherwise null.</returns>
+    public async Task<int?> RecordLineAsync(Song song, int linesDone, IEnumerable<string> missedWords, int? score = null,
+        CancellationToken ct = default)
     {
-        song.Advance(linesDone, time.GetUtcNow().UtcDateTime);
+        if (score is { } s) song.ScoreLine(linesDone - 1, s);
+        var pass = song.Advance(linesDone, time.GetUtcNow().UtcDateTime);
         await songs.SaveAsync(song, ct);
 
         var missed = missedWords.ToList();
-        if (missed.Count == 0) return;
+        if (missed.Count == 0) return pass;
         var known = await vocabulary.GetAllAsync(song.CourseId, ct);
         foreach (var word in known.Where(w => missed.Any(m => Words.WordPracticeService.Matches(w.Term, m))).DistinctBy(w => w.Term))
             await review.RecordAsync(word, false, ct);
+        return pass;
     }
 
     // LRCLIB titles sometimes repeat the artist: "Sting - Shape of My Heart" by "Sting".

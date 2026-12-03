@@ -46,6 +46,7 @@ else if (_song is not null)
                             <option value="@SongMode.ChooseWord">Elegir la palabra que falta</option>
                             <option value="@SongMode.FillGaps">Completar los huecos</option>
                             <option value="@SongMode.WriteLine">Escribir la línea entera</option>
+                            <option value="@SongMode.OrderWords">Ordenar las palabras</option>
                         </select>
                     </label>
                     <div>
@@ -92,13 +93,85 @@ else if (_song is not null)
         </div>
 
         <div>
-            @if (_index >= _lines.Count || _finished)
+            <div role="tablist" class="tabs tabs-box mb-4 w-fit">
+                <button role="tab" class="tab gap-2 @(_karaoke ? "" : "tab-active")" aria-selected="@(!_karaoke)" @onclick="() => ShowKaraokeAsync(false)"><PencilIcon class="size-4" /> Practicar</button>
+                <button role="tab" class="tab gap-2 @(_karaoke ? "tab-active" : "")" aria-selected="@_karaoke" @onclick="() => ShowKaraokeAsync(true)"><MicrophoneIcon class="size-4" /> Karaoke</button>
+            </div>
+
+            @if (_karaoke)
+            {
+                var current = KaraokeLine;
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body gap-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if (_playing)
+                            {
+                                <button class="btn btn-primary" @onclick="PauseAsync"><PauseIcon class="size-5" /> Pausa</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-primary" @onclick="PlayKaraokeAsync" disabled="@(!_ready)"><PlayIcon class="size-5" /> Reproducir</button>
+                            }
+                            <button class="btn btn-outline" @onclick="() => KaraokeFromAsync(0)" disabled="@(!_ready)"><BackwardIcon class="size-5" /> Desde el principio</button>
+                            <span class="@($"audio-wave self-center text-primary {(_playing ? "playing" : "opacity-40")}")" aria-hidden="true">
+                                <span></span><span></span><span></span><span></span>
+                            </span>
+                            <span class="ml-auto self-center font-numeric text-xs font-light opacity-60">@Clock(_now)</span>
+                        </div>
+                        <p class="text-sm font-light opacity-60">Escucha la canción completa y canta. Toca una línea para ir a ella.</p>
+
+                        <div @ref="_karaokeBox" class="relative flex max-h-[60vh] flex-col gap-3 overflow-y-auto py-[25vh] pr-2" lang="@Course.Target.Code">
+                            @foreach (var line in _lines)
+                            {
+                                var i = line.Index;
+                                var state = i == current ? "current" : current is { } c && i < c ? "sung" : "";
+                                <button class="karaoke-line @state text-left font-display text-2xl leading-snug" data-line="@i"
+                                        aria-current="@(i == current ? "true" : null)" @onclick="() => KaraokeFromAsync(i)">
+                                    @if (i == current)
+                                    {
+                                        var lit = LitWords(line);
+                                        var words = line.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                                        for (var w = 0; w < words.Length; w++)
+                                        {
+                                            <span class="karaoke-word @(w < lit ? "on" : "")">@(words[w] + " ")</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        @line.Text
+                                    }
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (_index >= _lines.Count || _finished)
             {
                 <div class="card bg-base-100 shadow">
                     <div class="card-body items-center text-center">
                         <Illustration Name="couple-dancing-music" Class="w-40" Alt="Canción terminada" />
                         <h2 class="font-display text-3xl">@(_index >= _lines.Count ? "¡Canción completa!" : "¡Buen trabajo!")</h2>
-                        <p class="my-2 font-numeric text-5xl font-bold text-success">@_correct / @_answered</p>
+                        @if (_index >= _lines.Count && _passScore is { } pass)
+                        {
+                            var trophy = SongTrophies.For(pass);
+                            <TrophyBadge Trophy="trophy" Class="my-2 px-4 py-1 text-base" />
+                            <p class="font-numeric text-5xl font-bold">@pass%</p>
+                            <p class="font-light opacity-70">de la canción bien (cada error y cada línea saltada cuentan)</p>
+                            @if (_newBest)
+                            {
+                                <p class="badge badge-success badge-soft mt-2">¡Nuevo récord!</p>
+                            }
+                            else if (_song.BestScore is { } best)
+                            {
+                                <p class="mt-2 text-sm font-light opacity-70">Tu mejor vuelta: <span class="font-numeric">@best%</span></p>
+                            }
+                            @if (SongTrophies.Next(trophy) is { } next)
+                            {
+                                <p class="text-sm font-light opacity-70">@NextTrophyText(trophy, next)</p>
+                            }
+                        }
+                        <p class="my-2 font-numeric text-3xl font-bold text-success">@_correct / @_answered</p>
                         <p class="font-light opacity-70">líneas bien en esta sesión</p>
                         <SessionRecorder Activity="PracticeActivity.Song" Correct="_correct" Total="_answered" />
                         @if (_missed.Count > 0)
@@ -120,6 +193,15 @@ else if (_song is not null)
             }
             else if (_exercise is { } exercise)
             {
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span class="font-light opacity-70" title="Promedio de las líneas respondidas en esta vuelta">
+                        Puntuación de la vuelta: <span class="font-numeric font-semibold">@(_song.PassScore is { } now ? $"{now}%" : "—")</span>
+                    </span>
+                    @if (_song.BestScore is { } best)
+                    {
+                        <TrophyBadge Trophy="SongTrophies.For(best)" Score="best" />
+                    }
+                </div>
                 <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_lines.Count"></progress>
 
                 <div class="card bg-base-100 shadow">
@@ -252,6 +334,34 @@ else if (_song is not null)
                                     </div>
                                 }
                                 break;
+
+                            case SongExerciseKind.OrderWords:
+                                <div class="flex min-h-20 flex-wrap content-start gap-2 rounded-box border-2 border-dashed p-3 @OrderCss" lang="@Course.Target.Code">
+                                    @if (_ordered.Count == 0)
+                                    {
+                                        <span class="self-center font-light opacity-40">Toca las palabras en el orden en que se cantan…</span>
+                                    }
+                                    @foreach (var tile in _ordered)
+                                    {
+                                        <button class="btn btn-primary btn-sm md:btn-md" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
+                                    }
+                                </div>
+                                <div class="flex flex-wrap justify-center gap-2" lang="@Course.Target.Code">
+                                    @for (var t = 0; t < exercise.Options.Count; t++)
+                                    {
+                                        var tile = t;
+                                        var used = _ordered.Contains(tile);
+                                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
+                                    }
+                                </div>
+                                @if (!_checked)
+                                {
+                                    <div class="flex justify-center gap-2">
+                                        <button class="btn btn-ghost" @onclick="() => _ordered.Clear()" disabled="@(_ordered.Count == 0)"><ArrowUturnLeftIcon class="size-5" /> Reiniciar</button>
+                                        <button class="btn btn-secondary" @onclick="() => CheckOrderAsync(exercise)" disabled="@(_ordered.Count != exercise.Options.Count)"><CheckIcon class="size-5" /> Comprobar</button>
+                                    </div>
+                                }
+                                break;
                         }
 
                         @if (_checked)
@@ -344,6 +454,13 @@ else if (_song is not null)
     private bool _hint;
     private IReadOnlyList<TypedChar> _feedback = [];
     private DictationResult? _lineResult;
+    private readonly List<int> _ordered = [];
+    private int? _passScore;
+    private bool _newBest;
+
+    private bool _karaoke;
+    private ElementReference _karaokeBox;
+    private int? _centeredLine;
 
     private int _answered;
     private int _correct;
@@ -384,6 +501,12 @@ else if (_song is not null)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_karaoke && _module is not null && KaraokeLine is { } sung && sung != _centeredLine)
+        {
+            _centeredLine = sung;
+            try { await _module.InvokeVoidAsync("centerLine", _karaokeBox, sung); } catch (JSException) { }
+        }
+
         var wanted = _candidate ?? _song?.VideoId;
         if (_song is not null && wanted is not null && _playerVideo != wanted)
         {
@@ -453,7 +576,7 @@ else if (_song is not null)
     public async Task OnSegmentEnded()
     {
         _playing = false;
-        if (_focusAfterLine && !_checked && _firstInput is { } input)
+        if (_focusAfterLine && !_checked && !_karaoke && _firstInput is { } input)
         {
             _focusAfterLine = false;
             try { await input.FocusAsync(); } catch (InvalidOperationException) { }
@@ -476,6 +599,60 @@ else if (_song is not null)
         if (_module is not null) await _module.InvokeVoidAsync("pause", _host);
     }
 
+    // ---- Karaoke: the whole song plays on while the lyrics follow it.
+
+    /// <summary>The line being sung now (the last one already started); null before the first.</summary>
+    private int? KaraokeLine
+    {
+        get
+        {
+            if (_song is null) return null;
+            var t = _now - _song.OffsetSeconds;
+            int? found = null;
+            foreach (var line in _lines)
+            {
+                if (line.Start > t) break;
+                found = line.Index;
+            }
+            return found;
+        }
+    }
+
+    // LRC only times the lines, so the words light up evenly from the start of the line to its end.
+    private int LitWords(LyricLine line)
+    {
+        var words = line.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+        var start = line.Start + _song!.OffsetSeconds;
+        var end = Math.Min(line.End ?? line.Start + 6, line.Start + MaxLineSeconds) + _song.OffsetSeconds;
+        var progress = end <= start ? 1 : (_now - start) / (end - start);
+        return (int)Math.Ceiling(Math.Clamp(progress, 0, 1) * words);
+    }
+
+    private async Task ShowKaraokeAsync(bool karaoke)
+    {
+        if (_karaoke == karaoke) return;
+        _karaoke = karaoke;
+        _centeredLine = null;
+        if (_module is null) return;
+        await PauseAsync();
+        // Smoother words while singing; fewer calls while practicing.
+        await _module.InvokeVoidAsync("setTickInterval", _host, karaoke ? 100 : 250);
+    }
+
+    private async Task PlayKaraokeAsync()
+    {
+        if (_module is null) return;
+        await _module.InvokeVoidAsync("playSegment", _host, await _module.InvokeAsync<double>("currentTime", _host), null, 1.0);
+    }
+
+    private async Task KaraokeFromAsync(int index)
+    {
+        if (_module is null || _song is null || index >= _lines.Count) return;
+        _centeredLine = null;
+        var start = index == 0 ? 0 : _lines[index].Start + _song.OffsetSeconds - 0.25;
+        await _module.InvokeVoidAsync("playSegment", _host, start, null, 1.0);
+    }
+
     private void NewExercise()
     {
         if (_song is null || _index >= _lines.Count)
@@ -493,6 +670,7 @@ else if (_song is not null)
         _hint = false;
         _feedback = [];
         _lineResult = null;
+        _ordered.Clear();
         _firstInput = null;
         _word = null;
         _wordTranslation = null;
@@ -538,14 +716,15 @@ else if (_song is not null)
         _picked = option;
         var gap = exercise.Gaps.First();
         var right = SongExercises.IsRight(gap, option);
-        await AnsweredAsync(right, right ? [] : [gap.Word]);
+        await AnsweredAsync(right, right ? [] : [gap.Word], right ? 100 : 0);
     }
 
     private async Task CheckGapsAsync(SongExercise exercise)
     {
         var gaps = exercise.Gaps.ToList();
         _gapResults = gaps.Select((g, i) => SongExercises.IsRight(g, _gaps[i])).ToArray();
-        await AnsweredAsync(_gapResults.All(r => r), gaps.Where((_, i) => !_gapResults[i]).Select(g => g.Word).ToList());
+        await AnsweredAsync(_gapResults.All(r => r), gaps.Where((_, i) => !_gapResults[i]).Select(g => g.Word).ToList(),
+            Percent(_gapResults.Count(r => r), gaps.Count));
     }
 
     private async Task CheckLineAsync(SongExercise exercise)
@@ -553,10 +732,35 @@ else if (_song is not null)
         _lineResult = Songs.CheckLine(exercise, _typed);
         var missed = _lineResult.Words.Where(w => w.Status is WordStatus.Misspelled or WordStatus.Missing && w.Expected is not null)
             .Select(w => w.Expected!).ToList();
-        await AnsweredAsync(_lineResult.Score >= SongService.PassingScore, missed);
+        await AnsweredAsync(_lineResult.Score >= SongService.PassingScore, missed, _lineResult.Score);
     }
 
-    private async Task AnsweredAsync(bool right, IReadOnlyList<string> missed)
+    private Task OrderAsync(SongExercise exercise, int tile)
+    {
+        _ordered.Add(tile);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private Task UnorderAsync(int tile)
+    {
+        _ordered.Remove(tile);
+        return Sounds.PlayAsync(Sound.Untap);
+    }
+
+    private async Task CheckOrderAsync(SongExercise exercise)
+    {
+        var answer = _ordered.Select(t => exercise.Options[t]).ToList();
+        var expected = exercise.Tokens.Select(t => t.Text).ToList();
+        var inPlace = expected.Where((word, i) => string.Equals(word, answer[i], StringComparison.OrdinalIgnoreCase)).Count();
+        var right = SongExercises.IsInOrder(exercise, answer);
+        await AnsweredAsync(right, [], right ? 100 : Percent(inPlace, expected.Count));
+    }
+
+    private static int Percent(int part, int total) => total == 0 ? 0 : (int)Math.Round(part * 100.0 / total);
+
+    private string OrderCss => !_checked ? "border-base-300" : _lastRight ? "border-success bg-success/10" : "border-error bg-error/10";
+
+    private async Task AnsweredAsync(bool right, IReadOnlyList<string> missed, int score)
     {
         _checked = true;
         _lastRight = right;
@@ -564,8 +768,13 @@ else if (_song is not null)
         if (right) _correct++;
         foreach (var word in missed.Where(w => !_missed.Contains(w, StringComparer.OrdinalIgnoreCase))) _missed.Add(word);
         await Sounds.PlayAsync(right ? Sound.Success : Sound.Error);
-        await Songs.RecordLineAsync(_song!, _index + 1, missed);
+        var best = _song!.BestScore;
+        _passScore = await Songs.RecordLineAsync(_song!, _index + 1, missed, score);
+        _newBest = _passScore is { } pass && (best is null || pass > best);
     }
+
+    private static string NextTrophyText(SongTrophy trophy, int next) =>
+        $"Consigue {next}% en una vuelta para el trofeo de {SongTrophies.Name(SongTrophies.For(next)).ToLowerInvariant()}.";
 
     private async Task NextAsync()
     {
@@ -590,6 +799,8 @@ else if (_song is not null)
         _finished = false;
         _answered = _correct = 0;
         _missed.Clear();
+        _passScore = null;
+        _newBest = false;
         NewExercise();
         await PlayLineAsync(1.0);
     }
@@ -601,6 +812,7 @@ else if (_song is not null)
         await Songs.SaveAsync(_song);
         _index = 0;
         _finished = false;
+        _passScore = null;
         NewExercise();
     }
 
@@ -705,6 +917,7 @@ else if (_song is not null)
     {
         SongExerciseKind.ChooseWord => "Elige la palabra",
         SongExerciseKind.FillGaps => "Completa los huecos",
+        SongExerciseKind.OrderWords => "Ordena las palabras",
         _ => "Escribe la línea"
     };
 

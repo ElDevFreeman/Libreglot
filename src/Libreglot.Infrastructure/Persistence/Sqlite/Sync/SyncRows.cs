@@ -135,7 +135,7 @@ internal static class SyncRows
                 r.Item.IntervalDays, r.Item.Ease, r.Item.Lapses, r.Item.DueAtUtc, r.Item.LastReviewedAtUtc, Utc(r.Updated))).ToList(),
             songs.Select(x => new SongChange(x.Song.Id, x.Song.CourseId, x.Song.VideoId, x.Song.Title, x.Song.Artist, x.Song.Lyrics,
                 x.Song.LineCount, x.Song.DurationSeconds, x.Song.OffsetSeconds, x.Song.LinesDone, x.Song.TimesCompleted,
-                x.Song.AddedAtUtc, x.Song.LastPracticedAtUtc, x.Deleted, Utc(x.Updated))).ToList(),
+                x.Song.AddedAtUtc, x.Song.LastPracticedAtUtc, x.Deleted, Utc(x.Updated), x.Song.LineScores, x.Song.BestScore)).ToList(),
             preferences.Select(p => new PreferenceChange(p.Key, p.Value, p.UpdatedAtUtc)).ToList());
     }
 

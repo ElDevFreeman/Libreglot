@@ -149,6 +149,9 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<int?>("BestScore")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CourseId")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -165,6 +168,12 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
 
                     b.Property<int>("LineCount")
                         .HasColumnType("integer");
+
+                    b.Property<string>("LineScores")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("");
 
                     b.Property<int>("LinesDone")
                         .HasColumnType("integer");

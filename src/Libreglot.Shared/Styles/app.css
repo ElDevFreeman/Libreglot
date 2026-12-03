@@ -420,6 +420,46 @@
   .audio-wave.playing > span { height: 70%; }
 }
 
+/* Song trophies (TrophyBadge): bronze, silver, gold and a shining platinum. */
+.trophy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #1f1a17;
+}
+.trophy-none { background: var(--color-base-200); color: var(--color-base-content); opacity: 0.7; }
+.trophy-bronze { background: linear-gradient(135deg, #e0a072, #a8602f); }
+.trophy-silver { background: linear-gradient(135deg, #f1f3f5, #a9b1bb); }
+.trophy-gold { background: linear-gradient(135deg, #ffe58a, #d4a017); }
+.trophy-platinum {
+  background: linear-gradient(110deg, #d7f4ff 0%, #ffffff 35%, #c9d6ff 50%, #ffffff 65%, #d7f4ff 100%);
+  background-size: 250% 100%;
+  box-shadow: 0 0 0.6rem color-mix(in oklab, #a8d8ff 70%, transparent);
+  animation: trophy-shine 3s linear infinite;
+}
+
+@keyframes trophy-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+/* Karaoke: the line being sung stands out; the sung words fill in. */
+.karaoke-line { transition: opacity 0.3s, transform 0.3s; opacity: 0.45; transform-origin: left center; }
+.karaoke-line.sung { opacity: 0.7; }
+.karaoke-line.current { opacity: 1; transform: scale(1.04); }
+.karaoke-word { transition: color 0.15s; }
+.karaoke-word.on { color: var(--color-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .trophy-platinum { animation: none; }
+  .karaoke-line, .karaoke-line.current { transition: none; transform: none; }
+}
+
 /* Sidebar minimized to an icon rail on large screens (SidebarToggle sets <html data-sidebar="collapsed">).
    The panel keeps its width and the drawer column shrinks, clipping it; texts fade out meanwhile. */
 @media (min-width: 64rem) {

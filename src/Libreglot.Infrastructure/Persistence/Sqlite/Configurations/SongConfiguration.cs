@@ -22,6 +22,8 @@ internal sealed class SongConfiguration : IEntityTypeConfiguration<Song>
             .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
 
         builder.Ignore(s => s.Completion);
+        builder.Ignore(s => s.PassScore);
+        builder.Property(s => s.LineScores).HasDefaultValue("");
 
         builder.Property<string>(AppDbContext.OwnerId).HasMaxLength(AppDbContext.OwnerIdMaxLength).IsRequired().HasDefaultValue("");
 

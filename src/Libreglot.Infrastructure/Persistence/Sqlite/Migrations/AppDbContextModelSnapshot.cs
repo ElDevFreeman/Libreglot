@@ -143,6 +143,9 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("BestScore")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CourseId")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -159,6 +162,12 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
 
                     b.Property<int>("LineCount")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("LineScores")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
 
                     b.Property<int>("LinesDone")
                         .HasColumnType("INTEGER");

@@ -22,9 +22,10 @@ export async function create(host, videoId, callbacks, start) {
   const target = document.createElement("div");
   host.replaceChildren(target);
   return new Promise(resolve => {
-    const state = { player: null, timer: 0, ticker: 0, end: null, callbacks };
+    const state = { player: null, timer: 0, ticker: 0, tickMs: 250, end: null, callbacks };
     players.set(host, state);
     const tick = () => callbacks.invokeMethodAsync("OnTime", state.player?.getCurrentTime?.() ?? 0).catch(() => {});
+    state.tick = tick;
     state.player = new YT.Player(target, {
       videoId,
       width: "100%",
@@ -35,9 +36,10 @@ export async function create(host, videoId, callbacks, start) {
         onError: e => { callbacks.invokeMethodAsync("OnPlayerError", e.data).catch(() => {}); resolve(false); },
         onStateChange: e => {
           const playing = e.data === YT.PlayerState.PLAYING;
+          state.playing = playing;
           clearInterval(state.ticker);
-          // While it plays, tell the page where the video is (the timer next to the line).
-          if (playing) state.ticker = setInterval(tick, 250);
+          // While it plays, tell the page where the video is (the timer next to the line, the karaoke).
+          if (playing) state.ticker = setInterval(tick, state.tickMs);
           tick();
           callbacks.invokeMethodAsync("OnPlayingChanged", playing).catch(() => {});
         }
@@ -81,6 +83,25 @@ export function currentTime(host) {
 /** Length of the video in seconds (0 until YouTube knows it). */
 export function duration(host) {
   return players.get(host)?.player?.getDuration?.() ?? 0;
+}
+
+/** How often (ms) the page hears where the video is: often for the karaoke, less while practicing. */
+export function setTickInterval(host, ms) {
+  const s = players.get(host);
+  if (!s) return;
+  s.tickMs = ms;
+  if (!s.playing) return;
+  clearInterval(s.ticker);
+  s.ticker = setInterval(s.tick, ms);
+}
+
+/** Scrolls container (position: relative) so the child with data-line="index" sits in its middle; the page doesn't move. */
+export function centerLine(container, index) {
+  const line = container?.querySelector(`[data-line="${index}"]`);
+  if (!line) return;
+  const top = line.offsetTop - (container.clientHeight - line.clientHeight) / 2;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  container.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
 }
 
 export function dispose(host) {
