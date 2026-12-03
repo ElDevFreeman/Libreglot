@@ -25,7 +25,11 @@ else if (_song is not null)
                 <div @ref="_host" class="aspect-video w-full"></div>
             </div>
 
-            @if (_playerError is not null)
+            @if (_searchingVideo)
+            {
+                <div role="status" class="alert text-sm"><span class="loading loading-spinner loading-sm"></span> Este video no se puede ver fuera de YouTube. Probando otra versión de la canción…</div>
+            }
+            else if (_playerError is not null)
             {
                 <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_playerError</div>
             }
@@ -291,6 +295,9 @@ else if (_song is not null)
     private IJSObjectReference? _module;
     private DotNetObjectReference<SongPage>? _callbacks;
     private string? _playerVideo;
+    private string? _candidate;
+    private Queue<string>? _alternatives;
+    private bool _searchingVideo;
     private bool _ready;
     private bool _playing;
     private bool _focusAfterLine;
@@ -312,16 +319,17 @@ else if (_song is not null)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_song is not null && _playerVideo != _song.VideoId)
+        var wanted = _candidate ?? _song?.VideoId;
+        if (_song is not null && wanted is not null && _playerVideo != wanted)
         {
-            _playerVideo = _song.VideoId;
+            _playerVideo = wanted;
             _ready = false;
             _playerError = null;
             try
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/youtube.js");
                 _callbacks ??= DotNetObjectReference.Create(this);
-                _ready = await _module.InvokeAsync<bool>("create", _host, _song.VideoId, _callbacks);
+                _ready = await _module.InvokeAsync<bool>("create", _host, wanted, _callbacks);
             }
             catch (JSException)
             {
@@ -335,16 +343,37 @@ else if (_song is not null)
     public async Task OnPlayerError(int code)
     {
         _ready = false;
+        // 101/150: embedding disabled (usual for official videos); 100: removed; 5: can't play in HTML5.
+        if (code is 100 or 101 or 150 or 5 && _song is not null && await TryNextVideoAsync()) return;
+        _searchingVideo = false;
         _playerError = code is 101 or 150
             ? "El dueño de este video no permite verlo fuera de YouTube. Pega otro enlace en Ajustes."
             : "YouTube no pudo reproducir este video. Prueba con otro enlace en Ajustes.";
         await InvokeAsync(StateHasChanged);
     }
 
+    private async Task<bool> TryNextVideoAsync()
+    {
+        _searchingVideo = true;
+        await InvokeAsync(StateHasChanged);
+        _alternatives ??= new Queue<string>(await Songs.FindOtherVideosAsync(_song!));
+        if (!_alternatives.TryDequeue(out var next)) return false;
+        _candidate = next;
+        await InvokeAsync(StateHasChanged);
+        return true;
+    }
+
     [JSInvokable]
     public async Task OnPlayingChanged(bool playing)
     {
         _playing = playing;
+        // It really plays: keep this version for next time.
+        if (playing && _searchingVideo) _searchingVideo = false;
+        if (playing && _song is not null && _candidate is not null && _candidate != _song.VideoId)
+        {
+            await Songs.UseVideoAsync(_song, _candidate);
+            _candidate = null;
+        }
         await InvokeAsync(StateHasChanged);
     }
 
@@ -469,7 +498,10 @@ else if (_song is not null)
     {
         if (_song is null) return;
         _videoProblem = await Songs.ChangeVideoAsync(_song, _newVideo) ? null : "Ese enlace no es un video de YouTube que se pueda usar.";
-        if (_videoProblem is null) _newVideo = "";
+        if (_videoProblem is not null) return;
+        _newVideo = "";
+        _candidate = null;
+        _alternatives = null;
     }
 
     private void OnTyped(SongExercise exercise, ChangeEventArgs e)

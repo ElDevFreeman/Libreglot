@@ -22,6 +22,6 @@ public interface IMusicLookup
     /// <summary>"Title Artist" of a Spotify track, or null.</summary>
     Task<string?> GetSpotifyTrackAsync(string trackId, CancellationToken ct = default);
 
-    /// <summary>Id of the first YouTube video for the query, or null.</summary>
-    Task<string?> FindYouTubeVideoAsync(string query, CancellationToken ct = default);
+    /// <summary>Ids of the YouTube videos for the query, best match first.</summary>
+    Task<IReadOnlyList<string>> FindYouTubeVideosAsync(string query, CancellationToken ct = default);
 }

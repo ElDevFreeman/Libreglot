@@ -72,11 +72,12 @@ public sealed class SongService(
         var lines = LrcParser.Parse(match.SyncedLyrics);
         if (lines.Count == 0) return null;
 
-        videoId ??= await lookup.FindYouTubeVideoAsync($"{match.Artist} {match.Title}", ct);
+        var title = WithoutArtist(match.Title, match.Artist);
+        videoId ??= (await lookup.FindYouTubeVideosAsync($"{match.Artist} {title}", ct)).FirstOrDefault();
         if (videoId is null) return null;
 
         var course = await courses.GetCurrentAsync(ct);
-        var song = new Song(course.Id, videoId, match.Title, match.Artist, match.SyncedLyrics, lines.Count,
+        var song = new Song(course.Id, videoId, title, match.Artist, match.SyncedLyrics, lines.Count,
             match.DurationSeconds, time.GetUtcNow().UtcDateTime);
         await songs.SaveAsync(song, ct);
         return song;
@@ -90,6 +91,25 @@ public sealed class SongService(
         song.ChangeVideo(parsed.Value);
         await songs.SaveAsync(song, ct);
         return true;
+    }
+
+    /// <summary>
+    /// Other uploads of the same song, for when the video can't be played outside YouTube (labels often block
+    /// the official video). Lyric and audio uploads come first: they rarely block it and follow the record's timing.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> FindOtherVideosAsync(Song song, CancellationToken ct = default)
+    {
+        var name = $"{song.Artist} {WithoutArtist(song.Title, song.Artist)}";
+        var found = new List<string>();
+        foreach (var query in new[] { name + " lyrics", name + " audio", name })
+            found.AddRange(await lookup.FindYouTubeVideosAsync(query, ct));
+        return found.Where(id => id != song.VideoId).Distinct().ToList();
+    }
+
+    public async Task UseVideoAsync(Song song, string videoId, CancellationToken ct = default)
+    {
+        song.ChangeVideo(videoId);
+        await songs.SaveAsync(song, ct);
     }
 
     public Task SaveAsync(Song song, CancellationToken ct = default) => songs.SaveAsync(song, ct);
@@ -117,6 +137,15 @@ public sealed class SongService(
         var known = await vocabulary.GetAllAsync(song.CourseId, ct);
         foreach (var word in known.Where(w => missed.Any(m => Words.WordPracticeService.Matches(w.Term, m))).DistinctBy(w => w.Term))
             await review.RecordAsync(word, false, ct);
+    }
+
+    // LRCLIB titles sometimes repeat the artist: "Sting - Shape of My Heart" by "Sting".
+    private static string WithoutArtist(string title, string artist)
+    {
+        foreach (var separator in new[] { " - ", " – ", " — " })
+            if (artist.Length > 0 && title.StartsWith(artist + separator, StringComparison.OrdinalIgnoreCase))
+                return title[(artist.Length + separator.Length)..].Trim();
+        return title;
     }
 
     // "Let It Be (Remastered 2009)" by "The Beatles - Topic" → "The Beatles Let It Be".

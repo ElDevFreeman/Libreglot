@@ -26,7 +26,7 @@ public sealed class Song : Entity
         CourseId = courseId;
         VideoId = videoId;
         Title = title.Trim();
-        Artist = artist.Trim();
+        Artist = artist.Trim().TrimEnd('-', '–', '—').Trim();
         Lyrics = lyrics;
         LineCount = lineCount;
         DurationSeconds = durationSeconds;

@@ -48,10 +48,11 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
         return PageTitle().Match(html) is { Success: true } m ? $"{WebUtility.HtmlDecode(m.Groups[2].Value)} {WebUtility.HtmlDecode(m.Groups[1].Value)}" : null;
     }
 
-    public async Task<string?> FindYouTubeVideoAsync(string query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<string>> FindYouTubeVideosAsync(string query, CancellationToken ct = default)
     {
         var html = await GetTextAsync($"https://www.youtube.com/results?search_query={Uri.EscapeDataString(query)}", ct);
-        return html is not null && VideoId().Match(html) is { Success: true } m ? m.Groups[1].Value : null;
+        if (html is null) return [];
+        return VideoId().Matches(html).Select(m => m.Groups[1].Value).Distinct().Take(10).ToList();
     }
 
     private async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct)
