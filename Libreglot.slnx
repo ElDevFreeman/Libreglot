@@ -7,7 +7,6 @@
     <Project Path="src/Libreglot.Infrastructure.Postgres/Libreglot.Infrastructure.Postgres.csproj" />
     <Project Path="src/Libreglot.Api/Libreglot.Api.csproj" />
     <Project Path="src/Libreglot.Shared/Libreglot.Shared.csproj" />
-    <Project Path="src/Libreglot.Web/Libreglot.Web.csproj" />
     <Project Path="src/Libreglot.Web.Client/Libreglot.Web.Client.csproj" />
     <Project Path="src/Libreglot/Libreglot.csproj">
       <Build Project="true" />

@@ -2,7 +2,6 @@
 @using Microsoft.Extensions.DependencyInjection
 @implements IDisposable
 @inject IServiceProvider Services
-@inject NavigationManager Navigation
 
 @if (_session is { Available: true })
 {
@@ -23,41 +22,12 @@
         </NavLink>
     </li>
 }
-else if (_account is not null)
-{
-    @* The old server-rendered site: sign-out is a form post because it has to clear a cookie. *@
-    @if (_account.SignedIn)
-    {
-        <li>
-            <form method="post" action="account/logout" class="contents">
-                <AntiforgeryToken />
-                <input type="hidden" name="returnUrl" value="/" />
-                <button type="submit" title="@($"Cerrar sesión ({_account.Email})")">
-                    <ArrowLeftStartOnRectangleIcon class="size-5 shrink-0" />
-                    <span class="sidebar-fade flex min-w-0 flex-col items-start">
-                        <span>Cerrar sesión</span>
-                        <span class="w-full truncate text-xs font-light opacity-60">@_account.Email</span>
-                    </span>
-                </button>
-            </form>
-        </li>
-    }
-    else
-    {
-        <li>
-            <a href="@LoginHref" title="Iniciar sesión" @onclick="OnNavigate">
-                <UserCircleIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Iniciar sesión</span>
-            </a>
-        </li>
-    }
-}
 
 @code {
     [Parameter] public EventCallback OnNavigate { get; set; }
 
     private AccountSession? _session;
     private AccountStatus _status = new(null, SyncState.Local, null);
-    private AccountInfo? _account;
 
     private string SessionTitle => _status switch
     {
@@ -67,27 +37,12 @@ else if (_account is not null)
         _ => $"{_status.Email}: sincronizado"
     };
 
-    private string LoginHref
-    {
-        get
-        {
-            var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
-            return path.StartsWith("/account/") ? "account/login" : "account/login?returnUrl=" + Uri.EscapeDataString(path);
-        }
-    }
-
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         _session = Services.GetService<AccountSession>();
-        if (_session is not null)
-        {
-            _status = _session.Status;
-            _session.Changed += OnChanged;
-        }
-        else if (Services.GetService<IAccountService>() is { } accounts)
-        {
-            _account = await accounts.GetAsync();
-        }
+        if (_session is null) return;
+        _status = _session.Status;
+        _session.Changed += OnChanged;
     }
 
     private void OnChanged(AccountStatus status) => InvokeAsync(() =>
