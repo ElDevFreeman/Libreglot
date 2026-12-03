@@ -40,6 +40,8 @@
             <div role="alert" class="alert alert-warning"><ExclamationTriangleIcon class="size-5" /> @_problem</div>
         }
 
+        <NetworkNotice Busy="_busy" />
+
         @if (_search is { } search && _problem is null)
         {
             @if (search.Videos.Count > 0)
@@ -207,9 +209,9 @@ else
             _search = await Songs.SearchAsync(_input);
             _problem = _search.Problem;
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            _problem = "No pudimos conectar con el servicio de letras. Revisa tu conexión a internet.";
+            _problem = Unreachable(e);
         }
         finally
         {
@@ -226,9 +228,9 @@ else
         {
             _search = await Songs.ChooseVideoAsync(_search, video);
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            _problem = "No pudimos conectar con el servicio de letras. Revisa tu conexión a internet.";
+            _problem = Unreachable(e);
         }
         finally
         {
@@ -264,6 +266,10 @@ else
         await Songs.DeleteAsync(song);
         _library = await Songs.GetLibraryAsync();
     }
+
+    private static string Unreachable(Exception e) => e is MusicUnavailableException { Offline: false }
+        ? "El servicio de letras tardó demasiado en responder (más de un minuto). Puede que tu red o LRCLIB vayan lentos: vuelve a intentarlo en un momento."
+        : "No pudimos conectar con el servicio de letras. Revisa tu conexión a internet.";
 
     private static string Duration(double seconds) => TimeSpan.FromSeconds(seconds).ToString(@"m\:ss");
 

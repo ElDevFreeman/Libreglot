@@ -44,7 +44,7 @@ builder.Services.AddSingleton(sp => new LibreglotApi(
     sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<AccountSession>();
 builder.Services.AddScoped<IBrowserSignIn, RedirectSignIn>();
-builder.Services.AddSingleton<IMusicLookup>(new ApiMusicLookup(new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromSeconds(40) }));
+builder.Services.AddSingleton<IMusicLookup>(new ApiMusicLookup(new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromMinutes(1) }));
 
 builder.Services.AddScoped<ISpeechService, WebSpeechService>();
 builder.Services.AddScoped<IAudioPlayer, WebAudioPlayer>();

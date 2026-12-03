@@ -15,12 +15,24 @@ public sealed record VideoResult(string Id, string Title, string Channel, double
 public sealed record CaptionWord(double Start, string Text);
 
 /// <summary>
+/// The lyrics service couldn't be reached or didn't answer in time, so it is unknown whether the song has lyrics
+/// (as opposed to an empty result: it has none).
+/// </summary>
+/// <param name="offline">True when the service (or the internet) can't be reached at all; false when it was slow or failing.</param>
+public sealed class MusicUnavailableException(bool offline, Exception? inner = null)
+    : Exception(offline ? "The lyrics service can't be reached." : "The lyrics service took too long or failed to answer.", inner)
+{
+    public bool Offline { get; } = offline;
+}
+
+/// <summary>
 /// Looks songs up on free services that need no account or key: LRCLIB (open lyrics database) for the lyrics,
 /// and the public oEmbed/search pages of YouTube and Spotify to turn a link into a song name and to find a video.
 /// </summary>
 public interface IMusicLookup
 {
     /// <summary>Songs with synced lyrics matching a free-text query ("artist title").</summary>
+    /// <exception cref="MusicUnavailableException">The lyrics service couldn't be reached or answered too late.</exception>
     Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default);
 
     /// <summary>Title and channel of a YouTube video, or null when it doesn't exist or can't be embedded.</summary>

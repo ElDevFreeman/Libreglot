@@ -1,4 +1,5 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Accounts;
 using Libreglot.Application.Sync;
 using Libreglot.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,6 +60,31 @@ public class SongTests
         var song = await Songs(lookup).AddAsync(new LyricsMatch(1, "Song", "Band", "", 200, lrc), "v1111111111");
 
         Assert.Equal(27.5, song!.OffsetSeconds, 1);
+    }
+
+    [Fact]
+    public async Task A_lyrics_search_that_cant_get_an_answer_is_not_the_same_as_no_lyrics()
+    {
+        var down = new MusicLookup(new HttpClient(new Answer(_ => throw new HttpRequestException("no network"))));
+        Assert.True((await Assert.ThrowsAsync<MusicUnavailableException>(() => down.SearchLyricsAsync("yellow"))).Offline);
+
+        var tries = 0;
+        var busy = new MusicLookup(new HttpClient(new Answer(_ => { tries++; return new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable); })));
+        Assert.False((await Assert.ThrowsAsync<MusicUnavailableException>(() => busy.SearchLyricsAsync("yellow"))).Offline);
+        Assert.Equal(2, tries);
+
+        var none = new MusicLookup(new HttpClient(new Answer(_ => new HttpResponseMessage { Content = new StringContent("[]") })));
+        Assert.Empty(await none.SearchLyricsAsync("yellow"));
+
+        var api = new ApiMusicLookup(new HttpClient(new Answer(_ => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable)))
+            { BaseAddress = new Uri("https://api.test/") });
+        Assert.False((await Assert.ThrowsAsync<MusicUnavailableException>(() => api.SearchLyricsAsync("yellow"))).Offline);
+    }
+
+    private sealed class Answer(Func<HttpRequestMessage, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(answer(request));
     }
 
     [Fact]

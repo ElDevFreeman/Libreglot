@@ -14,8 +14,17 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
     public async Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default)
     {
         var url = $"https://lrclib.net/api/search?q={Uri.EscapeDataString(query)}";
-        // LRCLIB is sometimes slow for a moment; a second try usually answers.
-        using var doc = await GetJsonAsync(url, ct) ?? await GetJsonAsync(url, ct);
+        string text;
+        try
+        {
+            text = await GetLyricsTextAsync(url, ct);
+        }
+        catch (MusicUnavailableException e) when (!e.Offline)
+        {
+            // LRCLIB is sometimes slow for a moment; a second try usually answers.
+            text = await GetLyricsTextAsync(url, ct);
+        }
+        using var doc = Parse(text);
         if (doc?.RootElement.ValueKind != JsonValueKind.Array) return [];
 
         var matches = new List<LyricsMatch>();
@@ -213,9 +222,33 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
     private async Task<JsonDocument?> GetJsonAsync(string url, CancellationToken ct)
     {
         var text = await GetTextAsync(url, ct);
-        if (text is null) return null;
+        return text is null ? null : Parse(text);
+    }
+
+    private static JsonDocument? Parse(string text)
+    {
         try { return JsonDocument.Parse(text); }
         catch (JsonException) { return null; }
+    }
+
+    /// <summary>Like <see cref="GetTextAsync"/>, but tells a failure apart from an answer.</summary>
+    private async Task<string> GetLyricsTextAsync(string url, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await http.GetAsync(url, ct);
+            if ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests)
+                throw new MusicUnavailableException(offline: false);
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : "[]";
+        }
+        catch (HttpRequestException e)
+        {
+            throw new MusicUnavailableException(offline: true, e);
+        }
+        catch (TaskCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            throw new MusicUnavailableException(offline: false, e); // timeout
+        }
     }
 
     private async Task<string?> GetTextAsync(string url, CancellationToken ct)

@@ -27,8 +27,18 @@ public static class ApiEndpoints
     {
         var group = app.MapGroup("/music").WithTags("Music").RequireRateLimiting(RateLimits.Music);
 
-        group.MapGet("/lyrics", (string q, IMusicLookup music, CancellationToken ct) =>
-            q.Length is 0 or > 200 ? Task.FromResult<IReadOnlyList<LyricsMatch>>([]) : music.SearchLyricsAsync(q, ct));
+        group.MapGet("/lyrics", async (string q, IMusicLookup music, CancellationToken ct) =>
+        {
+            if (q.Length is 0 or > 200) return Results.Ok(Array.Empty<LyricsMatch>());
+            try
+            {
+                return Results.Ok(await music.SearchLyricsAsync(q, ct));
+            }
+            catch (MusicUnavailableException)
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+        });
 
         group.MapGet("/youtube/{videoId}", async (string videoId, IMusicLookup music, CancellationToken ct) =>
             IsId(videoId) && await music.GetYouTubeVideoAsync(videoId, ct) is { } video ? Results.Ok(video) : Results.NotFound());

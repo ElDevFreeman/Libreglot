@@ -36,8 +36,9 @@ public static class DependencyInjection
         services.AddSingleton<ISyncStore, DeviceSync>();
         services.AddSingleton<IMusicLookup>(_ =>
         {
-            // Two tries of a lyrics search (SearchLyricsAsync) must fit in the web's wait for the API (Web.Client/Program.cs).
-            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            // Two tries of a lyrics search (SearchLyricsAsync) must fit in the web's one-minute wait for the API
+            // (Web.Client/Program.cs).
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(28) };
             // LRCLIB asks clients to identify themselves.
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Libreglot/1.0 (open-source language learning app)");
             http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");

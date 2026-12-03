@@ -13,8 +13,30 @@ public sealed class ApiMusicLookup(HttpClient http) : IMusicLookup
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default) =>
-        await GetAsync<List<LyricsMatch>>("music/lyrics?q=" + Uri.EscapeDataString(query), ct) ?? [];
+    public async Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default)
+    {
+        if (http.BaseAddress is null) throw new MusicUnavailableException(offline: true);
+        try
+        {
+            using var response = await http.GetAsync("music/lyrics?q=" + Uri.EscapeDataString(query), ct);
+            if ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests)
+                throw new MusicUnavailableException(offline: false);
+            if (!response.IsSuccessStatusCode) return [];
+            return await response.Content.ReadFromJsonAsync<List<LyricsMatch>>(Json, ct) ?? [];
+        }
+        catch (HttpRequestException e)
+        {
+            throw new MusicUnavailableException(offline: true, e);
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+        catch (TaskCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            throw new MusicUnavailableException(offline: false, e); // timeout
+        }
+    }
 
     public Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default) =>
         GetAsync<VideoInfo>("music/youtube/" + Uri.EscapeDataString(videoId), ct);
