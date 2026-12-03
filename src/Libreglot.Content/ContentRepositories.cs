@@ -82,7 +82,7 @@ internal sealed class ContentVocabularyRepository(ContentStore store) : IVocabul
 {
     public async Task<IReadOnlyList<VocabularyWord>> GetAllAsync(string courseId, CancellationToken ct = default) =>
         (await store.ReadListAsync<VocabularyDto>(courseId, "vocabulary.json", ct))
-            .Select(w => new VocabularyWord(w.Term, w.Translation ?? "", w.Topic ?? "", w.Level, w.Unit, w.Image, w.Description))
+            .Select(w => new VocabularyWord(w.Term, w.Translation ?? "", w.Topic ?? "", w.Level, w.Unit, w.Image, w.Description, w.Exact))
             .ToList();
 }
 

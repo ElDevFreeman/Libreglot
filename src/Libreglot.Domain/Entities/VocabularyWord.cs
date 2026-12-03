@@ -6,7 +6,7 @@ namespace Libreglot.Domain.Entities;
 public sealed class VocabularyWord : Entity
 {
     public VocabularyWord(string term, string translation, string topic, CefrLevel level, int? unit = null,
-        string? image = null, string? description = null)
+        string? image = null, string? description = null, bool exactPicture = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(term);
 
@@ -17,6 +17,7 @@ public sealed class VocabularyWord : Entity
         Unit = unit;
         Image = string.IsNullOrWhiteSpace(image) ? null : image.Trim().ToLowerInvariant();
         Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        IsExactPicture = Image is not null && exactPicture;
     }
 
     public string Term { get; }
@@ -37,4 +38,10 @@ public sealed class VocabularyWord : Entity
     public string? Description { get; }
 
     public bool HasPicture => Image is not null;
+
+    /// <summary>
+    /// The picture shows the word itself (an apple for "apple"), so it can be named from the picture alone. Otherwise it is
+    /// only a hint (a ball of yarn for "hobby") and is shown next to the written word.
+    /// </summary>
+    public bool IsExactPicture { get; }
 }

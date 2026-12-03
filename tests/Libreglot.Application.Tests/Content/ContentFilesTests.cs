@@ -79,6 +79,16 @@ public class ContentFilesTests
         Assert.All(words.Where(w => w.HasPicture), w => Assert.True(File.Exists(Path.Combine(pictures, w.Image + ".svg")), $"{w.Term}: {w.Image}"));
     }
 
+    [Theory]
+    [MemberData(nameof(CourseIds))]
+    public async Task Enough_words_can_be_named_from_their_picture(string courseId)
+    {
+        var words = await new ContentVocabularyRepository(Store).GetAllAsync(courseId);
+        // "New words" starts by guessing from the picture, so it needs words whose picture shows them.
+        Assert.True(words.Count(w => w.IsExactPicture) >= 100);
+        Assert.Contains(words, w => w.HasPicture && !w.IsExactPicture);
+    }
+
     [Fact]
     public async Task Unknown_course_has_no_content()
     {

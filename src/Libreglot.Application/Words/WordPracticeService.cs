@@ -40,11 +40,11 @@ public sealed class WordPracticeService(IVocabularyRepository vocabulary, Course
 {
     public const int ChoiceCount = 4;
 
-    /// <summary>Words with a picture, in random order.</summary>
+    /// <summary>Words whose picture shows them (they are guessed from it first), in random order.</summary>
     public async Task<IReadOnlyList<VocabularyWord>> CreateNewWordsAsync(PracticeFilter filter, int count = 8, CancellationToken ct = default)
     {
         var words = await GetWordsAsync(ct);
-        return randomizer.Shuffle(words.Where(w => w.HasPicture && filter.Matches(w.Level, w.Unit)))
+        return randomizer.Shuffle(words.Where(w => w.IsExactPicture && filter.Matches(w.Level, w.Unit)))
             .DistinctBy(w => w.Term)
             .Take(count)
             .ToList();
@@ -81,7 +81,7 @@ public sealed class WordPracticeService(IVocabularyRepository vocabulary, Course
 
         WordExerciseKind[] rotation = [WordExerciseKind.ChooseTranslation, WordExerciseKind.ChooseWord, WordExerciseKind.Unscramble, WordExerciseKind.Spell];
         return words
-            .Select((w, i) => Create(w.HasPicture && i % 3 == 0 ? WordExerciseKind.NameThePicture : rotation[i % rotation.Length], w, pool))
+            .Select((w, i) => Create(w.IsExactPicture && i % 3 == 0 ? WordExerciseKind.NameThePicture : rotation[i % rotation.Length], w, pool))
             .ToList();
     }
 

@@ -16,6 +16,6 @@ internal sealed record DictationDto(string Text, string? Translation, string? Co
 internal sealed record SentenceDto(string Sentence, string? Translation, CefrLevel Level, int? Unit = null);
 
 internal sealed record VocabularyDto(string Term, string? Translation, string? Topic, CefrLevel Level, int? Unit = null,
-    string? Image = null, string? Description = null);
+    string? Image = null, string? Description = null, bool Exact = false);
 
 internal sealed record IrregularVerbDto(string Base, string PastSimple, string PastParticiple, string? Translation, CefrLevel Level, int? Unit = null);
