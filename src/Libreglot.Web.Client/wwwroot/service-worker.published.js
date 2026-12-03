@@ -15,7 +15,9 @@ self.addEventListener('fetch', event => {
 const shellCacheName = `libreglot-shell-${self.assetsManifest.version}`;
 const assetCacheName = 'libreglot-assets';
 const shellInclude = [/\.dll$/, /\.pdb$/, /\.wasm/, /\.html$/, /\.js$/, /\.css$/, /\.webmanifest$/, /\.dat$/, /\.blat$/, /\.svg$/, /appsettings.*\.json$/, /\.json$/];
-const shellExclude = [/^service-worker\.js$/, /^content\//, /^_content\/Libreglot\.Shared\/(audio|img)\//];
+// The settings (address of the API) may be edited after publishing: always fresh, cached only for offline use.
+const settings = /^appsettings.*\.json$/;
+const shellExclude = [/^service-worker\.js$/, settings, /^content\//, /^_content\/Libreglot\.Shared\/(audio|img)\//];
 const backgroundInclude = [/^content\//];
 
 const base = new URL('./', self.location).href;
@@ -29,12 +31,19 @@ async function onInstall() {
     const cache = await caches.open(shellCacheName);
     await cache.addAll([...assets.values()].filter(isShell)
         .map(a => new Request(a.url, { integrity: a.hash, cache: 'no-cache' })));
+    // The settings may have been edited after publishing, so they're cached without checking the hash.
+    const settingsCache = await caches.open(assetCacheName);
+    await Promise.all([...assets.values()].filter(a => settings.test(a.url)).map(async a => {
+        const response = await fetch(a.url, { cache: 'no-cache' });
+        if (response.ok) await settingsCache.put(a.url, response);
+    }));
 }
 
 async function onActivate() {
     const keep = new Set([shellCacheName, assetCacheName]);
     await Promise.all((await caches.keys()).filter(k => k.startsWith('libreglot-') && !keep.has(k)).map(k => caches.delete(k)));
     await pruneAssets();
+    await self.clients.claim();
     // Not awaited: the app is usable meanwhile.
     cacheInBackground();
 }
@@ -42,7 +51,7 @@ async function onActivate() {
 /** Drops cached files that are no longer part of the app (older versions). */
 async function pruneAssets() {
     const cache = await caches.open(assetCacheName);
-    const current = new Set([...assets.values()].map(keyOf));
+    const current = new Set([...assets.values()].map(a => settings.test(a.url) ? new URL(a.url, base).href : keyOf(a)));
     await Promise.all((await cache.keys()).filter(r => !current.has(r.url)).map(r => cache.delete(r)));
 }
 
@@ -75,6 +84,18 @@ function onFetch(event) {
 
     const asset = assets.get(request.url.split('?')[0].split('#')[0]);
     if (!asset) return null;
+    if (settings.test(asset.url)) {
+        return (async () => {
+            const cache = await caches.open(assetCacheName);
+            try {
+                const response = await fetch(request, { cache: 'no-cache' });
+                if (response.ok) await cache.put(asset.url, response.clone());
+                return response;
+            } catch {
+                return (await cache.match(asset.url)) || Response.error();
+            }
+        })();
+    }
     if (isShell(asset)) return caches.match(request, { cacheName: shellCacheName }).then(r => r || fetch(request));
 
     return (async () => {
