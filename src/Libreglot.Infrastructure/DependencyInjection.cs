@@ -1,5 +1,5 @@
-﻿using Libreglot.Application.Abstractions;
-using Libreglot.Infrastructure.Content;
+using Libreglot.Application.Abstractions;
+using Libreglot.Content;
 using Libreglot.Infrastructure.Persistence.Sqlite;
 using Libreglot.Infrastructure.Persistence.Sqlite.Repositories;
 using Libreglot.Infrastructure.Services;
@@ -34,13 +34,7 @@ public static class DependencyInjection
         });
 
         services.AddSingleton<IRandomizer, DefaultRandomizer>();
-        services.AddSingleton<ContentStore>();
-        services.AddSingleton<ICourseCatalog, ContentCourseCatalog>();
-        services.AddSingleton<ILessonRepository, ContentLessonRepository>();
-        services.AddSingleton<IIrregularVerbRepository, ContentIrregularVerbRepository>();
-        services.AddSingleton<IVocabularyRepository, ContentVocabularyRepository>();
-        services.AddSingleton<IDictationRepository, ContentDictationRepository>();
-        services.AddSingleton<ISentenceRepository, ContentSentenceRepository>();
+        services.AddCourseContent();
         return services;
     }
 

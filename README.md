@@ -91,7 +91,7 @@ dotnet test
 
 ## Agregar contenido
 
-Todo el contenido está en archivos JSON y Markdown dentro de `src/Libreglot.Infrastructure/Content/`, sin tocar C#. Cada curso es una carpeta `{idioma que se aprende}-{idioma nativo}`:
+Todo el contenido está en archivos JSON y Markdown dentro de `src/Libreglot.Content/Courses/`, sin tocar C#. Cada curso es una carpeta `{idioma que se aprende}-{idioma nativo}`:
 
 ```text
 Content/

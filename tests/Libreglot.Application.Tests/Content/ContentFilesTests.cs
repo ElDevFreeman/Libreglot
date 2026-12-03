@@ -1,14 +1,14 @@
 using Libreglot.Application.Dictation;
-using Libreglot.Infrastructure.Content;
+using Libreglot.Content;
 
 namespace Libreglot.Application.Tests.Content;
 
-/// <summary>Guards the community-editable files in Infrastructure/Content against typos.</summary>
+/// <summary>Guards the community-editable files in Libreglot.Content/Courses against typos.</summary>
 public class ContentFilesTests
 {
-    private static readonly ContentStore Store = new();
+    private static readonly ContentStore Store = new(new EmbeddedContentSource());
 
-    public static TheoryData<string> CourseIds => new(Store.CourseIds);
+    public static TheoryData<string> CourseIds => new(Store.GetCourseIdsAsync().Result);
 
     [Fact]
     public async Task English_for_spanish_course_is_installed()

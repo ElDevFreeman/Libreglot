@@ -8,10 +8,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Libreglot.Application\Libreglot.Application.csproj" />
+    <ProjectReference Include="..\Libreglot.Content\Libreglot.Content.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -21,10 +21,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Libreglot.Application.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="Content\**\*.json;Content\**\*.md" LogicalName="content/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

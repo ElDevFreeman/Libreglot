@@ -18,7 +18,7 @@ var force = opts.ContainsKey("force");
 
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 var phrases = JsonSerializer.Deserialize<List<Phrase>>(
-    File.ReadAllText(Path.Combine(repo, "src", "Libreglot.Infrastructure", "Content", course, "dictation.json")), json)!;
+    File.ReadAllText(Path.Combine(repo, "src", "Libreglot.Content", "Courses", course, "dictation.json")), json)!;
 // A voice is a Kokoro speaker id (number) or { "model": "vits-piper-…", "sid": 0, "speed": 1.0, "pitch": 1.0 }.
 var voices = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"voices.{course.Split('-')[0]}.json")), json)!

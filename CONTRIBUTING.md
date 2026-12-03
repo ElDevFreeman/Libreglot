@@ -6,7 +6,7 @@
 
 Lecciones, frases de dictado, oraciones, vocabulario y verbos irregulares.
 
-- Todo está en `src/Libreglot.Infrastructure/Content/{curso}/` (por ejemplo `en-es`): archivos JSON para frases, oraciones, vocabulario y verbos, y archivos Markdown para las lecciones. Ve la sección *Agregar contenido* del README.
+- Todo está en `src/Libreglot.Content/Courses/{curso}/` (por ejemplo `en-es`): archivos JSON para frases, oraciones, vocabulario y verbos, y archivos Markdown para las lecciones. Ve la sección *Agregar contenido* del README.
 - Para empezar un idioma nuevo, copia la carpeta `en-es` con el nombre del curso nuevo (`fr-es`, `en-pt`…) y traduce los archivos.
 - Ejecuta `dotnet test`: una prueba revisa que los archivos JSON sean válidos y que cada lección tenga su archivo `.md`.
 - Escribe las explicaciones en el idioma nativo del estudiante y los ejemplos en el idioma que se aprende.

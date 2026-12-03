@@ -1,8 +1,8 @@
 using Libreglot.Domain.Enums;
 
-namespace Libreglot.Infrastructure.Content;
+namespace Libreglot.Content;
 
-// Shapes of the JSON files in Content/{courseId}/. Kept separate from the domain so the file format can evolve.
+// Shapes of the JSON files in Courses/{courseId}/. Kept separate from the domain so the file format can evolve.
 
 internal sealed record LanguageDto(string Code, string Name, string? SpeechLocale);
 
