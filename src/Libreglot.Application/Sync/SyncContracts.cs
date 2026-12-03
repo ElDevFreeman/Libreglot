@@ -1,4 +1,5 @@
 using Libreglot.Domain.Entities;
+using System.Text.Json.Serialization;
 using Libreglot.Domain.Enums;
 
 namespace Libreglot.Application.Sync;
@@ -29,15 +30,18 @@ public sealed record SyncChanges(
 
     public static SyncChanges Empty { get; } = new([], [], [], []);
 
+    [JsonIgnore]
     public int Count => Sessions.Count + Reviews.Count + Songs.Count + Preferences.Count;
 }
 
 public sealed record SessionChange(
-    Guid Id, string CourseId, PracticeActivity Activity, int CorrectAnswers, int TotalQuestions, int XpEarned,
+    Guid Id, string CourseId,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<PracticeActivity>))] PracticeActivity Activity, int CorrectAnswers, int TotalQuestions, int XpEarned,
     DateTime CompletedAtUtc);
 
 public sealed record ReviewChange(
-    Guid Id, string CourseId, ReviewKind Kind, string Key, int Repetitions, int IntervalDays, double Ease, int Lapses,
+    Guid Id, string CourseId,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ReviewKind>))] ReviewKind Kind, string Key, int Repetitions, int IntervalDays, double Ease, int Lapses,
     DateTime DueAtUtc, DateTime? LastReviewedAtUtc, DateTime UpdatedAtUtc);
 
 public sealed record SongChange(
@@ -63,6 +67,7 @@ public static class SyncValidation
             if (!Text(s.CourseId, 16)) return "session: bad course";
             if (!Enum.IsDefined(s.Activity)) return "session: bad activity";
             if (s.TotalQuestions <= 0 || s.CorrectAnswers < 0 || s.CorrectAnswers > s.TotalQuestions) return "session: bad score";
+            if (s.XpEarned != PracticeSession.CalculateXp(s.CorrectAnswers, s.TotalQuestions)) return "session: bad xp";
         }
         foreach (var r in c.Reviews)
         {

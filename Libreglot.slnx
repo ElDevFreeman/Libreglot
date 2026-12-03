@@ -5,6 +5,7 @@
     <Project Path="src/Libreglot.Content/Libreglot.Content.csproj" />
     <Project Path="src/Libreglot.Infrastructure/Libreglot.Infrastructure.csproj" />
     <Project Path="src/Libreglot.Infrastructure.Postgres/Libreglot.Infrastructure.Postgres.csproj" />
+    <Project Path="src/Libreglot.Api/Libreglot.Api.csproj" />
     <Project Path="src/Libreglot.Shared/Libreglot.Shared.csproj" />
     <Project Path="src/Libreglot.Web/Libreglot.Web.csproj" />
     <Project Path="src/Libreglot/Libreglot.csproj">
