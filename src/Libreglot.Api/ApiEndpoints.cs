@@ -36,6 +36,9 @@ public static class ApiEndpoints
         group.MapGet("/youtube", (string q, IMusicLookup music, CancellationToken ct) =>
             q.Length is 0 or > 200 ? Task.FromResult<IReadOnlyList<string>>([]) : music.FindYouTubeVideosAsync(q, ct));
 
+        group.MapGet("/videos", (string q, IMusicLookup music, CancellationToken ct) =>
+            q.Length is 0 or > 200 ? Task.FromResult<IReadOnlyList<VideoResult>>([]) : music.SearchYouTubeAsync(q, ct));
+
         group.MapGet("/spotify/{trackId}", async (string trackId, IMusicLookup music, CancellationToken ct) =>
             IsId(trackId) && await music.GetSpotifyTrackAsync(trackId, ct) is { } name ? Results.Ok(name) : Results.NotFound());
     }

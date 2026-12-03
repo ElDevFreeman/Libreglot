@@ -25,6 +25,9 @@ public sealed class ApiMusicLookup(HttpClient http) : IMusicLookup
     public async Task<IReadOnlyList<string>> FindYouTubeVideosAsync(string query, CancellationToken ct = default) =>
         await GetAsync<List<string>>("music/youtube?q=" + Uri.EscapeDataString(query), ct) ?? [];
 
+    public async Task<IReadOnlyList<VideoResult>> SearchYouTubeAsync(string query, CancellationToken ct = default) =>
+        await GetAsync<List<VideoResult>>("music/videos?q=" + Uri.EscapeDataString(query), ct) ?? [];
+
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct)
     {
         if (http.BaseAddress is null) return default;

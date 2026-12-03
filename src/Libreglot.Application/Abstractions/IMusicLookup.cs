@@ -7,6 +7,10 @@ public sealed record LyricsMatch(long Id, string Title, string Artist, string Al
 /// <param name="Author">Channel name ("The Beatles - Topic", "QueenVEVO").</param>
 public sealed record VideoInfo(string Title, string Author);
 
+/// <summary>A video found on YouTube.</summary>
+/// <param name="DurationSeconds">0 when YouTube didn't say (e.g. a live stream).</param>
+public sealed record VideoResult(string Id, string Title, string Channel, double DurationSeconds);
+
 /// <summary>
 /// Looks songs up on free services that need no account or key: LRCLIB (open lyrics database) for the lyrics,
 /// and the public oEmbed/search pages of YouTube and Spotify to turn a link into a song name and to find a video.
@@ -24,4 +28,7 @@ public interface IMusicLookup
 
     /// <summary>Ids of the YouTube videos for the query, best match first.</summary>
     Task<IReadOnlyList<string>> FindYouTubeVideosAsync(string query, CancellationToken ct = default);
+
+    /// <summary>YouTube videos for the query with their title, channel and length, best match first.</summary>
+    Task<IReadOnlyList<VideoResult>> SearchYouTubeAsync(string query, CancellationToken ct = default);
 }

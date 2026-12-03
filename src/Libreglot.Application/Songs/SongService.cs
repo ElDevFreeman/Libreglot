@@ -7,8 +7,16 @@ using Libreglot.Domain.Entities;
 namespace Libreglot.Application.Songs;
 
 /// <param name="Query">What was searched on LRCLIB (shown so the learner can refine it).</param>
-/// <param name="VideoId">The video when the learner pasted a YouTube link; otherwise one is found when adding.</param>
-public sealed record SongSearch(string Query, string? VideoId, IReadOnlyList<LyricsMatch> Matches, string? Problem = null);
+/// <param name="VideoId">The video when the learner pasted a YouTube link or chose one; otherwise one is found when adding.</param>
+/// <param name="Videos">YouTube results when the learner searched by name, to choose the version to listen to.</param>
+public sealed record SongSearch(string Query, string? VideoId, IReadOnlyList<LyricsMatch> Matches, string? Problem = null,
+    IReadOnlyList<VideoResult>? Videos = null)
+{
+    public IReadOnlyList<VideoResult> Videos { get; init; } = Videos ?? [];
+
+    /// <summary>The chosen video, among the results.</summary>
+    public VideoResult? Video => Videos.FirstOrDefault(v => v.Id == VideoId);
+}
 
 /// <summary>
 /// Songs to learn with: the learner pastes a YouTube or Spotify link (or a name), picks the lyrics, and then
@@ -57,12 +65,37 @@ public sealed class SongService(
                 break;
             default:
                 query = link.Value;
-                break;
+                if (query.Length == 0) return new SongSearch("", null, []);
+                // By name: the lyrics and the videos are looked up at once; the learner picks the video.
+                var lyrics = lookup.SearchLyricsAsync(query, ct);
+                var videos = lookup.SearchYouTubeAsync(query, ct);
+                return new SongSearch(query, null, await lyrics, Videos: await videos);
         }
 
         if (query.Length == 0) return new SongSearch("", videoId, []);
         var matches = await lookup.SearchLyricsAsync(query, ct);
         return new SongSearch(query, videoId, matches);
+    }
+
+    /// <summary>
+    /// The learner picked one of the videos found by name. The lyrics found for what they typed stay; when there were
+    /// none, they are looked up by the video's title.
+    /// </summary>
+    public async Task<SongSearch> ChooseVideoAsync(SongSearch search, VideoResult video, CancellationToken ct = default)
+    {
+        if (search.Matches.Count > 0) return search with { VideoId = video.Id, Problem = null };
+        var query = QueryFor(new VideoInfo(video.Title, video.Channel));
+        var matches = query.Length == 0 ? [] : await lookup.SearchLyricsAsync(query, ct);
+        return search with { Query = query, VideoId = video.Id, Matches = matches, Problem = null };
+    }
+
+    /// <summary>Lyrics whose length is closest to the chosen video's come first: they are most likely the same recording.</summary>
+    public static IReadOnlyList<LyricsMatch> Ranked(SongSearch search)
+    {
+        if (search.Video is not { DurationSeconds: > 0 } video) return search.Matches;
+        double Gap(LyricsMatch m) => Math.Abs(m.DurationSeconds - video.DurationSeconds);
+        // The rest keep LRCLIB's order, which is by relevance.
+        return search.Matches.OrderBy(m => Gap(m) > 5).ThenBy(m => Gap(m) > 5 ? 0 : Gap(m)).ToList();
     }
 
     /// <summary>Saves the chosen lyrics; without a video, the first YouTube result for the song is used.</summary>

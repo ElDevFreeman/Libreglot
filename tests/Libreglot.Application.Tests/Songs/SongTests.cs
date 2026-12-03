@@ -1,4 +1,7 @@
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Sync;
+using Libreglot.Infrastructure.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Libreglot.Application.Songs;
 using Libreglot.Domain.Entities;
 
@@ -126,6 +129,103 @@ public class SongTests
 
         song.SetOffset(99);
         Assert.Equal(Song.MaxOffsetSeconds, song.OffsetSeconds);
+    }
+
+    [Fact]
+    public void YouTube_results_are_read_from_the_search_page()
+    {
+        const string html = """
+            <script>var ytInitialData = {"contents":{"sectionListRenderer":{"contents":[{"itemSectionRenderer":{"contents":[
+              {"videoRenderer":{"videoId":"yKNxeF4KMsY","title":{"runs":[{"text":"Coldplay - Yellow "},{"text":"(Official Video)"}]},
+                "ownerText":{"runs":[{"text":"Coldplay"}]},"lengthText":{"simpleText":"4:33"}}},
+              {"adSlotRenderer":{}},
+              {"videoRenderer":{"videoId":"q7mlB-adMBc","title":{"simpleText":"Yellow (Lyrics)"},"ownerText":{"runs":[{"text":"Dan"}]}}},
+              {"videoRenderer":{"videoId":"yKNxeF4KMsY","title":{"runs":[{"text":"duplicate"}]}}}
+            ]}}]}}};</script>
+            """;
+        var results = MusicLookup.ParseYouTubeResults(html);
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal(new VideoResult("yKNxeF4KMsY", "Coldplay - Yellow (Official Video)", "Coldplay", 273), results[0]);
+        Assert.Equal(0, results[1].DurationSeconds);
+        Assert.Empty(MusicLookup.ParseYouTubeResults("<html>no data</html>"));
+    }
+
+    [Fact]
+    public async Task Searching_by_name_finds_videos_and_the_chosen_one_ranks_the_lyrics()
+    {
+        var lookup = new FakeLookup();
+        var service = Songs(lookup);
+
+        var search = await service.SearchAsync("coldplay yellow");
+        Assert.Equal(2, search.Videos.Count);
+        Assert.Null(search.VideoId);
+
+        search = await service.ChooseVideoAsync(search, search.Videos[1]);
+        Assert.Equal("v2222222222", search.VideoId);
+        // The 4:27 lyrics match the chosen 4:28 video better than the 4:33 album one.
+        Assert.Equal(2, SongService.Ranked(search)[0].Id);
+
+        var song = await service.AddAsync(SongService.Ranked(search)[0], search.VideoId);
+        Assert.Equal("v2222222222", song!.VideoId);
+        Assert.Equal(0, lookup.VideoLookups);
+    }
+
+    [Fact]
+    public async Task Choosing_a_video_looks_the_lyrics_up_by_its_title_when_the_name_found_none()
+    {
+        var lookup = new FakeLookup();
+        var service = Songs(lookup);
+        var search = await service.SearchAsync("that yellow song");
+        Assert.Empty(search.Matches);
+
+        search = await service.ChooseVideoAsync(search, search.Videos[0]);
+        Assert.Equal("Coldplay Yellow", search.Query);
+        Assert.NotEmpty(search.Matches);
+    }
+
+    private static SongService Songs(IMusicLookup lookup)
+    {
+        var store = new LocalStore(new NoStorage(), new LocalChanges(), TimeProvider.System);
+        var services = new ServiceCollection()
+            .AddSingleton<ICourseCatalog>(new FakeCourseCatalog(TestCourses.EnglishForSpanish))
+            .AddSingleton<IPreferenceStore>(new FakePreferences())
+            .AddSingleton(lookup)
+            .AddSingleton<ISongRepository>(store)
+            .AddSingleton<IReviewRepository>(store);
+        // Not reached by these tests.
+        foreach (var type in new[] { typeof(IVocabularyRepository), typeof(IDictationRepository), typeof(ISentenceRepository), typeof(IIrregularVerbRepository) })
+            services.AddSingleton(type, _ => null!);
+        return services.AddApplication().BuildServiceProvider().GetRequiredService<SongService>();
+    }
+
+    private sealed class NoStorage : ILocalStorage
+    {
+        public Task<IReadOnlyDictionary<string, string>> LoadAsync() => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+        public Task SaveAsync(IReadOnlyDictionary<string, string?> changes) => Task.CompletedTask;
+    }
+
+    private sealed class FakeLookup : IMusicLookup
+    {
+        public int VideoLookups { get; private set; }
+
+        public Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<LyricsMatch>>(query.Contains("Coldplay", StringComparison.OrdinalIgnoreCase)
+                ? [new(1, "Yellow", "Coldplay", "Parachutes", 273, Lrc), new(2, "Yellow", "Coldplay", "Live", 267, Lrc)]
+                : []);
+
+        public Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default) => Task.FromResult<VideoInfo?>(null);
+        public Task<string?> GetSpotifyTrackAsync(string trackId, CancellationToken ct = default) => Task.FromResult<string?>(null);
+
+        public Task<IReadOnlyList<string>> FindYouTubeVideosAsync(string query, CancellationToken ct = default)
+        {
+            VideoLookups++;
+            return Task.FromResult<IReadOnlyList<string>>(["v1111111111"]);
+        }
+
+        public Task<IReadOnlyList<VideoResult>> SearchYouTubeAsync(string query, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<VideoResult>>(
+                [new("v1111111111", "Coldplay - Yellow (Official Video)", "Coldplay", 273), new("v2222222222", "Yellow (Lyrics)", "Dan", 268)]);
     }
 
     private sealed class InOrder : IRandomizer

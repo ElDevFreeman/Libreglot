@@ -4,7 +4,7 @@
 
 <PageTitle>Canciones · Libreglot</PageTitle>
 
-<PageHeader Title="Canciones" Subtitle="Pega un enlace de YouTube o Spotify, escucha la canción línea por línea y escribe la letra." Illustration="couple-dancing-music">
+<PageHeader Title="Canciones" Subtitle="Busca una canción por su nombre (o pega un enlace de YouTube o Spotify), escúchala línea por línea y escribe la letra." Illustration="couple-dancing-music">
     <Icon><MusicalNoteIcon class="size-8" /></Icon>
 </PageHeader>
 
@@ -13,8 +13,9 @@
         <h2 class="card-title">Añadir una canción</h2>
         <div class="join w-full">
             <label class="input join-item w-full">
-                <LinkIcon class="size-5 opacity-50" />
-                <input type="text" class="grow" placeholder="https://youtu.be/… · https://open.spotify.com/track/… · o el nombre de la canción"
+                <MagnifyingGlassIcon class="size-5 opacity-50" />
+                <input type="search" class="grow" placeholder="Artista y canción, p. ej. «Coldplay Yellow», o un enlace de YouTube o Spotify"
+                       aria-label="Buscar una canción"
                        @bind="_input" @bind:event="oninput" disabled="@_busy" autocomplete="off" />
             </label>
             <button type="submit" class="btn btn-primary join-item" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">
@@ -41,18 +42,57 @@
 
         @if (_search is { } search && _problem is null)
         {
+            @if (search.Videos.Count > 0)
+            {
+                <div>
+                    <h3 class="mb-2 font-semibold">1. Elige el video</h3>
+                    <div class="flex snap-x gap-3 overflow-x-auto pb-2">
+                        @foreach (var video in search.Videos)
+                        {
+                            var chosen = video.Id == search.VideoId;
+                            <button type="button" class="card w-44 shrink-0 snap-start border-2 bg-base-100 text-left transition @(chosen ? "border-primary" : "border-transparent hover:border-base-300")"
+                                    aria-pressed="@(chosen ? "true" : "false")" disabled="@_busy" @onclick="() => ChooseVideoAsync(video)">
+                                <figure class="relative aspect-video">
+                                    <img src="https://i.ytimg.com/vi/@video.Id/mqdefault.jpg" alt="" class="h-full w-full object-cover" loading="lazy" />
+                                    @if (video.DurationSeconds > 0)
+                                    {
+                                        <span class="badge badge-neutral badge-sm absolute bottom-1 right-1 font-numeric">@Duration(video.DurationSeconds)</span>
+                                    }
+                                    @if (chosen)
+                                    {
+                                        <CheckCircleIcon class="absolute left-1 top-1 size-6 rounded-full bg-base-100 text-primary" />
+                                    }
+                                </figure>
+                                <div class="p-2">
+                                    <div class="line-clamp-2 text-sm font-semibold">@video.Title</div>
+                                    <div class="truncate text-xs font-light opacity-70">@video.Channel</div>
+                                </div>
+                            </button>
+                        }
+                    </div>
+                    @if (search.VideoId is null)
+                    {
+                        <p class="text-sm font-light opacity-60">Si no eliges uno, usamos el primero que encontremos para la letra que elijas.</p>
+                    }
+                </div>
+            }
+
             @if (search.Matches.Count == 0)
             {
                 <div role="alert" class="alert">
                     <InformationCircleIcon class="size-5" />
-                    <span>No hay letra sincronizada para «@search.Query». Prueba con «artista título» o con otra versión.</span>
+                    <span>No hay letra sincronizada para «@search.Query». Prueba con «artista título»@(search.Videos.Count > 0 ? ", elige otro video" : "") o con otra versión.</span>
                 </div>
             }
             else
             {
-                <p class="text-sm opacity-70">Resultados para «@search.Query»: elige la versión que corresponde.</p>
+                @if (search.Videos.Count > 0)
+                {
+                    <h3 class="font-semibold">2. Elige la letra</h3>
+                }
+                <p class="text-sm opacity-70">Resultados para «@search.Query»: elige la versión que corresponde@(search.Video is { DurationSeconds: > 0 } ? " (las que duran lo mismo que el video van primero)" : "").</p>
                 <ul class="list rounded-box border border-base-300">
-                    @foreach (var match in search.Matches)
+                    @foreach (var match in SongService.Ranked(search))
                     {
                         <li class="list-row items-center">
                             <MusicalNoteIcon class="size-6 text-primary" />
@@ -60,7 +100,7 @@
                                 <div class="font-semibold">@match.Title</div>
                                 <div class="text-sm font-light opacity-70">@match.Artist · @match.Album</div>
                             </div>
-                            <span class="font-numeric text-sm opacity-60">@Duration(match.DurationSeconds)</span>
+                            <span class="font-numeric text-sm @(SameLength(search, match) ? "text-success" : "opacity-60")" title="@(SameLength(search, match) ? "Dura lo mismo que el video" : null)">@Duration(match.DurationSeconds)</span>
                             <button type="button" class="btn btn-sm btn-secondary" disabled="@_busy" @onclick="() => AddAsync(match)">
                                 <PlusIcon class="size-4" /> Añadir
                             </button>
@@ -150,6 +190,28 @@ else
             _busy = false;
         }
     }
+
+    private async Task ChooseVideoAsync(VideoResult video)
+    {
+        if (_search is null) return;
+        _busy = true;
+        _problem = null;
+        try
+        {
+            _search = await Songs.ChooseVideoAsync(_search, video);
+        }
+        catch (Exception)
+        {
+            _problem = "No pudimos conectar con el servicio de letras. Revisa tu conexión a internet.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static bool SameLength(SongSearch search, LyricsMatch match) =>
+        search.Video is { DurationSeconds: > 0 } video && Math.Abs(match.DurationSeconds - video.DurationSeconds) <= 5;
 
     private async Task AddAsync(LyricsMatch match)
     {
