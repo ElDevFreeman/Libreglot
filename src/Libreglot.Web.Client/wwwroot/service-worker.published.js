@@ -28,6 +28,8 @@ const isShell = a => shellInclude.some(p => p.test(a.url)) && !shellExclude.some
 const keyOf = asset => new URL(asset.url, base).href + (asset.url.includes('?') ? '&' : '?') + 'sw-hash=' + encodeURIComponent(asset.hash);
 
 async function onInstall() {
+    // Take over right away, so a broken older version doesn't keep serving the pages.
+    self.skipWaiting();
     const cache = await caches.open(shellCacheName);
     await cache.addAll([...assets.values()].filter(isShell)
         .map(a => new Request(a.url, { integrity: a.hash, cache: 'no-cache' })));
@@ -73,13 +75,20 @@ async function store(cache, asset, response) {
     return response;
 }
 
+// Cloudflare Pages redirects /index.html to /, so the cached copy is a redirected response, and the browser refuses
+// those for a navigation (ERR_FAILED). A copy without the redirect flag works.
+async function unredirected(response) {
+    if (!response.redirected) return response;
+    return new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers });
+}
+
 function onFetch(event) {
     const request = event.request;
     if (request.method !== 'GET' || !request.url.startsWith(base)) return null;
 
     // Pages of the app (e.g. /lessons/past-simple) are all index.html.
     if (request.mode === 'navigate' && !assets.has(request.url.split('#')[0])) {
-        return caches.match('index.html', { cacheName: shellCacheName }).then(r => r || fetch(request));
+        return caches.match('index.html', { cacheName: shellCacheName }).then(r => r ? unredirected(r) : fetch(request));
     }
 
     const asset = assets.get(request.url.split('?')[0].split('#')[0]);
