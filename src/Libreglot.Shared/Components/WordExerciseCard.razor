@@ -1,4 +1,6 @@
 @inject SoundEffects Sounds
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 @* One vocabulary exercise (WordPracticeService). Reports the answer once; the parent moves on through OnNext. *@
 <div class="flex flex-col items-center gap-5 text-center">
@@ -31,12 +33,18 @@
         <div class="grid w-full max-w-lg gap-2 sm:grid-cols-2">
             @foreach (var option in Exercise.Options)
             {
-                <button class="btn btn-lg h-auto min-h-14 py-2 @OptionCss(option)" aria-disabled="@(_correct is not null)" @onclick="() => AnswerAsync(option)"
+                <button data-letter="choice" class="btn btn-lg h-auto min-h-14 py-2 @OptionCss(option)" aria-disabled="@(_correct is not null)" @onclick="() => AnswerAsync(option)"
                         lang="@(Exercise.Kind == WordExerciseKind.ChooseWord ? Course.Target.Code : null)">
                     @option
                 </button>
             }
         </div>
+        @if (_correct is null)
+        {
+            <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                Elige con <kbd class="kbd kbd-xs">1</kbd>–<kbd class="kbd kbd-xs">@Exercise.Options.Count</kbd> o muévete con las flechas y pulsa <kbd class="kbd kbd-xs">Enter</kbd>.
+            </p>
+        }
     }
     else if (Exercise.Kind == WordExerciseKind.Unscramble)
     {
@@ -45,7 +53,7 @@
             {
                 var pos = i;
                 var used = _picked.Contains(pos);
-                <button class="kbd kbd-lg h-12 w-12 font-numeric text-xl transition @(used ? "opacity-20" : "hover:scale-110")"
+                <button data-letter class="kbd kbd-lg h-12 w-12 font-numeric text-xl transition @(used ? "opacity-20" : "hover:scale-110")"
                         disabled="@(used || _correct is not null)" @onclick="() => PickAsync(pos)">
                     @Exercise.Letters[pos]
                 </button>
@@ -63,12 +71,15 @@
                 <button class="btn btn-ghost" @onclick="UndoAsync" disabled="@(_picked.Count == 0)"><BackspaceIcon class="size-5" /> Borrar</button>
                 <button class="btn btn-secondary" @onclick="() => AnswerAsync(Typed)" disabled="@(_picked.Count != Exercise.Letters.Count)"><CheckIcon class="size-5" /> Comprobar</button>
             </div>
+            <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                Escribe con el teclado o muévete con las flechas y usa <kbd class="kbd kbd-xs">Espacio</kbd>: <kbd class="kbd kbd-xs">⌫</kbd> borra y <kbd class="kbd kbd-xs">Enter</kbd> comprueba.
+            </p>
         }
     }
     else
     {
         <form class="w-full max-w-md" @onsubmit="() => AnswerAsync(_text)">
-            <input class="input input-lg w-full text-center" @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
+            <input class="input input-lg w-full text-center" data-autofocus @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
                    placeholder="Escribe la palabra" autocomplete="off" autocapitalize="off" spellcheck="false" lang="@Course.Target.Code" aria-label="Tu respuesta" />
         </form>
         @if (_correct is null)
@@ -158,5 +169,88 @@
     {
         _picked.RemoveAt(_picked.Count - 1);
         return Sounds.PlayAsync(Sound.Untap);
+    }
+
+    // Typing on the page (js/keys.js): letters pick tiles, Backspace undoes, Enter checks or moves on.
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<WordExerciseCard>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/keys.js");
+        await _keys.InvokeVoidAsync("listen", _self);
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_correct is not null)
+        {
+            if (key == "Enter") await OnNext.InvokeAsync();
+            return;
+        }
+        if (Exercise.Options.Count > 0)
+        {
+            if (int.TryParse(key, out var number) && number >= 1 && number <= Exercise.Options.Count)
+            {
+                await AnswerAsync(Exercise.Options[number - 1]);
+                StateHasChanged();
+            }
+            return;
+        }
+        if (Exercise.Kind != WordExerciseKind.Unscramble) return;
+
+        if (key == "Enter")
+        {
+            if (_picked.Count != Exercise.Letters.Count) return;
+            await AnswerAsync(Typed);
+        }
+        else if (key == "Backspace")
+        {
+            if (_picked.Count == 0) return;
+            await UndoAsync();
+        }
+        else if (FreeLetter(key) is { } pos)
+        {
+            await PickAsync(pos);
+        }
+        else return;
+
+        StateHasChanged();
+    }
+
+    // The first unused tile with that letter; accents are optional ("c" also takes a "Ç").
+    private int? FreeLetter(string key)
+    {
+        var typed = key.ToUpperInvariant();
+        var free = Enumerable.Range(0, Exercise.Letters.Count).Where(i => !_picked.Contains(i)).ToList();
+        foreach (var exact in new[] { true, false })
+            foreach (var i in free)
+            {
+                var letter = char.ToUpperInvariant(Exercise.Letters[i]).ToString();
+                if (exact ? letter == typed : string.Equals(Fold(letter), Fold(typed), StringComparison.Ordinal)) return i;
+            }
+        return null;
+    }
+
+    private static string Fold(string text) =>
+        new(text.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray());
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
     }
 }

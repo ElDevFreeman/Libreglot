@@ -5,6 +5,7 @@
 @inject CourseService Courses
 @inject ProgressService Progress
 @inject IServiceProvider Services
+@inject IJSRuntime JS
 
 <div class="drawer lg:drawer-open">
     <input id="app-drawer" type="checkbox" class="drawer-toggle" @bind="_drawerOpen" />
@@ -62,6 +63,18 @@
         _session = Services.GetService<AccountSession>();
         if (_session is not null) _session.Received += OnReceived;
         _course = await Courses.GetCurrentAsync();
+    }
+
+    // Exercises: the answer field takes the focus, Enter checks, Enter again moves on (js/autofocus.js).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/autofocus.js");
+            await module.InvokeVoidAsync("init");
+        }
+        catch (JSDisconnectedException) { }
     }
 
     private void OnCourseChanged(Course course) => InvokeAsync(() =>

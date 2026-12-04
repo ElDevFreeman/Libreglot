@@ -2,6 +2,7 @@
 
 @source "../**/*.razor";
 @source "../../Libreglot.Web.Client/wwwroot/index.html";
+@source "../wwwroot/js/tooltip.js";
 
 @plugin "@tailwindcss/typography";
 
@@ -551,6 +552,22 @@ main:has(.song-page) {
     max-height: 0;
     padding-block: 0;
   }
+}
+
+/* Labels of the minimized sidebar (js/tooltip.js): a daisyUI tooltip laid over the hovered item, outside the
+   sidebar so it isn't clipped. */
+.sidebar-tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  --tt-bg: var(--color-neutral);
+}
+
+.sidebar-tip::before {
+  color: var(--color-neutral-content);
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: none;
 }
 
 @media (min-width: 64rem) and (prefers-reduced-motion: reduce) {

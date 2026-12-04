@@ -6,7 +6,7 @@
 @if (_session is { Available: true })
 {
     <li>
-        <NavLink href="account" ActiveClass="menu-active" @onclick="OnNavigate" title="@SessionTitle">
+        <NavLink href="account" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="@SessionTitle">
             @if (_status.SignedIn)
             {
                 <SyncIcon State="_status.State" Class="size-5 shrink-0" />

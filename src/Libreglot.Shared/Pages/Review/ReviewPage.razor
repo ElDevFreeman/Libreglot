@@ -98,7 +98,7 @@ else
                     <p class="font-display text-4xl text-primary">@word.Translation</p>
                 </div>
                 <form @onsubmit="() => CheckWordAsync(card, word)">
-                    <input class="input input-lg w-full text-center" @bind="_text" @bind:event="oninput" readonly="@(_checked is not null)"
+                    <input class="input input-lg w-full text-center" data-autofocus @bind="_text" @bind:event="oninput" readonly="@(_checked is not null)"
                            placeholder="Escribe la palabra" autocomplete="off" autocapitalize="off" spellcheck="false" />
                 </form>
                 @if (_checked is null)
@@ -117,11 +117,11 @@ else
                     <button class="btn btn-outline" @onclick="() => PlayAsync(phrase, 0.6)" disabled="@_speaking"><BackwardIcon class="size-5" /> Más lento</button>
                     <span class="text-sm font-light italic opacity-70"><FilmIcon class="inline size-4" /> @phrase.Context</span>
                 </div>
-                <textarea class="textarea textarea-lg w-full resize-none" rows="2" @bind="_text" @bind:event="oninput" disabled="@(_checked is not null)"
+                <textarea class="textarea textarea-lg w-full resize-none" rows="2" data-autofocus data-enter-check @bind="_text" @bind:event="oninput" disabled="@(_checked is not null)"
                           placeholder="Escribe lo que escuchas..." spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
                 @if (_checked is null)
                 {
-                    <button class="btn btn-secondary" @onclick="() => CheckPhraseAsync(card, phrase)" disabled="@string.IsNullOrWhiteSpace(_text)"><CheckIcon class="size-5" /> Comprobar</button>
+                    <button class="btn btn-secondary" data-check @onclick="() => CheckPhraseAsync(card, phrase)" disabled="@string.IsNullOrWhiteSpace(_text)"><CheckIcon class="size-5" /> Comprobar</button>
                 }
                 else
                 {
@@ -164,7 +164,7 @@ else
                 <form class="grid gap-4 md:grid-cols-2" @onsubmit="() => CheckVerbAsync(card, verb)">
                     <fieldset class="fieldset">
                         <legend class="fieldset-legend">Past Simple</legend>
-                        <input class="input input-lg w-full" @bind="_text" readonly="@(_checked is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                        <input class="input input-lg w-full" data-autofocus @bind="_text" readonly="@(_checked is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
                     </fieldset>
                     <fieldset class="fieldset">
                         <legend class="fieldset-legend">Past Participle</legend>

@@ -356,7 +356,7 @@ else if (_song is not null)
                                         }
                                         else if (g == 0)
                                         {
-                                            <input @ref="_firstInput" class="input input-bordered font-mono" style="width: @(token.Word.Length + 3)ch" value="@_gaps[g]"
+                                            <input @ref="_firstInput" data-autofocus class="input input-bordered font-mono" style="width: @(token.Word.Length + 3)ch" value="@_gaps[g]"
                                                    @oninput="e => _gaps[g] = e.Value?.ToString() ?? string.Empty" @onkeydown="e => GapKeyAsync(e, exercise)"
                                                    spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Palabra @(g + 1)" />
                                         }
@@ -384,7 +384,7 @@ else if (_song is not null)
                                     <div class="grid">
                                         <div class="textarea textarea-lg pointer-events-none col-start-1 row-start-1 w-full whitespace-pre-wrap break-words" aria-hidden="true">@foreach (var c in _feedback)
                                             {<span class="@CharClass(c.Status)">@c.Value</span>}&#8203;</div>
-                                        <textarea @ref="_firstInput" class="textarea textarea-lg col-start-1 row-start-1 w-full resize-none overflow-hidden bg-transparent text-transparent caret-base-content" rows="2"
+                                        <textarea @ref="_firstInput" data-autofocus class="textarea textarea-lg col-start-1 row-start-1 w-full resize-none overflow-hidden bg-transparent text-transparent caret-base-content" rows="2"
                                                   placeholder="Escribe la línea que escuchas..." spellcheck="false" autocomplete="off" autocapitalize="off" lang="@Course.Target.Code"
                                                   value="@_typed" @oninput="e => OnTyped(exercise, e)" @onkeydown="e => LineKeyAsync(e, exercise)"></textarea>
                                     </div>
@@ -484,7 +484,7 @@ else if (_song is not null)
                                     }
                                 </div>
                                 <button class="btn btn-outline flex-1 sm:flex-none" @onclick="() => PlayLineAsync(1.0)"><ArrowPathIcon class="size-5" /> Oír otra vez</button>
-                                <button class="btn btn-primary flex-1 sm:flex-none" @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
+                                <button class="btn btn-primary flex-1 sm:flex-none" data-autofocus @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
                             </div>
                         }
                     </div>

@@ -3,7 +3,7 @@
 <aside class="sidebar flex min-h-full w-72 flex-col bg-base-100">
     <div class="px-6 py-5">
         <div class="flex items-center justify-between">
-            <a href="" @onclick="OnNavigate" title="Libreglot"><Logo Class="text-2xl" /></a>
+            <a href="" @onclick="OnNavigate" data-tip="Libreglot"><Logo Class="text-2xl" /></a>
             <StreakBadge Class="sidebar-fade hidden lg:flex" OnNavigate="OnNavigate" />
         </div>
         <p class="sidebar-fade sidebar-fold text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
@@ -15,47 +15,47 @@
 
     <ul class="sidebar-menu menu w-full gap-1 px-4">
         <li>
-            <NavLink href="" Match="NavLinkMatch.All" ActiveClass="menu-active" @onclick="OnNavigate" title="Inicio">
+            <NavLink href="" Match="NavLinkMatch.All" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Inicio">
                 <HomeIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.HomeIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Inicio</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="lessons" ActiveClass="menu-active" @onclick="OnNavigate" title="Lecciones">
+            <NavLink href="lessons" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Lecciones">
                 <BookOpenIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.BookOpenIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Lecciones</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="words" ActiveClass="menu-active" @onclick="OnNavigate" title="Palabras nuevas">
+            <NavLink href="words" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Palabras nuevas">
                 <PhotoIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PhotoIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Palabras nuevas</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate" title="Dictado">
+            <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Dictado">
                 <SpeakerWaveIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.SpeakerWaveIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Dictado</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="speaking" ActiveClass="menu-active" @onclick="OnNavigate" title="Pronunciación">
+            <NavLink href="speaking" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Pronunciación">
                 <MicrophoneIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.MicrophoneIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Pronunciación</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="songs" ActiveClass="menu-active" @onclick="OnNavigate" title="Canciones">
+            <NavLink href="songs" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Canciones">
                 <MusicalNoteIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.MusicalNoteIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Canciones</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="games" ActiveClass="menu-active" @onclick="OnNavigate" title="Minijuegos">
+            <NavLink href="games" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Minijuegos">
                 <PuzzlePieceIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PuzzlePieceIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Minijuegos</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="review" ActiveClass="menu-active" @onclick="OnNavigate" title="Repaso">
+            <NavLink href="review" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Repaso">
                 <ArrowPathRoundedSquareIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ArrowPathRoundedSquareIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Repaso</span>
             </NavLink>
         </li>
         <li>
-            <NavLink href="progress" ActiveClass="menu-active" @onclick="OnNavigate" title="Progreso">
+            <NavLink href="progress" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Progreso">
                 <ChartBarIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.ChartBarIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Progreso</span>
             </NavLink>
         </li>
@@ -63,7 +63,7 @@
 
     <ul class="sidebar-menu menu mt-auto w-full gap-1 px-4 pb-4">
         <li>
-            <NavLink href="download" ActiveClass="menu-active" @onclick="OnNavigate" title="Descargar">
+            <NavLink href="download" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Descargar">
                 <ArrowDownTrayIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Descargar</span>
             </NavLink>
         </li>

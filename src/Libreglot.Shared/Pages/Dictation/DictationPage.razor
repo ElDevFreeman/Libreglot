@@ -90,14 +90,14 @@ else
             <div class="grid">
                 <div class="textarea textarea-lg pointer-events-none col-start-1 row-start-1 w-full whitespace-pre-wrap break-words" aria-hidden="true">@foreach (var c in _feedback)
                     {<span class="@CharClass(c.Status)">@c.Value</span>}&#8203;</div>
-                <textarea class="textarea textarea-lg col-start-1 row-start-1 w-full resize-none overflow-hidden bg-transparent text-transparent caret-base-content" rows="2"
+                <textarea class="textarea textarea-lg col-start-1 row-start-1 w-full resize-none overflow-hidden bg-transparent text-transparent caret-base-content" rows="2" data-autofocus data-enter-check
                           placeholder="Escribe lo que escuchas..." spellcheck="false" autocomplete="off" autocapitalize="off"
                           value="@_answer" @oninput="OnInput" disabled="@(_result is not null)"></textarea>
             </div>
 
             @if (_result is null)
             {
-                <button class="btn btn-secondary" @onclick="() => Check(phrase)" disabled="@string.IsNullOrWhiteSpace(_answer)"><CheckIcon class="size-5" /> Comprobar</button>
+                <button class="btn btn-secondary" data-check @onclick="() => Check(phrase)" disabled="@string.IsNullOrWhiteSpace(_answer)"><CheckIcon class="size-5" /> Comprobar</button>
             }
             else
             {
@@ -134,7 +134,7 @@ else
                     </div>
                     <p class="mt-3 flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> @phrase.Translation</p>
                 </div>
-                <button class="btn btn-primary" @onclick="Next">Siguiente <ArrowRightIcon class="size-5" /></button>
+                <button class="btn btn-primary" data-autofocus @onclick="Next">Siguiente <ArrowRightIcon class="size-5" /></button>
             }
         </div>
     </div>

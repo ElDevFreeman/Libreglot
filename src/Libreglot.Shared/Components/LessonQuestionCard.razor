@@ -65,7 +65,7 @@
         else
         {
             <form class="w-full max-w-md" @onsubmit="() => AnswerAsync(_text)">
-                <input class="input input-lg w-full text-center" @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
+                <input class="input input-lg w-full text-center" data-autofocus @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
                        placeholder="Escribe tu respuesta" autocomplete="off" autocapitalize="off" spellcheck="false" lang="@Course.Target.Code" aria-label="Tu respuesta" />
             </form>
             @if (_correct is null)
