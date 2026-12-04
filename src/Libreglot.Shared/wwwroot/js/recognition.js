@@ -36,6 +36,7 @@ export function listen(locale, partial) {
 
     let alternatives = [];
     let error = null;
+    let detail = null;
 
     recognition.onresult = e => {
       const finals = [];
@@ -61,20 +62,24 @@ export function listen(locale, partial) {
 
     recognition.onerror = e => {
       // "no-speech" and "aborted" just mean nothing was heard.
-      if (e.error !== "no-speech" && e.error !== "aborted") error = errorName(e.error);
+      if (e.error !== "no-speech" && e.error !== "aborted") {
+        error = errorName(e.error);
+        detail = [e.error, e.message].filter(Boolean).join(": ");
+        console.warn("Speech recognition error", e.error, e.message);
+      }
     };
 
     recognition.onend = () => {
       if (active === recognition) active = null;
-      resolve({ alternatives, error });
+      resolve({ alternatives, error, detail });
     };
 
     active = recognition;
     try {
       recognition.start();
-    } catch {
+    } catch (e) {
       active = null;
-      resolve({ alternatives: [], error: "Other" });
+      resolve({ alternatives: [], error: "Other", detail: `${e?.name}: ${e?.message}` });
     }
   });
 }

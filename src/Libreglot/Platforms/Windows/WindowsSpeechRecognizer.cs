@@ -54,7 +54,7 @@ public sealed class WindowsSpeechRecognizer : ISpeechRecognizer
             };
 
             var compiled = await Run(() => recognizer.CompileConstraintsAsync().AsTask(ct));
-            if (compiled.Status != SpeechRecognitionResultStatus.Success) throw new SpeechRecognitionException(Map(compiled.Status));
+            if (compiled.Status != SpeechRecognitionResultStatus.Success) throw new SpeechRecognitionException(Map(compiled.Status), $"CompileConstraints: {compiled.Status}");
 
             _active = recognizer;
             var result = await Run(() => recognizer.RecognizeAsync().AsTask(ct));
@@ -69,7 +69,7 @@ public sealed class WindowsSpeechRecognizer : ISpeechRecognizer
                     // Stopped early or nothing more to hear: keep what was understood so far.
                     return Alternatives(result, hypothesis);
                 default:
-                    throw new SpeechRecognitionException(Map(result.Status));
+                    throw new SpeechRecognitionException(Map(result.Status), $"Recognize: {result.Status}");
             }
 
             return Alternatives(result, hypothesis);

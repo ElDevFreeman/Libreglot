@@ -30,7 +30,7 @@ public sealed class WebSpeechRecognizer(IJSRuntime js) : ISpeechRecognizer, IAsy
         if (result.Error is { } error)
         {
             throw new SpeechRecognitionException(
-                Enum.TryParse<SpeechRecognitionError>(error, out var parsed) ? parsed : SpeechRecognitionError.Other);
+                Enum.TryParse<SpeechRecognitionError>(error, out var parsed) ? parsed : SpeechRecognitionError.Other, result.Detail);
         }
         return result.Alternatives;
     }
@@ -58,7 +58,7 @@ public sealed class WebSpeechRecognizer(IJSRuntime js) : ISpeechRecognizer, IAsy
         }
     }
 
-    private sealed record ListenResult(string[] Alternatives, string? Error);
+    private sealed record ListenResult(string[] Alternatives, string? Error, string? Detail);
 
     private sealed class PartialCallback(IProgress<string> partial)
     {

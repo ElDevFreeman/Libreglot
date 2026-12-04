@@ -122,7 +122,7 @@ else
             {
                 <div role="alert" class="alert alert-warning text-sm">
                     <ExclamationTriangleIcon class="size-5" />
-                    <span>@ErrorMessage(listenError)</span>
+                    <span>@ErrorMessage(listenError)@if (_listenDetail is { } detail) {<span class="block text-xs opacity-70">Detalle: @detail</span>}</span>
                     @if (Recognizer.CanOpenSettings(listenError))
                     {
                         <button class="btn btn-sm" @onclick="() => Recognizer.OpenSettingsAsync(listenError)"><Cog6ToothIcon class="size-4" /> Abrir configuración</button>
@@ -205,6 +205,7 @@ else
     private string? _speechError;
     private SpeechRecognitionError? _unavailable;
     private SpeechRecognitionError? _listenError;
+    private string? _listenDetail;
     private SpeakingResult? _result;
     private CancellationTokenSource? _listen;
 
@@ -300,6 +301,7 @@ else
         _partial = "";
         _nothingHeard = false;
         _listenError = null;
+        _listenDetail = null;
         _listen = new CancellationTokenSource();
         var partial = new Progress<string>(text =>
         {
@@ -315,15 +317,17 @@ else
         catch (SpeechRecognitionException ex)
         {
             _listenError = ex.Error;
+            _listenDetail = ex.Error == SpeechRecognitionError.Other ? ex.Message : null;
             return;
         }
         catch (OperationCanceledException)
         {
             return;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             _listenError = SpeechRecognitionError.Other;
+            _listenDetail = $"{ex.GetType().Name}: {ex.Message}";
             return;
         }
         finally
@@ -367,6 +371,7 @@ else
         _partial = "";
         _speechError = null;
         _listenError = null;
+        _listenDetail = null;
         _nothingHeard = false;
     }
 
