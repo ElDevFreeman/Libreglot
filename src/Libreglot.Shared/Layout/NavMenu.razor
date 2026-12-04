@@ -62,14 +62,11 @@
     </ul>
 
     <ul class="sidebar-menu menu mt-auto w-full gap-1 px-4 pb-4">
-        @if (OperatingSystem.IsBrowser())
-        {
-            <li>
-                <a href="https://github.com/ElDevFreeman/Libreglot/releases/latest/download/Libreglot.apk" title="Descargar la app para Android">
-                    <DevicePhoneMobileIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Descargar la app</span>
-                </a>
-            </li>
-        }
+        <li>
+            <NavLink href="download" ActiveClass="menu-active" @onclick="OnNavigate" title="Descargar">
+                <ArrowDownTrayIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Descargar</span>
+            </NavLink>
+        </li>
         <AccountMenu OnNavigate="OnNavigate" />
         <li class="hidden lg:flex"><SidebarToggle /></li>
     </ul>

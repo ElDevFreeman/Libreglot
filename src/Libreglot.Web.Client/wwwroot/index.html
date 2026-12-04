@@ -15,7 +15,12 @@
     <link rel="stylesheet" href="_content/Libreglot.Shared/app.css" />
     <link rel="icon" type="image/svg+xml" href="_content/Libreglot.Shared/favicon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Libreglot" />
     <meta name="theme-color" content="#0b5fff" />
+    <script>window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.libreglotInstallPrompt = e; window.dispatchEvent(new Event("libreglot-installable")); });</script>
     <script type="importmap"></script>
 </head>
 

@@ -50,10 +50,12 @@ jobs:
           path: out/wwwroot
           retention-days: 14
 
+      # From the project folder: wrangler deploys the functions/ next to it too (the /music lookups, see functions/music).
       - name: Upload to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.CLOUDFLARE_PROJECT || 'libreglot' }}
         if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx --yes wrangler@3 pages deploy out/wwwroot --project-name "$PROJECT" --branch main
+        working-directory: src/Libreglot.Web.Client
+        run: npx --yes wrangler@4 pages deploy ../../out/wwwroot --project-name "$PROJECT" --branch main

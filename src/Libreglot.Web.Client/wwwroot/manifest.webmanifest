@@ -3,18 +3,27 @@
   "short_name": "Libreglot",
   "description": "Aprende idiomas gratis: lecciones, dictados, juegos y canciones.",
   "lang": "es",
+  "dir": "ltr",
   "id": "./",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
   "background_color": "#f4f6fb",
   "theme_color": "#0b5fff",
+  "categories": ["education"],
   "prefer_related_applications": false,
   "icons": [
-    {
-      "src": "_content/Libreglot.Shared/favicon.svg",
-      "type": "image/svg+xml",
-      "sizes": "any",
-      "purpose": "any"
-    }
+    { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" },
+    { "src": "_content/Libreglot.Shared/favicon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Lecciones", "url": "./lessons", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Minijuegos", "url": "./games", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Repaso", "url": "./review", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

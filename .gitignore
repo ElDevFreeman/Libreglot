@@ -23,3 +23,6 @@ App_Data/
 
 # Course files copied for the web's development server (from src/Libreglot.Content/Courses)
 src/Libreglot.Web.Client/wwwroot/content/
+
+# Cloudflare wrangler local state
+.wrangler/

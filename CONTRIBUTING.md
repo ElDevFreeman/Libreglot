@@ -2,6 +2,18 @@
 
 ¡Gracias por querer ayudar! Libreglot es libre y lo construye la comunidad. Hay dos formas principales de contribuir:
 
+## Cómo se aceptan los cambios
+
+Todas las contribuciones entran por **pull request** y las revisa y aprueba el responsable del proyecto
+([@ElDevFreeman](https://github.com/ElDevFreeman)) antes de unirlas a `main`:
+
+1. Haz un fork del repositorio y trabaja en una rama de tu fork.
+2. Abre un pull request hacia `main` explicando qué cambia y por qué (la plantilla te guía).
+3. Las pruebas automáticas de tu pull request corren cuando el responsable las autoriza.
+4. Si hay comentarios, sube los cambios a la misma rama; cada cambio nuevo necesita una nueva aprobación.
+
+Nadie puede subir cambios directamente a `main`. Si tienes una idea grande, abre primero un *issue* para comentarla.
+
 ## 1. Contenido (no necesitas saber programar mucho)
 
 Lecciones, frases de dictado, oraciones, vocabulario y verbos irregulares.

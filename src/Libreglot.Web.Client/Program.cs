@@ -44,7 +44,8 @@ builder.Services.AddSingleton(sp => new LibreglotApi(
     sp.GetRequiredService<ITokenStore>(), sp.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<AccountSession>();
 builder.Services.AddScoped<IBrowserSignIn, RedirectSignIn>();
-builder.Services.AddSingleton<IMusicLookup>(new ApiMusicLookup(new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromMinutes(1) }));
+// Without an API, the site itself answers /music/* (Cloudflare Pages Functions, see functions/music).
+builder.Services.AddSingleton<IMusicLookup>(new ApiMusicLookup(new HttpClient { BaseAddress = api ?? site, Timeout = TimeSpan.FromMinutes(1) }));
 
 builder.Services.AddScoped<ISpeechService, WebSpeechService>();
 builder.Services.AddScoped<ISpeechRecognizer, WebSpeechRecognizer>();

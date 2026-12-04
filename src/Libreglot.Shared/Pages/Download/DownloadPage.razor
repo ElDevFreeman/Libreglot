@@ -1,0 +1,143 @@
+@page "/download"
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<PageTitle>Descargar · Libreglot</PageTitle>
+
+<PageHeader Title="Descargar Libreglot" Subtitle="Llévalo a tu teléfono o computadora. Funciona sin conexión y guarda tu progreso en el dispositivo.">
+    <Icon><ArrowDownTrayIcon class="size-8" /></Icon>
+</PageHeader>
+
+<div class="grid gap-4 md:grid-cols-2">
+    <div class="card bg-base-100 shadow @Highlight(_state?.Android)">
+        <div class="card-body">
+            <div class="flex items-center gap-3">
+                <DevicePhoneMobileIcon class="size-8 shrink-0 text-primary" />
+                <h2 class="card-title font-display">Android</h2>
+                @if (_state?.Android == true)
+                {
+                    <span class="badge badge-primary badge-sm">Tu dispositivo</span>
+                }
+            </div>
+            <p class="font-light opacity-70">App nativa (APK) para Android 7 o superior. La primera vez Android te pide permitir instalar apps de esta fuente.</p>
+            <div class="card-actions mt-2">
+                <a class="btn btn-primary" href="@Releases/Libreglot.apk"><ArrowDownTrayIcon class="size-5" /> Descargar APK</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow @Highlight(_state?.Windows)">
+        <div class="card-body">
+            <div class="flex items-center gap-3">
+                <ComputerDesktopIcon class="size-8 shrink-0 text-primary" />
+                <h2 class="card-title font-display">Windows</h2>
+                @if (_state?.Windows == true)
+                {
+                    <span class="badge badge-primary badge-sm">Tu dispositivo</span>
+                }
+            </div>
+            <p class="font-light opacity-70">Instalador para Windows 10 y 11. Se instala solo para tu usuario y no pide permisos de administrador.</p>
+            <div class="card-actions mt-2">
+                <a class="btn btn-primary" href="@Releases/Libreglot-Setup.exe"><ArrowDownTrayIcon class="size-5" /> Descargar para Windows</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card bg-base-100 shadow md:col-span-2 @Highlight(_state is { Android: false, Windows: false })">
+        <div class="card-body">
+            <div class="flex items-center gap-3">
+                <GlobeAltIcon class="size-8 shrink-0 text-primary" />
+                <h2 class="card-title font-display">iPhone, iPad, Mac y Linux</h2>
+            </div>
+            <p class="font-light opacity-70">Instala la versión web como app: se abre en su propia ventana, funciona sin conexión y se actualiza sola. También sirve en cualquier otro sistema.</p>
+            @if (_state?.Installed == true)
+            {
+                <p class="flex items-center gap-2 text-success"><CheckCircleIcon class="size-5" /> Ya la tienes instalada en este dispositivo.</p>
+            }
+            else if (_state?.CanPrompt == true)
+            {
+                <div class="card-actions mt-2">
+                    <button type="button" class="btn btn-primary" @onclick="InstallAsync"><PlusCircleIcon class="size-5" /> Instalar la app web</button>
+                </div>
+            }
+            else if (_state?.Ios == true)
+            {
+                <p>En Safari toca <ArrowUpOnSquareIcon class="inline size-5" /> <strong>Compartir</strong> y luego <strong>Agregar a inicio</strong>.</p>
+            }
+            else if (OperatingSystem.IsBrowser())
+            {
+                <p>Abre el menú del navegador y elige <strong>Instalar Libreglot</strong> (Chrome y Edge) o <strong>Agregar a la pantalla de inicio</strong>. En Safari para Mac: <strong>Archivo → Agregar al Dock</strong>.</p>
+            }
+            else
+            {
+                <div class="card-actions mt-2">
+                    <a class="btn" href="@Web" target="_blank" rel="noopener"><GlobeAltIcon class="size-5" /> Abrir la versión web</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<p class="mt-6 text-sm font-light opacity-60">
+    Todas las versiones anteriores están en <a class="link" href="https://github.com/ElDevFreeman/Libreglot/releases" target="_blank" rel="noopener">GitHub</a>.
+    Libreglot es libre y de código abierto.
+</p>
+
+@code {
+    private const string Releases = "https://github.com/ElDevFreeman/Libreglot/releases/latest/download";
+    private const string Web = "https://libreglot.pages.dev/";
+
+    private InstallState? _state;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<DownloadPage>? _self;
+
+    private static string Highlight(bool? mine) => mine == true ? "ring-2 ring-primary" : "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        if (!OperatingSystem.IsBrowser())
+        {
+            _state = new InstallState(false, false, OperatingSystem.IsIOS(), OperatingSystem.IsAndroid(), OperatingSystem.IsWindows());
+            StateHasChanged();
+            return;
+        }
+        _self = DotNetObjectReference.Create(this);
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/install.js");
+        await _module.InvokeVoidAsync("listen", _self);
+        await RefreshAsync();
+    }
+
+    [JSInvokable]
+    public async Task OnInstallChanged() => await RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        if (_module is null) return;
+        _state = await _module.InvokeAsync<InstallState>("state");
+        StateHasChanged();
+    }
+
+    private async Task InstallAsync()
+    {
+        if (_module is null) return;
+        await _module.InvokeAsync<bool>("prompt");
+        await RefreshAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("dispose");
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+
+    private sealed record InstallState(bool Installed, bool CanPrompt, bool Ios, bool Android, bool Windows);
+}
