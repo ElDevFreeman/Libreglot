@@ -146,6 +146,11 @@ dotnet publish src/Libreglot/Libreglot.csproj -f net10.0-android -c Release -p:L
 
 Sin `LibreglotApiUrl` la app funciona solo en el dispositivo.
 
+El flujo `.github/workflows/android.yml` compila y firma el APK en cada push a `main` y lo publica en GitHub Releases
+como `Libreglot.apk`; el enlace "Descargar la app" de la web apunta a la última versión. Necesita los secretos
+`ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD` (y, opcional, la variable `LIBREGLOT_API_URL`). Usa siempre la
+misma clave: Android solo actualiza una app firmada con la clave con la que se instaló.
+
 ## Tailwind + daisyUI
 
 - El CSS de entrada está en `src/Libreglot.Shared/Styles/app.css` y se compila a `wwwroot/app.css`.

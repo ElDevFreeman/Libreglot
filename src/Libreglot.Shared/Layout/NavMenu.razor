@@ -35,6 +35,11 @@
             </NavLink>
         </li>
         <li>
+            <NavLink href="speaking" ActiveClass="menu-active" @onclick="OnNavigate" title="Pronunciación">
+                <MicrophoneIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.MicrophoneIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Pronunciación</span>
+            </NavLink>
+        </li>
+        <li>
             <NavLink href="songs" ActiveClass="menu-active" @onclick="OnNavigate" title="Canciones">
                 <MusicalNoteIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.MusicalNoteIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Canciones</span>
             </NavLink>
@@ -57,6 +62,14 @@
     </ul>
 
     <ul class="sidebar-menu menu mt-auto w-full gap-1 px-4 pb-4">
+        @if (OperatingSystem.IsBrowser())
+        {
+            <li>
+                <a href="https://github.com/ElDevFreeman/Libreglot/releases/latest/download/Libreglot.apk" title="Descargar la app para Android">
+                    <DevicePhoneMobileIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Descargar la app</span>
+                </a>
+            </li>
+        }
         <AccountMenu OnNavigate="OnNavigate" />
         <li class="hidden lg:flex"><SidebarToggle /></li>
     </ul>
