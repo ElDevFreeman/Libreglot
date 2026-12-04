@@ -1,0 +1,76 @@
+@using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
+@inject IServiceProvider Services
+
+@* In the installed app: offers the newer version published on GitHub. Checked once per launch. *@
+@if (_update is not null && !_dismissed)
+{
+    <div role="status" class="alert alert-info mb-4">
+        <ArrowDownCircleIcon class="size-6" />
+        <div>
+            <p class="font-semibold">Hay una nueva versión: @_update.Version</p>
+            @if (_problem is not null)
+            {
+                <p class="text-sm">@_problem</p>
+            }
+            else if (_progress is { } progress)
+            {
+                <progress class="progress progress-primary w-48" value="@((int)(progress * 100))" max="100"></progress>
+            }
+            else
+            {
+                <p class="text-sm font-light">@(OperatingSystem.IsWindows() ? "Se descarga, se instala y la app se vuelve a abrir." : "Descárgala e instálala encima: tu progreso se conserva.")</p>
+            }
+        </div>
+        <div class="flex gap-2">
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="() => _dismissed = true" disabled="@(_progress is not null && _problem is null)">Después</button>
+            <button type="button" class="btn btn-primary btn-sm" @onclick="InstallAsync" disabled="@(_progress is not null && _problem is null)">
+                <ArrowDownTrayIcon class="size-4" /> Actualizar
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private static AppUpdate? _checked;
+    private static bool _checkedOnce;
+
+    private AppUpdate? _update;
+    private bool _dismissed;
+    private double? _progress;
+    private string? _problem;
+    private readonly CancellationTokenSource _cancel = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Services.GetService<IAppUpdates>() is not { } updates) return;
+        if (!_checkedOnce)
+        {
+            _checkedOnce = true;
+            _checked = await updates.CheckAsync(_cancel.Token);
+        }
+        _update = _checked;
+    }
+
+    private async Task InstallAsync()
+    {
+        if (_update is null || Services.GetService<IAppUpdates>() is not { } updates) return;
+        _problem = null;
+        _progress = 0;
+        try
+        {
+            await updates.InstallAsync(_update, new Progress<double>(p =>
+            {
+                _progress = p;
+                InvokeAsync(StateHasChanged);
+            }), _cancel.Token);
+            if (!OperatingSystem.IsWindows()) _progress = null;
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException)
+        {
+            _problem = "No se pudo descargar. Revisa tu conexión y vuelve a intentarlo.";
+        }
+    }
+
+    public void Dispose() => _cancel.Cancel();
+}

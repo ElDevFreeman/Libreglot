@@ -84,6 +84,8 @@
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="LibreglotApiUrl" Value="$(LibreglotApiUrl)" />
+    <!-- Compared with the latest GitHub Release to offer updates (Services/GitHubAppUpdates.cs). -->
+    <AssemblyMetadata Include="LibreglotVersion" Value="$(ApplicationDisplayVersion)" />
   </ItemGroup>
 
   <ItemGroup>

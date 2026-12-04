@@ -31,6 +31,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISpeechService, MauiSpeechService>();
         builder.Services.AddScoped<IAudioPlayer, Libreglot.Shared.Services.WebAudioPlayer>();
         builder.Services.AddScoped<Libreglot.Shared.Services.SoundEffects>();
+        builder.Services.AddSingleton<Libreglot.Shared.Services.IAppUpdates, GitHubAppUpdates>();
 #if WINDOWS
         builder.Services.AddSingleton<Libreglot.Shared.Services.IWindowChrome, Libreglot.WinUI.WindowsTitleBar>();
         builder.Services.AddSingleton<ISpeechRecognizer, Libreglot.WinUI.WindowsSpeechRecognizer>();
