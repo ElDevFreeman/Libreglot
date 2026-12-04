@@ -69,7 +69,7 @@ Dar instrucciones de transporte es como dar direcciones (unidad 24):
 
 - **le ticket** = el boleto de metro o bus (para el tren se dice **le billet**).
 - **la station** (de métro) vs. **l'arrêt** (de bus o tram) vs. **la gare** (de tren).
-- **la sortie** = la salida (en el metro verás **Sortie** en todas partes). ⚠️ Falso amigo: **le succès** = el éxito, no "la salida".
+- **la sortie** = la salida (en el metro verás **Sortie** en todas partes). **Ojo, falso amigo:** **le succès** = el éxito, no "la salida".
 
 ## Pronunciación
 

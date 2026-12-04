@@ -33,6 +33,9 @@ public static class MauiProgram
         builder.Services.AddScoped<Libreglot.Shared.Services.SoundEffects>();
 #if WINDOWS
         builder.Services.AddSingleton<Libreglot.Shared.Services.IWindowChrome, Libreglot.WinUI.WindowsTitleBar>();
+        builder.Services.AddSingleton<ISpeechRecognizer, Libreglot.WinUI.WindowsSpeechRecognizer>();
+#else
+        builder.Services.AddSingleton<ISpeechRecognizer, MauiSpeechRecognizer>();
 #endif
 
         // Accounts and sync: the progress stays on the device and syncs with the API when there's a connection.

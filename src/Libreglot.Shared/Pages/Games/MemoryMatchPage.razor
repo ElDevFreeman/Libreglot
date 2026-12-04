@@ -50,7 +50,10 @@ else
                 <h2 class="font-display text-3xl">¡Completado!</h2>
                 <SessionRecorder Activity="PracticeActivity.MemoryMatch" Correct="_board.TotalPairs" Total="Math.Max(_board.Moves, _board.TotalPairs)" />
                 <p class="font-light opacity-70">Lo lograste en <span class="font-numeric font-bold">@_board.Moves</span> movimientos.</p>
-                <button class="btn btn-primary" @onclick="() => _board = null"><ArrowPathIcon class="size-5" /> Jugar otra vez</button>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <PlayAgainButton OnClick="() => StartAsync(_filter)" />
+                    <button class="btn btn-ghost" @onclick="() => _board = null"><AdjustmentsHorizontalIcon class="size-5" /> Cambiar opciones</button>
+                </div>
             </div>
         </div>
     }

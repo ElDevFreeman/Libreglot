@@ -1,0 +1,151 @@
+@page "/games/dialogue-builder"
+@inject DialogueBuilderGame Game
+@inject SoundEffects Sounds
+
+<PageTitle>Dialogue Builder · Libreglot</PageTitle>
+
+<PageHeader Title="Dialogue Builder" Parent="Minijuegos" ParentHref="games" Subtitle="Toca las líneas en el orden en que se dice la conversación.">
+    <Icon><ChatBubbleOvalLeftEllipsisIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay diálogos para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.DialogueBuilder" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
+}
+else
+{
+    var puzzle = _round[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_round.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-6">
+            <div class="flex items-center justify-between gap-2">
+                <p class="flex items-center gap-2 font-light opacity-70"><BookOpenIcon class="size-5 shrink-0" /> @puzzle.Lesson.Title</p>
+                <LevelBadge Level="puzzle.Lesson.Level" />
+            </div>
+
+            @if (_marks is null)
+            {
+                <ol class="flex min-h-24 flex-col gap-2 rounded-box border-2 border-dashed border-base-300 p-3">
+                    @if (_picked.Count == 0)
+                    {
+                        <li class="self-center py-4 font-light opacity-40">La conversación aparecerá aquí.</li>
+                    }
+                    @foreach (var piece in _picked)
+                    {
+                        <li>
+                            <button class="btn btn-primary h-auto w-full justify-start py-2 text-left font-normal normal-case" @onclick="() => UnpickAsync(piece)">
+                                <span class="font-numeric opacity-70">@(_picked.IndexOf(piece) + 1).</span>
+                                <span class="font-semibold">@piece.Line.Speaker:</span> @piece.Line.Text
+                            </button>
+                        </li>
+                    }
+                </ol>
+
+                <div class="flex flex-col gap-2">
+                    @foreach (var piece in puzzle.Shuffled.Where(p => !_picked.Contains(p)))
+                    {
+                        <button class="btn btn-outline h-auto justify-start py-2 text-left font-normal normal-case" @onclick="() => PickAsync(piece)">
+                            <span class="font-semibold">@piece.Line.Speaker:</span> @piece.Line.Text
+                        </button>
+                    }
+                </div>
+
+                <div class="flex justify-center gap-2">
+                    <button class="btn btn-ghost" @onclick="() => _picked.Clear()" disabled="@(_picked.Count == 0)">
+                        <ArrowUturnLeftIcon class="size-5" /> Reiniciar
+                    </button>
+                    <button class="btn btn-secondary" @onclick="() => Check(puzzle)" disabled="@(_picked.Count != puzzle.Lines.Count)">
+                        <CheckIcon class="size-5" /> Comprobar
+                    </button>
+                </div>
+            }
+            else
+            {
+                <ol class="flex flex-col gap-2">
+                    @for (var i = 0; i < puzzle.Lines.Count; i++)
+                    {
+                        var ok = _marks[i];
+                        var line = puzzle.Lines[i].Line;
+                        <li class="flex items-start gap-2 rounded-box p-2 @(ok ? "bg-success/10" : "bg-error/10")">
+                            @if (ok)
+                            {
+                                <CheckCircleIcon class="size-6 shrink-0 text-success" />
+                            }
+                            else
+                            {
+                                <XCircleIcon class="size-6 shrink-0 text-error" />
+                            }
+                            <div class="flex-1">
+                                <p><span class="font-semibold">@line.Speaker:</span> @line.Text</p>
+                                @if (!ok)
+                                {
+                                    <p class="text-sm line-through opacity-60">@_picked[i].Line.Speaker: @_picked[i].Line.Text</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ol>
+                <AnswerFeedback Correct="_marks.All(m => m)" CorrectAnswer="el orden de arriba" OnNext="Next" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<DialoguePuzzle>? _round;
+    private readonly List<DialoguePiece> _picked = [];
+    private IReadOnlyList<bool>? _marks;
+    private int _index, _correct;
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
+        _index = _correct = 0;
+        Reset();
+    }
+
+    private Task PickAsync(DialoguePiece piece)
+    {
+        _picked.Add(piece);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private Task UnpickAsync(DialoguePiece piece)
+    {
+        _picked.Remove(piece);
+        return Sounds.PlayAsync(Sound.Untap);
+    }
+
+    private void Check(DialoguePuzzle puzzle)
+    {
+        _marks = DialogueBuilderGame.Check(puzzle, _picked);
+        if (_marks.All(m => m)) _correct++;
+    }
+
+    private void Next()
+    {
+        _index++;
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _picked.Clear();
+        _marks = null;
+    }
+}

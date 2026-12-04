@@ -1,0 +1,210 @@
+@page "/games/spelling-bee"
+@inject SpellingBeeGame Game
+@inject ReviewService Review
+@inject ISpeechService Speech
+
+
+<PageTitle>Spelling Bee · Libreglot</PageTitle>
+
+<PageHeader Title="Spelling Bee" Parent="Minijuegos" ParentHref="games" Subtitle="Escucha la palabra y escríbela sin errores, con todos sus acentos.">
+    <Icon><PencilIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_words is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_words.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras para esa selección.
+        <button class="btn btn-sm" @onclick="() => _words = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _words.Count)
+{
+    <GameSummary Activity="PracticeActivity.SpellingBee" Correct="_correct" Total="_words.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _words = null" />
+}
+else
+{
+    var word = _words[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_words.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-5 text-center">
+            <div class="flex flex-wrap justify-center gap-2">
+                <button class="btn btn-primary btn-lg" @onclick="() => PlayAsync(0.9)" disabled="@_speaking">
+                    @if (_speaking)
+                    {
+                        <span class="loading loading-dots loading-sm"></span>
+                    }
+                    else
+                    {
+                        <SpeakerWaveIcon class="size-6" />
+                    }
+                    Escuchar
+                </button>
+                <button class="btn btn-outline btn-lg" @onclick="() => PlayAsync(SpellingBeeGame.SlowRate)" disabled="@_speaking"><BackwardIcon class="size-5" /> Más lento</button>
+                <button class="btn btn-ghost btn-lg" @onclick="() => _showHint = true" disabled="@(_showHint || _result is not null)"><LightBulbIcon class="size-5" /> Pista</button>
+            </div>
+
+            @if (_speechError is not null)
+            {
+                <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_speechError</div>
+            }
+
+            @if (_showHint || _result is not null)
+            {
+                <p class="flex items-center gap-2 font-light opacity-80">
+                    <LanguageIcon class="size-5" /> <span class="font-semibold">@word.Translation</span>
+                </p>
+            }
+
+            <form class="flex w-full max-w-md flex-col gap-3" @onsubmit="() => SubmitAsync(word)">
+                <input @ref="_input" class="input input-lg w-full text-center font-numeric text-2xl @InputCss" value="@_answer"
+                       @oninput="e => _answer = e.Value?.ToString() ?? string.Empty" readonly="@(_result is not null)"
+                       placeholder="Escribe la palabra..." aria-label="Tu respuesta"
+                       autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />
+                @if (_result is null)
+                {
+                    <button type="submit" class="btn btn-secondary" disabled="@string.IsNullOrWhiteSpace(_answer)"><CheckIcon class="size-5" /> Comprobar</button>
+                }
+            </form>
+
+            @if (_result is not null)
+            {
+                @if (!_result.IsCorrect)
+                {
+                    @* The right spelling on top, what was typed below, letter by letter. *@
+                    <div class="flex flex-wrap justify-center gap-1" aria-label="Comparación letra por letra">
+                        @foreach (var letter in _result.Letters)
+                        {
+                            <span class="inline-flex w-8 flex-col items-center gap-0.5 font-numeric text-xl">
+                                <span class="@ExpectedCss(letter.Status)">@(Show(letter.Expected))</span>
+                                <span class="text-sm @TypedCss(letter.Status)">@(Show(letter.Typed))</span>
+                            </span>
+                        }
+                    </div>
+                }
+                <div class="w-full max-w-md space-y-4">
+                    <AnswerFeedback Correct="_result.IsCorrect" CorrectAnswer="@word.Term" OnNext="NextAsync" />
+                </div>
+            }
+            else
+            {
+                <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                    <kbd class="kbd kbd-xs">Enter</kbd> comprueba y luego pasa a la siguiente palabra.
+                </p>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<VocabularyWord>? _words;
+    private int _index, _correct;
+    private string _answer = "";
+    private bool _showHint, _speaking, _autoPlay, _focus;
+    private string? _speechError;
+    private SpellingResult? _result;
+    private ElementReference _input;
+
+    private string InputCss => _result is null ? "" : _result.IsCorrect ? "input-success" : "input-error";
+
+    private static string Show(char? c) => c is null or ' ' ? "\u00A0" : c.Value.ToString();
+
+    private static string ExpectedCss(SpellingStatus status) => status switch
+    {
+        SpellingStatus.Correct => "typed-ok",
+        SpellingStatus.Extra => "",
+        _ => "typed-bad font-bold underline decoration-2 underline-offset-4"
+    };
+
+    private static string TypedCss(SpellingStatus status) => status switch
+    {
+        SpellingStatus.Correct => "opacity-40",
+        _ => "typed-bad line-through"
+    };
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _words = await Game.CreateRoundAsync(filter);
+        _index = _correct = 0;
+        ResetWord();
+    }
+
+    private void ResetWord()
+    {
+        _answer = "";
+        _result = null;
+        _showHint = false;
+        _speechError = null;
+        _autoPlay = _focus = _words is { Count: > 0 } && _index < _words.Count;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus)
+        {
+            _focus = false;
+            try
+            {
+                await _input.FocusAsync();
+            }
+            catch (Exception) { }
+        }
+
+        if (_autoPlay)
+        {
+            _autoPlay = false;
+            await PlayAsync(0.9);
+            StateHasChanged();
+        }
+    }
+
+    private async Task PlayAsync(double rate)
+    {
+        if (_words is null || _index >= _words.Count) return;
+        _speaking = true;
+        _speechError = null;
+        try
+        {
+            await Speech.SpeakAsync(_words[_index].Term, Course.Target.SpeechLocale, rate);
+        }
+        catch (Exception)
+        {
+            _speechError = "No se pudo reproducir el audio. Usa la pista para seguir jugando.";
+            _showHint = true;
+        }
+        finally
+        {
+            _speaking = false;
+        }
+    }
+
+    private async Task SubmitAsync(VocabularyWord word)
+    {
+        if (_result is not null)
+        {
+            await NextAsync();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_answer)) return;
+
+        _result = SpellingBeeGame.Check(word, _answer);
+        if (_result.IsCorrect) _correct++;
+        await Review.RecordAsync(word, _result.IsCorrect);
+    }
+
+    private Task NextAsync()
+    {
+        _index++;
+        ResetWord();
+        return Task.CompletedTask;
+    }
+}

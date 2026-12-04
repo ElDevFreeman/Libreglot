@@ -106,26 +106,32 @@ else
                         <span class="font-semibold">Resultado</span>
                         <span class="badge badge-lg font-numeric @(_result.IsPerfect ? "badge-success" : "badge-warning")">@_result.Score%</span>
                     </div>
-                    <p class="flex flex-wrap gap-1 text-lg">
+                    @* Each word: the right one on top and, when it differs, what was typed below it. *@
+                    <div class="flex flex-wrap items-start gap-x-1 gap-y-2 text-lg">
                         @foreach (var word in _result.Words)
                         {
-                            switch (word.Status)
-                            {
-                                case WordStatus.Correct:
-                                    <span class="badge badge-success badge-lg">@word.Expected</span>
-                                    break;
-                                case WordStatus.Misspelled:
-                                    <span class="tooltip" data-tip="Escribiste: @word.Typed"><span class="badge badge-error badge-lg">@word.Expected</span></span>
-                                    break;
-                                case WordStatus.Missing:
-                                    <span class="badge badge-warning badge-outline badge-lg" title="Faltó esta palabra">@word.Expected</span>
-                                    break;
-                                case WordStatus.Extra:
-                                    <span class="badge badge-ghost badge-lg line-through" title="Palabra de más">@word.Typed</span>
-                                    break;
-                            }
+                            <span class="inline-flex flex-col items-center gap-0.5">
+                                @switch (word.Status)
+                                {
+                                    case WordStatus.Correct:
+                                        <span class="badge badge-success badge-lg">@word.Expected</span>
+                                        break;
+                                    case WordStatus.Misspelled:
+                                        <span class="badge badge-error badge-lg">@word.Expected</span>
+                                        <span class="text-sm text-error line-through decoration-1" title="Lo que escribiste">@word.Typed</span>
+                                        break;
+                                    case WordStatus.Missing:
+                                        <span class="badge badge-warning badge-outline badge-lg">@word.Expected</span>
+                                        <span class="text-xs font-light text-warning">faltó</span>
+                                        break;
+                                    case WordStatus.Extra:
+                                        <span class="badge badge-ghost badge-lg line-through" title="Palabra de más">@word.Typed</span>
+                                        <span class="text-xs font-light opacity-60">de más</span>
+                                        break;
+                                }
+                            </span>
                         }
-                    </p>
+                    </div>
                     <p class="mt-3 flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> @phrase.Translation</p>
                 </div>
                 <button class="btn btn-primary" @onclick="Next">Siguiente <ArrowRightIcon class="size-5" /></button>

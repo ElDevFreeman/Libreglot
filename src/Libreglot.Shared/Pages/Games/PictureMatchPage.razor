@@ -1,0 +1,191 @@
+@page "/games/picture-match"
+@inject PictureMatchGame Game
+@inject ReviewService Review
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Picture Match · Libreglot</PageTitle>
+
+<PageHeader Title="Picture Match" Parent="Minijuegos" ParentHref="games" Subtitle="@(_mode == PictureMatchMode.PictureToWord ? "Mira el dibujo y elige la palabra correcta." : "Lee la palabra y elige su dibujo.")">
+    <Icon><PhotoIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync">
+        <div class="join" role="group" aria-label="Modo de juego">
+            <button class="btn join-item @(_mode == PictureMatchMode.PictureToWord ? "btn-primary" : "btn-outline")" aria-pressed="@(_mode == PictureMatchMode.PictureToWord)"
+                    @onclick="() => _mode = PictureMatchMode.PictureToWord">
+                <PhotoIcon class="size-5" /> Dibujo a palabra
+            </button>
+            <button class="btn join-item @(_mode == PictureMatchMode.WordToPicture ? "btn-primary" : "btn-outline")" aria-pressed="@(_mode == PictureMatchMode.WordToPicture)"
+                    @onclick="() => _mode = PictureMatchMode.WordToPicture">
+                <LanguageIcon class="size-5" /> Palabra a dibujo
+            </button>
+        </div>
+    </PracticePicker>
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras con dibujo para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.PictureMatch" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
+}
+else
+{
+    var current = _round[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_round.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-6 text-center">
+            @if (_mode == PictureMatchMode.PictureToWord)
+            {
+                <WordPicture Word="current.Word" Class="size-36 md:size-44" />
+                @if (!current.Word.IsExactPicture && current.Word.Description is { } description)
+                {
+                    <p class="flex max-w-md items-center gap-2 text-lg font-light" lang="@Course.Target.Code">
+                        <LightBulbIcon class="size-5 shrink-0" /> @description
+                    </p>
+                }
+
+                <div class="grid w-full max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                    @for (var i = 0; i < current.Options.Count; i++)
+                    {
+                        var option = current.Options[i];
+                        <button class="btn h-auto min-h-14 justify-start gap-3 py-2 text-lg @OptionCss(current, option)" aria-disabled="@(_picked is not null)"
+                                lang="@Course.Target.Code" @onclick="() => PickAsync(current, option)">
+                            <kbd class="kbd kbd-sm hidden md:inline-flex">@(i + 1)</kbd> @option.Term
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="flex items-center gap-2">
+                    <p class="font-display text-4xl" lang="@Course.Target.Code">@current.Word.Term</p>
+                    <SpeakButton Text="@current.Word.Term" />
+                </div>
+                <span class="badge badge-ghost">@current.Word.Topic</span>
+
+                <div class="grid w-full max-w-xl grid-cols-2 gap-3">
+                    @for (var i = 0; i < current.Options.Count; i++)
+                    {
+                        var option = current.Options[i];
+                        <button class="btn relative h-auto flex-col gap-1 p-3 @OptionCss(current, option)" aria-disabled="@(_picked is not null)"
+                                aria-label="@($"Opción {i + 1}")" @onclick="() => PickAsync(current, option)">
+                            <kbd class="kbd kbd-sm absolute left-2 top-2 hidden md:inline-flex">@(i + 1)</kbd>
+                            <WordPicture Word="option" Class="size-20 md:size-28" />
+                            @if (_picked is not null)
+                            {
+                                <span class="text-sm" lang="@Course.Target.Code">@option.Term</span>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+
+            @if (_picked is null)
+            {
+                <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                    Elige con <kbd class="kbd kbd-xs">1</kbd>-<kbd class="kbd kbd-xs">@current.Options.Count</kbd> y pasa a la siguiente con <kbd class="kbd kbd-xs">Enter</kbd>.
+                </p>
+            }
+            else
+            {
+                <div class="w-full max-w-xl space-y-4">
+                    <AnswerFeedback Correct="current.IsCorrect(_picked)" CorrectAnswer="@($"{current.Word.Term} ({current.Word.Translation})")" OnNext="Next" />
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private IReadOnlyList<PictureQuestion>? _round;
+    private PictureMatchMode _mode = PictureMatchMode.PictureToWord;
+    private int _index, _correct;
+    private VocabularyWord? _picked;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<PictureMatchPage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/choice-keys.js");
+        await _keys.InvokeVoidAsync("listen", _self, new[] { "1", "2", "3", "4", "Enter" });
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_round is null || _index >= _round.Count) return;
+        var current = _round[_index];
+
+        if (_picked is not null)
+        {
+            if (key != "Enter") return;
+            Next();
+        }
+        else if (int.TryParse(key, out var n) && n >= 1 && n <= current.Options.Count)
+        {
+            await PickAsync(current, current.Options[n - 1]);
+        }
+        else return;
+
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
+        _index = _correct = 0;
+        _picked = null;
+    }
+
+    private async Task PickAsync(PictureQuestion current, VocabularyWord option)
+    {
+        if (_picked is not null) return;
+        _picked = option;
+        var right = current.IsCorrect(option);
+        if (right) _correct++;
+        await Review.RecordAsync(current.Word, right);
+    }
+
+    private void Next()
+    {
+        _index++;
+        _picked = null;
+    }
+
+    private string OptionCss(PictureQuestion current, VocabularyWord option) =>
+        _picked is null ? "btn-outline"
+        : current.IsCorrect(option) ? "btn-success"
+        : ReferenceEquals(option, _picked) ? "btn-error"
+        : "btn-ghost";
+}

@@ -80,7 +80,7 @@ Con estos verbos se habla **en general**, así que se usa **le / la / l' / les**
 
 ### 4. Las comidas del día
 
-**le petit-déjeuner** (desayuno) · **le déjeuner** (comida, al mediodía) · **le dîner** (cena). ⚠️ En Francia el *déjeuner* es a las 12-13 h, ¡no a las 15 h como en México!
+**le petit-déjeuner** (desayuno) · **le déjeuner** (comida, al mediodía) · **le dîner** (cena). **Ojo:** en Francia el *déjeuner* es a las 12-13 h, ¡no a las 15 h como en México!
 
 ## Pronunciación
 

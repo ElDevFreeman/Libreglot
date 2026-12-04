@@ -1,0 +1,191 @@
+@page "/games/time-attack"
+@inject TimeAttackGame Game
+@inject ReviewService Review
+@inject SoundEffects Sounds
+@implements IAsyncDisposable
+
+<PageTitle>Contrarreloj · Libreglot</PageTitle>
+
+<PageHeader Title="Contrarreloj" Parent="Minijuegos" ParentHref="games" Subtitle="@($"¿Cuántas palabras puedes escribir en {Course.Target.Name.ToLowerInvariant()} en un minuto?")">
+    <Icon><ClockIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_words is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_words.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras para esa selección.
+        <button class="btn btn-sm" @onclick="() => _words = null">Elegir otro</button>
+    </div>
+}
+else if (_finished)
+{
+    <GameSummary Activity="PracticeActivity.TimeAttack" Correct="_score" Total="Math.Max(_attempts, 1)" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _words = null">
+        <div class="stats my-2 shadow">
+            <div class="stat">
+                <div class="stat-title">Puntos</div>
+                <div class="stat-value font-numeric text-primary">@_score</div>
+            </div>
+            <div class="stat">
+                <div class="stat-title">Mejor marca</div>
+                <div class="stat-value flex items-center gap-1 font-numeric"><TrophyIcon class="size-8 text-warning" /> @_best</div>
+            </div>
+        </div>
+        @if (_newBest)
+        {
+            <div class="badge badge-lg badge-warning gap-1"><StarIcon class="size-4" /> ¡Nuevo récord!</div>
+        }
+    </GameSummary>
+}
+else
+{
+    var word = _words[_index % _words.Count];
+
+    <div class="mb-4 flex items-center gap-4">
+        <span class="flex items-center gap-1 font-numeric text-2xl font-bold @(SecondsLeft <= 10 ? "text-error" : "")" aria-live="off">
+            <ClockIcon class="size-6" /> @SecondsLeft
+        </span>
+        <progress class="progress flex-1 @(SecondsLeft <= 10 ? "progress-error" : "progress-primary")" value="@SecondsLeft" max="@((int)TimeAttackGame.Duration.TotalSeconds)"></progress>
+        <span class="badge badge-lg gap-1 font-numeric"><CheckIcon class="size-4 text-success" /> @_score</span>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-4 text-center">
+            @if (word.HasPicture)
+            {
+                <WordPicture Word="word" Class="size-24 md:size-28" />
+            }
+            <p class="font-display text-3xl text-primary md:text-4xl">@word.Translation</p>
+
+            <form class="flex w-full max-w-md flex-col gap-2 sm:flex-row" @onsubmit="SubmitAsync">
+                <input @ref="_input" class="input input-lg w-full" value="@_answer" @oninput="e => _answer = e.Value?.ToString() ?? string.Empty"
+                       placeholder="@($"En {Course.Target.Name.ToLowerInvariant()}...")" aria-label="Tu respuesta"
+                       autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" />
+                <button type="submit" class="btn btn-secondary btn-lg"><CheckIcon class="size-5" /> Enviar</button>
+            </form>
+            <button class="btn btn-ghost btn-sm" @onclick="SkipAsync"><ForwardIcon class="size-4" /> Saltar</button>
+
+            <div class="min-h-12 w-full max-w-md" aria-live="polite">
+                @if (_flash is { } flash)
+                {
+                    <div role="alert" class="alert @(flash.Correct ? "alert-success" : "alert-error") py-2">
+                        @if (flash.Correct)
+                        {
+                            <CheckCircleIcon class="size-5" /> <span>¡Bien! <strong>@flash.Word.Term</strong></span>
+                        }
+                        else
+                        {
+                            <XCircleIcon class="size-5" /> <span>@flash.Word.Translation: <strong>@flash.Word.Term</strong></span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private sealed record Flash(VocabularyWord Word, bool Correct, DateTime Until);
+
+    private static readonly TimeSpan WrongFlash = TimeSpan.FromSeconds(2), RightFlash = TimeSpan.FromSeconds(0.8);
+
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<VocabularyWord>? _words;
+    private int _index, _score, _attempts, _best;
+    private bool _finished, _newBest, _focus;
+    private string _answer = "";
+    private Flash? _flash;
+    private DateTime _endsAt;
+    private Timer? _timer;
+    private ElementReference _input;
+
+    private int SecondsLeft => Math.Max(0, (int)Math.Ceiling((_endsAt - DateTime.UtcNow).TotalSeconds));
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        StopTimer();
+        _filter = filter;
+        _words = await Game.CreateRoundAsync(filter);
+        _index = _score = _attempts = 0;
+        _finished = _newBest = false;
+        _answer = "";
+        _flash = null;
+        if (_words.Count == 0) return;
+
+        _endsAt = DateTime.UtcNow + TimeAttackGame.Duration;
+        _timer = new Timer(_ => InvokeAsync(TickAsync), null, TimeSpan.FromMilliseconds(250), TimeSpan.FromMilliseconds(250));
+        _focus = true;
+    }
+
+    private async Task TickAsync()
+    {
+        if (_timer is null) return;
+        if (_flash is not null && DateTime.UtcNow >= _flash.Until) _flash = null;
+        if (DateTime.UtcNow >= _endsAt) await FinishAsync();
+        StateHasChanged();
+    }
+
+    private async Task FinishAsync()
+    {
+        StopTimer();
+        _finished = true;
+        try
+        {
+            _newBest = await Game.SaveScoreAsync(_score);
+            _best = await Game.GetBestAsync();
+        }
+        catch (Exception)
+        {
+            _best = Math.Max(_best, _score);
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_words is null || _finished || string.IsNullOrWhiteSpace(_answer)) return;
+        await AnswerAsync(TimeAttackGame.Check(_words[_index % _words.Count], _answer));
+    }
+
+    private Task SkipAsync() => _words is null || _finished ? Task.CompletedTask : AnswerAsync(false);
+
+    private async Task AnswerAsync(bool correct)
+    {
+        var word = _words![_index % _words.Count];
+        _attempts++;
+        if (correct) _score++;
+        _flash = new Flash(word, correct, DateTime.UtcNow + (correct ? RightFlash : WrongFlash));
+        _answer = "";
+        _index++;
+        _focus = true;
+        _ = Sounds.PlayAsync(correct ? Sound.Success : Sound.Error);
+        await Review.RecordAsync(word, correct);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus || _words is null || _finished) return;
+        _focus = false;
+        try
+        {
+            await _input.FocusAsync();
+        }
+        catch (Exception) { }
+    }
+
+    private void StopTimer()
+    {
+        _timer?.Dispose();
+        _timer = null;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        StopTimer();
+        return ValueTask.CompletedTask;
+    }
+}

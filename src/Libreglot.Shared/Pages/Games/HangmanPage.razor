@@ -1,0 +1,211 @@
+@page "/games/hangman"
+@inject HangmanGame Game
+@inject ReviewService Review
+@inject SoundEffects Sounds
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Hangman · Libreglot</PageTitle>
+
+<PageHeader Title="Hangman" Parent="Minijuegos" ParentHref="games" Subtitle="Adivina la palabra letra por letra antes de quedarte sin vidas.">
+    <Icon><LifebuoyIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.Hangman" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
+}
+else
+{
+    var puzzle = _round[_index];
+    var term = puzzle.Word.Term;
+
+    <div class="mb-4 flex items-center gap-4">
+        <progress class="progress progress-primary flex-1" value="@_index" max="@_round.Count"></progress>
+        <span class="flex gap-0.5" role="img" aria-label="@($"{puzzle.Lives} vidas")">
+            @for (var i = 0; i < HangmanPuzzle.MaxLives; i++)
+            {
+                if (i < puzzle.Lives)
+                {
+                    <Blazor.Heroicons.Solid.HeartIcon class="size-5 text-error" />
+                }
+                else
+                {
+                    <HeartIcon class="size-5 opacity-30" />
+                }
+            }
+        </span>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-5 text-center">
+            <div class="flex flex-col items-center gap-2">
+                @if (puzzle.Word.HasPicture)
+                {
+                    <WordPicture Word="puzzle.Word" Class="size-20 md:size-24" />
+                }
+                <p class="flex items-center gap-2 font-light opacity-70">
+                    <LightBulbIcon class="size-5" /> <span class="font-semibold">@puzzle.Word.Translation</span>
+                    <span class="badge badge-ghost">@puzzle.Word.Topic</span>
+                </p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-x-4 gap-y-3" aria-label="Palabra" aria-live="polite">
+                @foreach (var (start, length) in Words(term))
+                {
+                    <span class="flex gap-1">
+                        @for (var i = start; i < start + length; i++)
+                        {
+                            var c = term[i];
+                            var shown = puzzle.IsRevealed(i);
+                            var missed = puzzle.IsLost && !GuessedLetter(puzzle, c);
+                            if (!HangmanPuzzle.IsGuessable(c))
+                            {
+                                <span class="flex h-12 w-4 items-end justify-center font-numeric text-2xl md:text-3xl">@c</span>
+                            }
+                            else
+                            {
+                                <span class="flex h-12 w-8 items-end justify-center border-b-4 font-numeric text-2xl uppercase md:w-10 md:text-3xl @(missed ? "border-error text-error" : "border-base-300")">
+                                    @(shown ? c : ' ')
+                                </span>
+                            }
+                        }
+                    </span>
+                }
+            </div>
+
+            @if (puzzle.IsOver)
+            {
+                <div class="w-full space-y-4">
+                    <AnswerFeedback Correct="puzzle.IsWon" CorrectAnswer="@term" OnNext="Next" />
+                </div>
+            }
+            else
+            {
+                <div class="grid w-full max-w-lg grid-cols-7 gap-1 sm:gap-2">
+                    @foreach (var letter in Alphabet)
+                    {
+                        var key = letter;
+                        var used = puzzle.WasGuessed(key);
+                        var hit = used && Hits(puzzle, key);
+                        <button data-letter class="btn btn-sm h-11 px-0 font-numeric text-lg uppercase sm:btn-md @(used ? (hit ? "btn-success" : "btn-ghost opacity-40") : "btn-outline")"
+                                disabled="@used" aria-label="@($"Letra {key}")" @onclick="() => GuessAsync(key)">
+                            @key
+                        </button>
+                    }
+                </div>
+                <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                    También puedes escribir las letras con el teclado. Los acentos no hacen falta.
+                </p>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private static readonly char[] Alphabet = "abcdefghijklmnopqrstuvwxyz".ToCharArray();
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<HangmanPuzzle>? _round;
+    private int _index, _correct;
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<HangmanPage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/keys.js");
+        await _keys.InvokeVoidAsync("listen", _self);
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_round is null || _index >= _round.Count) return;
+        var puzzle = _round[_index];
+
+        if (puzzle.IsOver)
+        {
+            if (key != "Enter") return;
+            Next();
+        }
+        else if (key.Length == 1 && char.IsLetter(key[0]))
+        {
+            if (!await GuessAsync(key[0])) return;
+        }
+        else return;
+
+        StateHasChanged();
+    }
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
+        _index = _correct = 0;
+    }
+
+    private async Task<bool> GuessAsync(char letter)
+    {
+        var puzzle = _round![_index];
+        var outcome = puzzle.Guess(letter);
+        if (outcome is GuessOutcome.Ignored or GuessOutcome.Repeated) return false;
+
+        if (puzzle.IsOver)
+        {
+            if (puzzle.IsWon) _correct++;
+            await Review.RecordAsync(puzzle.Word, puzzle.IsWon);
+        }
+        else
+        {
+            await Sounds.PlayAsync(outcome == GuessOutcome.Hit ? Sound.Tap : Sound.Untap);
+        }
+        return true;
+    }
+
+    private void Next() => _index++;
+
+    private static bool Hits(HangmanPuzzle puzzle, char letter) =>
+        puzzle.Word.Term.Any(c => HangmanGame.Fold(c).Contains(letter));
+
+    private static bool GuessedLetter(HangmanPuzzle puzzle, char c) =>
+        HangmanGame.Fold(c).Any(puzzle.Guessed.Contains);
+
+    // Each word of the term stays on one line.
+    private static IEnumerable<(int Start, int Length)> Words(string term)
+    {
+        var start = 0;
+        for (var i = 0; i <= term.Length; i++)
+        {
+            if (i < term.Length && term[i] != ' ') continue;
+            if (i > start) yield return (start, i - start);
+            start = i + 1;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+}

@@ -43,3 +43,30 @@ El verbo vuelve a su **forma base**:
 ## Palabras clave
 
 *yesterday · last week · two days ago · in 2010 · when I was a child*
+
+## Practica
+
+**1. Escribe el pasado del verbo regular.**
+a) work → ______ · b) live → ______ · c) study → ______ · d) stop → ______
+
+**2. Escribe el pasado del verbo irregular.**
+a) go → ______ · b) eat → ______ · c) see → ______ · d) buy → ______
+
+**3. Completa en pasado.**
+a) I ______ a movie yesterday. (watch) · b) She ______ to London in 2019. (go) · c) We ______ pizza last night. (eat)
+
+**4. Escribe la forma negativa.**
+a) I went to the party. · b) She bought a car. · c) They played football.
+
+**5. Corrige el error.**
+a) I didn't went to school. · b) Did you saw that? · c) She studyed English.
+
+<details><summary>Respuestas</summary>
+
+1. a) worked · b) lived · c) studied · d) stopped
+2. a) went · b) ate · c) saw · d) bought
+3. a) watched · b) went · c) ate
+4. a) I didn't go to the party. · b) She didn't buy a car. · c) They didn't play football.
+5. a) I didn't go to school. · b) Did you see that? · c) She studied English.
+
+</details>

@@ -20,15 +20,18 @@ public static class DependencyInjection
         services.AddSingleton<DictationChecker>();
         services.AddScoped<CourseService>();
         services.AddScoped<DictationService>();
-        services.AddScoped<IrregularVerbGame>();
-        services.AddScoped<WordScrambleGame>();
-        services.AddScoped<SentenceBuilderGame>();
-        services.AddScoped<MemoryMatchGame>();
+        // Every minigame: a "...Game" class in Libreglot.Application.Games.
+        foreach (var game in typeof(DependencyInjection).Assembly.GetTypes()
+                     .Where(t => t is { IsClass: true, IsAbstract: false, Namespace: "Libreglot.Application.Games" } && t.Name.EndsWith("Game", StringComparison.Ordinal)))
+            services.TryAddScoped(game);
         services.AddScoped<LessonService>();
+        services.AddScoped<LessonPracticeService>();
         services.AddScoped<ProgressService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<Words.WordPracticeService>();
         services.AddScoped<Songs.SongService>();
+        services.AddSingleton<Speaking.SpeakingChecker>();
+        services.AddScoped<Speaking.SpeakingService>();
         return services;
     }
 }

@@ -1,0 +1,210 @@
+@page "/games/listen-pick"
+@inject ListenPickGame Game
+@inject ReviewService Review
+@inject ISpeechService Speech
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Listen &amp; Pick · Libreglot</PageTitle>
+
+<PageHeader Title="Listen & Pick" Parent="Minijuegos" ParentHref="games" Subtitle="Escucha la palabra y elige su dibujo.">
+    <Icon><SpeakerWaveIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras con dibujo para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.ListenPick" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
+}
+else
+{
+    var current = _round[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_round.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-6 text-center">
+            <button class="btn btn-circle btn-primary size-20" disabled="@_speaking" @onclick="() => SayAsync(current, 0.9)" aria-label="Escuchar otra vez" title="Escuchar otra vez">
+                @if (_speaking)
+                {
+                    <span class="loading loading-dots loading-md"></span>
+                }
+                else
+                {
+                    <SpeakerWaveIcon class="size-10" />
+                }
+            </button>
+            <button class="btn btn-ghost btn-sm" disabled="@_speaking" @onclick="() => SayAsync(current, 0.6)">
+                <ArrowPathIcon class="size-4" /> Más despacio
+            </button>
+
+            @if (_speechFailed)
+            {
+                <div role="alert" class="alert alert-warning max-w-xl">
+                    <ExclamationTriangleIcon class="size-5" />
+                    <span>No se pudo reproducir el audio. Revisa que tu dispositivo tenga una voz para @Course.Target.Name.ToLowerInvariant().</span>
+                </div>
+            }
+
+            <div class="grid w-full max-w-xl grid-cols-2 gap-3">
+                @for (var i = 0; i < current.Options.Count; i++)
+                {
+                    var option = current.Options[i];
+                    <button class="btn relative h-auto flex-col gap-1 p-3 @OptionCss(current, option)" aria-disabled="@(_picked is not null)"
+                            aria-label="@($"Opción {i + 1}")" @onclick="() => PickAsync(current, option)">
+                        <kbd class="kbd kbd-sm absolute left-2 top-2 hidden md:inline-flex">@(i + 1)</kbd>
+                        <WordPicture Word="option" Class="size-20 md:size-28" />
+                        @if (_picked is not null)
+                        {
+                            <span class="text-sm" lang="@Course.Target.Code">@option.Term</span>
+                        }
+                    </button>
+                }
+            </div>
+
+            @if (_picked is null)
+            {
+                <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                    Elige con <kbd class="kbd kbd-xs">1</kbd>-<kbd class="kbd kbd-xs">@current.Options.Count</kbd> y pasa a la siguiente con <kbd class="kbd kbd-xs">Enter</kbd>.
+                </p>
+            }
+            else
+            {
+                <div class="w-full max-w-xl space-y-4">
+                    <AnswerFeedback Correct="current.IsCorrect(_picked)" CorrectAnswer="@($"{current.Word.Term} ({current.Word.Translation})")" OnNext="Next" />
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private IReadOnlyList<PictureQuestion>? _round;
+    private int _index, _correct;
+    private VocabularyWord? _picked;
+    private bool _speaking, _speechFailed;
+    private int _spokenIndex = -1;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<ListenPickPage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/choice-keys.js");
+            await _keys.InvokeVoidAsync("listen", _self, new[] { "1", "2", "3", "4", "Enter", " " });
+        }
+
+        // Each new word is said once as soon as it's on screen.
+        if (_round is not null && _index < _round.Count && _spokenIndex != _index)
+        {
+            _spokenIndex = _index;
+            await SayAsync(_round[_index], 0.9);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_round is null || _index >= _round.Count) return;
+        var current = _round[_index];
+
+        if (key == " ")
+        {
+            if (!_speaking) await SayAsync(current, 0.9);
+            return;
+        }
+
+        if (_picked is not null)
+        {
+            if (key != "Enter") return;
+            Next();
+        }
+        else if (int.TryParse(key, out var n) && n >= 1 && n <= current.Options.Count)
+        {
+            await PickAsync(current, current.Options[n - 1]);
+        }
+        else return;
+
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+
+    private async Task SayAsync(PictureQuestion current, double rate)
+    {
+        _speaking = true;
+        StateHasChanged();
+        try
+        {
+            await Speech.SpeakAsync(current.Word.Term, Course.Target.SpeechLocale, rate);
+            _speechFailed = false;
+        }
+        catch (Exception)
+        {
+            _speechFailed = true;
+        }
+        finally
+        {
+            _speaking = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
+        _index = _correct = 0;
+        _spokenIndex = -1;
+        _picked = null;
+    }
+
+    private async Task PickAsync(PictureQuestion current, VocabularyWord option)
+    {
+        if (_picked is not null) return;
+        _picked = option;
+        var right = current.IsCorrect(option);
+        if (right) _correct++;
+        await Review.RecordAsync(current.Word, right);
+    }
+
+    private void Next()
+    {
+        _index++;
+        _picked = null;
+    }
+
+    private string OptionCss(PictureQuestion current, VocabularyWord option) =>
+        _picked is null ? "btn-outline"
+        : current.IsCorrect(option) ? "btn-success"
+        : ReferenceEquals(option, _picked) ? "btn-error"
+        : "btn-ghost";
+}

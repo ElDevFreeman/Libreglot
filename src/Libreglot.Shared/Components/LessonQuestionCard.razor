@@ -1,0 +1,165 @@
+@inject SoundEffects Sounds
+
+@* One question made from a lesson (LessonPracticeService). Reports the answer once; the parent moves on through OnNext. *@
+<div class="flex flex-col items-center gap-5 text-center">
+    <p class="text-sm font-light opacity-60">@Question.Instruction</p>
+
+    @if (Question.Image is { } image)
+    {
+        <img src="_content/Libreglot.Shared/img/words/@(image).svg" alt="" class="word-picture size-24 select-none md:size-28" draggable="false" />
+    }
+
+    @if (Question.Kind == LessonQuestionKind.Order)
+    {
+        <p class="badge badge-ghost badge-lg">@Question.Prompt</p>
+        <div class="flex min-h-16 w-full max-w-xl flex-wrap justify-center gap-2 rounded-box border-2 border-dashed p-3 @AnswerCss" lang="@Course.Target.Code">
+            @foreach (var pos in _picked)
+            {
+                var p = pos;
+                <button type="button" class="btn btn-primary btn-sm normal-case" disabled="@(_correct is not null)" @onclick="() => UnpickAsync(p)">@Question.Options[p]</button>
+            }
+        </div>
+        <div class="flex flex-wrap justify-center gap-2" lang="@Course.Target.Code">
+            @for (var i = 0; i < Question.Options.Count; i++)
+            {
+                var pos = i;
+                var used = _picked.Contains(pos);
+                <button type="button" class="btn btn-outline btn-sm normal-case transition @(used ? "invisible" : "")"
+                        disabled="@(used || _correct is not null)" @onclick="() => PickAsync(pos)">
+                    @Question.Options[pos]
+                </button>
+            }
+        </div>
+        @if (_correct is null)
+        {
+            <div class="flex gap-2">
+                <button class="btn btn-ghost" @onclick="UndoAsync" disabled="@(_picked.Count == 0)"><BackspaceIcon class="size-5" /> Borrar</button>
+                <button class="btn btn-secondary" @onclick="() => AnswerAsync(Ordered)" disabled="@(_picked.Count != Question.Options.Count)"><CheckIcon class="size-5" /> Comprobar</button>
+            </div>
+        }
+    }
+    else
+    {
+        @if (Question.HasGap)
+        {
+            <p class="max-w-xl font-display text-2xl leading-relaxed md:text-3xl" lang="@Course.Target.Code">
+                @Question.Before<span class="mx-1 inline-block min-w-16 border-b-2 border-dashed px-1 @GapCss">@(_correct is null ? "\u00a0" : Question.Answer)</span>@Question.After
+            </p>
+        }
+        else
+        {
+            <p class="max-w-xl font-display text-3xl text-primary md:text-4xl">@Question.Prompt</p>
+        }
+
+        @if (Question.Options.Count > 0)
+        {
+            <div class="grid w-full max-w-lg gap-2 sm:grid-cols-2">
+                @foreach (var option in Question.Options)
+                {
+                    <button class="btn btn-lg h-auto min-h-14 py-2 normal-case @OptionCss(option)" aria-disabled="@(_correct is not null)" @onclick="() => AnswerAsync(option)">
+                        @option
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <form class="w-full max-w-md" @onsubmit="() => AnswerAsync(_text)">
+                <input class="input input-lg w-full text-center" @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
+                       placeholder="Escribe tu respuesta" autocomplete="off" autocapitalize="off" spellcheck="false" lang="@Course.Target.Code" aria-label="Tu respuesta" />
+            </form>
+            @if (_correct is null)
+            {
+                <button class="btn btn-secondary" @onclick="() => AnswerAsync(_text)" disabled="@string.IsNullOrWhiteSpace(_text)"><CheckIcon class="size-5" /> Comprobar</button>
+            }
+        }
+    }
+
+    @if (_correct is not null)
+    {
+        <div class="w-full max-w-lg space-y-3">
+            @if (Question.Speak is { } speak)
+            {
+                <div class="flex items-center justify-center gap-2">
+                    <span class="text-sm font-light opacity-70" lang="@Course.Target.Code">@speak</span>
+                    <SpeakButton Text="@speak" />
+                </div>
+            }
+            <AnswerFeedback Correct="_correct.Value" CorrectAnswer="@Question.Answer" OnNext="OnNext" />
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    [Parameter, EditorRequired] public LessonQuestion Question { get; set; } = default!;
+
+    /// <summary>Called once with whether the answer was right.</summary>
+    [Parameter] public EventCallback<bool> OnAnswered { get; set; }
+    [Parameter] public EventCallback OnNext { get; set; }
+
+    private readonly List<int> _picked = [];
+    private LessonQuestion? _shown;
+    private string _text = "";
+    private string? _chosen;
+    private bool? _correct;
+
+    private string Ordered => string.Join(' ', _picked.Select(p => Question.Options[p]));
+
+    private string AnswerCss => _correct switch
+    {
+        true => "border-success bg-success/10",
+        false => "border-error bg-error/10",
+        null => "border-base-300"
+    };
+
+    private string GapCss => _correct switch
+    {
+        true => "border-success text-success",
+        false => "border-error text-error",
+        null => "border-primary"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Question)) return;
+        _shown = Question;
+        _picked.Clear();
+        _text = "";
+        _chosen = null;
+        _correct = null;
+    }
+
+    private string OptionCss(string option)
+    {
+        // Answered: locked but not disabled, so the colors still show which one was right.
+        if (_correct is null) return "btn-outline";
+        if (option == Question.Answer) return "btn-success pointer-events-none";
+        return option == _chosen ? "btn-error pointer-events-none" : "btn-outline pointer-events-none opacity-50";
+    }
+
+    private async Task AnswerAsync(string? answer)
+    {
+        if (_correct is not null || string.IsNullOrWhiteSpace(answer)) return;
+        _chosen = answer;
+        _correct = Question.Options.Count > 0 && Question.Kind == LessonQuestionKind.Choose
+            ? answer == Question.Answer
+            : LessonPracticeService.Check(Question, answer);
+        await OnAnswered.InvokeAsync(_correct.Value);
+    }
+
+    private Task PickAsync(int pos)
+    {
+        _picked.Add(pos);
+        return Sounds.PlayAsync(Sound.Tap);
+    }
+
+    private Task UnpickAsync(int pos)
+    {
+        _picked.Remove(pos);
+        return Sounds.PlayAsync(Sound.Untap);
+    }
+
+    private Task UndoAsync() => UnpickAsync(_picked[^1]);
+}

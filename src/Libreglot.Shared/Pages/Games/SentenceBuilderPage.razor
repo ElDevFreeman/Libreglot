@@ -22,7 +22,7 @@ else if (_round.Count == 0)
 }
 else if (_index >= _round.Count)
 {
-    <GameSummary Activity="PracticeActivity.SentenceBuilder" Correct="_correct" Total="_round.Count" OnRestart="() => _round = null" />
+    <GameSummary Activity="PracticeActivity.SentenceBuilder" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
 }
 else
 {

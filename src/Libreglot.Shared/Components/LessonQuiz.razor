@@ -1,0 +1,65 @@
+@inject ReviewService Review
+
+@* A round of LessonQuestions: progress, one card at a time, then the score. Mistakes on vocabulary go to the review. *@
+@if (_questions is null)
+{
+    <span class="loading loading-dots loading-md"></span>
+}
+else if (_questions.Count == 0)
+{
+    <p class="font-light opacity-70">No hay ejercicios para esta parte.</p>
+}
+else if (_index >= _questions.Count)
+{
+    <div class="flex flex-col items-center gap-2 py-2 text-center">
+        <p class="font-numeric text-5xl font-bold @(Passed ? "text-success" : "text-warning")">@_correct / @_questions.Count</p>
+        <p class="font-light opacity-70">@(Passed ? "¡Muy bien! Ya dominas esta parte." : "Vuelve a leerla y prueba otra vez: lo que falles del vocabulario vuelve en el Repaso.")</p>
+        <SessionRecorder Activity="PracticeActivity.LessonQuiz" Correct="_correct" Total="_questions.Count" />
+        <div class="mt-2 flex flex-wrap justify-center gap-2">
+            <button class="btn btn-primary" @onclick="RestartAsync"><ArrowPathIcon class="size-5" /> Otra vez</button>
+            @if (OnClose.HasDelegate)
+            {
+                <button class="btn btn-ghost" @onclick="OnClose">Cerrar</button>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="mb-4 flex items-center gap-3">
+        <progress class="progress progress-primary w-full" value="@_index" max="@_questions.Count"></progress>
+        <span class="font-numeric text-sm opacity-60">@(_index + 1)/@_questions.Count</span>
+        @if (OnClose.HasDelegate)
+        {
+            <button class="btn btn-circle btn-ghost btn-sm" @onclick="OnClose" aria-label="Cerrar" title="Cerrar"><XMarkIcon class="size-5" /></button>
+        }
+    </div>
+    <LessonQuestionCard Question="_questions[_index]" OnAnswered="AnsweredAsync" OnNext="() => _index++" />
+}
+
+@code {
+    /// <summary>Makes a new round (called again on "Otra vez").</summary>
+    [Parameter, EditorRequired] public Func<Task<IReadOnlyList<LessonQuestion>>> Create { get; set; } = default!;
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private IReadOnlyList<LessonQuestion>? _questions;
+    private int _index, _correct;
+
+    private bool Passed => _correct * 10 >= _questions!.Count * 8;
+
+    protected override Task OnInitializedAsync() => RestartAsync();
+
+    private async Task RestartAsync()
+    {
+        _questions = null;
+        _questions = await Create();
+        _index = _correct = 0;
+    }
+
+    private async Task AnsweredAsync(bool correct)
+    {
+        if (correct) _correct++;
+        if (_questions![_index].Word is { } word) await Review.RecordAsync(word, correct);
+    }
+}

@@ -1,0 +1,35 @@
+{
+  "persons": ["I", "you", "he/she", "we", "you", "they"],
+  "tenses": [
+    { "id": "present", "name": "Presente simple", "level": "A1", "unit": 1 },
+    { "id": "past", "name": "Pasado simple", "level": "A1", "unit": 34 }
+  ],
+  "verbs": [
+    { "verb": "be", "level": "A1", "translation": "ser / estar", "tenses": { "present": ["am", "are", "is", "are", "are", "are"], "past": ["was", "were", "was", "were", "were", "were"] } },
+    { "verb": "have", "level": "A1", "translation": "tener", "tenses": { "present": ["have", "have", "has", "have", "have", "have"], "past": ["had", "had", "had", "had", "had", "had"] } },
+    { "verb": "do", "level": "A1", "translation": "hacer", "tenses": { "present": ["do", "do", "does", "do", "do", "do"], "past": ["did", "did", "did", "did", "did", "did"] } },
+    { "verb": "go", "level": "A1", "translation": "ir", "tenses": { "present": ["go", "go", "goes", "go", "go", "go"], "past": ["went", "went", "went", "went", "went", "went"] } },
+    { "verb": "like", "level": "A1", "translation": "gustar", "tenses": { "present": ["like", "like", "likes", "like", "like", "like"], "past": ["liked", "liked", "liked", "liked", "liked", "liked"] } },
+    { "verb": "live", "level": "A1", "translation": "vivir", "tenses": { "present": ["live", "live", "lives", "live", "live", "live"], "past": ["lived", "lived", "lived", "lived", "lived", "lived"] } },
+    { "verb": "work", "level": "A1", "translation": "trabajar", "tenses": { "present": ["work", "work", "works", "work", "work", "work"], "past": ["worked", "worked", "worked", "worked", "worked", "worked"] } },
+    { "verb": "play", "level": "A1", "translation": "jugar / tocar", "tenses": { "present": ["play", "play", "plays", "play", "play", "play"], "past": ["played", "played", "played", "played", "played", "played"] } },
+    { "verb": "watch", "level": "A1", "translation": "ver / mirar", "tenses": { "present": ["watch", "watch", "watches", "watch", "watch", "watch"], "past": ["watched", "watched", "watched", "watched", "watched", "watched"] } },
+    { "verb": "study", "level": "A1", "translation": "estudiar", "tenses": { "present": ["study", "study", "studies", "study", "study", "study"], "past": ["studied", "studied", "studied", "studied", "studied", "studied"] } },
+    { "verb": "eat", "level": "A1", "translation": "comer", "tenses": { "present": ["eat", "eat", "eats", "eat", "eat", "eat"], "past": ["ate", "ate", "ate", "ate", "ate", "ate"] } },
+    { "verb": "drink", "level": "A1", "translation": "beber / tomar", "tenses": { "present": ["drink", "drink", "drinks", "drink", "drink", "drink"], "past": ["drank", "drank", "drank", "drank", "drank", "drank"] } },
+    { "verb": "speak", "level": "A1", "translation": "hablar", "tenses": { "present": ["speak", "speak", "speaks", "speak", "speak", "speak"], "past": ["spoke", "spoke", "spoke", "spoke", "spoke", "spoke"] } },
+    { "verb": "want", "level": "A1", "translation": "querer", "tenses": { "present": ["want", "want", "wants", "want", "want", "want"], "past": ["wanted", "wanted", "wanted", "wanted", "wanted", "wanted"] } },
+    { "verb": "need", "level": "A1", "translation": "necesitar", "tenses": { "present": ["need", "need", "needs", "need", "need", "need"], "past": ["needed", "needed", "needed", "needed", "needed", "needed"] } },
+    { "verb": "know", "level": "A1", "translation": "saber / conocer", "tenses": { "present": ["know", "know", "knows", "know", "know", "know"], "past": ["knew", "knew", "knew", "knew", "knew", "knew"] } },
+    { "verb": "come", "level": "A1", "translation": "venir", "tenses": { "present": ["come", "come", "comes", "come", "come", "come"], "past": ["came", "came", "came", "came", "came", "came"] } },
+    { "verb": "see", "level": "A1", "translation": "ver", "tenses": { "present": ["see", "see", "sees", "see", "see", "see"], "past": ["saw", "saw", "saw", "saw", "saw", "saw"] } },
+    { "verb": "make", "level": "A1", "translation": "hacer / preparar", "tenses": { "present": ["make", "make", "makes", "make", "make", "make"], "past": ["made", "made", "made", "made", "made", "made"] } },
+    { "verb": "get", "level": "A1", "translation": "conseguir / recibir", "tenses": { "present": ["get", "get", "gets", "get", "get", "get"], "past": ["got", "got", "got", "got", "got", "got"] } },
+    { "verb": "read", "level": "A1", "translation": "leer", "tenses": { "present": ["read", "read", "reads", "read", "read", "read"], "past": ["read", "read", "read", "read", "read", "read"] } },
+    { "verb": "write", "level": "A1", "translation": "escribir", "tenses": { "present": ["write", "write", "writes", "write", "write", "write"], "past": ["wrote", "wrote", "wrote", "wrote", "wrote", "wrote"] } },
+    { "verb": "take", "level": "A1", "translation": "tomar / llevar", "tenses": { "present": ["take", "take", "takes", "take", "take", "take"], "past": ["took", "took", "took", "took", "took", "took"] } },
+    { "verb": "buy", "level": "A1", "translation": "comprar", "tenses": { "present": ["buy", "buy", "buys", "buy", "buy", "buy"], "past": ["bought", "bought", "bought", "bought", "bought", "bought"] } },
+    { "verb": "call", "level": "A1", "translation": "llamar", "tenses": { "present": ["call", "call", "calls", "call", "call", "call"], "past": ["called", "called", "called", "called", "called", "called"] } },
+    { "verb": "cook", "level": "A1", "translation": "cocinar", "tenses": { "present": ["cook", "cook", "cooks", "cook", "cook", "cook"], "past": ["cooked", "cooked", "cooked", "cooked", "cooked", "cooked"] } }
+  ]
+}

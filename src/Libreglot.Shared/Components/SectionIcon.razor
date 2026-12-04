@@ -1,0 +1,26 @@
+@switch (Kind)
+{
+    case LessonSectionKind.Scene:
+        <FilmIcon class="@Class" />
+        break;
+    case LessonSectionKind.Vocabulary:
+        <LanguageIcon class="@Class" />
+        break;
+    case LessonSectionKind.Phrases:
+        <ChatBubbleLeftRightIcon class="@Class" />
+        break;
+    case LessonSectionKind.Pronunciation:
+        <SpeakerWaveIcon class="@Class" />
+        break;
+    case LessonSectionKind.Practice:
+        <PencilSquareIcon class="@Class" />
+        break;
+    default:
+        <BookOpenIcon class="@Class" />
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public LessonSectionKind Kind { get; set; }
+    [Parameter] public string? Class { get; set; }
+}

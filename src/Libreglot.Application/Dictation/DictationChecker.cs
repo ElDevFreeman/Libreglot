@@ -30,65 +30,18 @@ public sealed class DictationChecker
         var expectedWords = DictationText.Words(expected);
         var typedWords = DictationText.Words(typed);
 
-        var words = Align(expectedWords, typedWords);
+        var expectedNorm = expectedWords.Select(DictationText.Normalize).ToList();
+        var typedNorm = typedWords.Select(DictationText.Normalize).ToList();
+        var optional = Enumerable.Range(0, expectedWords.Count).Select(i => DictationText.EndsSentence(expectedWords, i)).ToList();
 
-        var correct = words.Count(w => w.Status == WordStatus.Correct);
-        var total = Math.Max(expectedWords.Count, 1) + words.Count(w => w.Status == WordStatus.Extra);
-        var score = (int)Math.Round(correct * 100.0 / total);
+        var words = WordAlignment.Align(expectedWords.Count, typedWords.Count,
+                (i, j) => DictationText.Matches(expectedNorm[i], typedNorm[j], optional[i]))
+            .Select(w => new WordResult(
+                w.Expected is { } e ? expectedWords[e] : null,
+                w.Actual is { } a ? typedWords[a] : null,
+                w.Status))
+            .ToList();
 
-        return new DictationResult(words, score);
-    }
-
-    private static List<WordResult> Align(IReadOnlyList<string> expected, IReadOnlyList<string> typed)
-    {
-        int n = expected.Count, m = typed.Count;
-        var expectedNorm = expected.Select(DictationText.Normalize).ToList();
-        var typedNorm = typed.Select(DictationText.Normalize).ToList();
-        var optional = Enumerable.Range(0, n).Select(i => DictationText.EndsSentence(expected, i)).ToList();
-        bool Same(int i, int j) => DictationText.Matches(expectedNorm[i], typedNorm[j], optional[i]);
-
-        var cost = new int[n + 1, m + 1];
-
-        for (var i = 0; i <= n; i++) cost[i, 0] = i;
-        for (var j = 0; j <= m; j++) cost[0, j] = j;
-
-        for (var i = 1; i <= n; i++)
-        for (var j = 1; j <= m; j++)
-        {
-            var substitution = Same(i - 1, j - 1) ? 0 : 1;
-            cost[i, j] = Math.Min(
-                Math.Min(cost[i - 1, j] + 1, cost[i, j - 1] + 1),
-                cost[i - 1, j - 1] + substitution);
-        }
-
-        var result = new List<WordResult>();
-        int x = n, y = m;
-        while (x > 0 || y > 0)
-        {
-            if (x > 0 && y > 0)
-            {
-                var same = Same(x - 1, y - 1);
-                if (cost[x, y] == cost[x - 1, y - 1] + (same ? 0 : 1))
-                {
-                    result.Add(new WordResult(expected[x - 1], typed[y - 1], same ? WordStatus.Correct : WordStatus.Misspelled));
-                    x--; y--;
-                    continue;
-                }
-            }
-
-            if (x > 0 && cost[x, y] == cost[x - 1, y] + 1)
-            {
-                result.Add(new WordResult(expected[x - 1], null, WordStatus.Missing));
-                x--;
-            }
-            else
-            {
-                result.Add(new WordResult(null, typed[y - 1], WordStatus.Extra));
-                y--;
-            }
-        }
-
-        result.Reverse();
-        return result;
+        return new DictationResult(words, WordAlignment.Score(words));
     }
 }

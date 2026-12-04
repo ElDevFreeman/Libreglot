@@ -16,8 +16,10 @@ public static class DependencyInjection
         services.AddSingleton<ILessonRepository, ContentLessonRepository>();
         services.AddSingleton<IIrregularVerbRepository, ContentIrregularVerbRepository>();
         services.AddSingleton<IVocabularyRepository, ContentVocabularyRepository>();
+        services.AddSingleton<ILessonPictureRepository, ContentLessonPictureRepository>();
         services.AddSingleton<IDictationRepository, ContentDictationRepository>();
         services.AddSingleton<ISentenceRepository, ContentSentenceRepository>();
+        services.AddSingleton<IVerbConjugationRepository, ContentVerbConjugationRepository>();
         return services;
     }
 }

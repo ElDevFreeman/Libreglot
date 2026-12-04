@@ -1,0 +1,169 @@
+@page "/games/true-or-false"
+@inject TrueOrFalseGame Game
+@inject ReviewService Review
+@inject SoundEffects Sounds
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>True or False · Libreglot</PageTitle>
+
+<PageHeader Title="True or False" Parent="Minijuegos" ParentHref="games" Subtitle="¿La palabra corresponde al dibujo? Responde lo más rápido que puedas.">
+    <Icon><ScaleIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay palabras con dibujo para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.TrueOrFalse" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null">
+        <p class="flex items-center gap-1 font-light opacity-70">
+            <FireIcon class="size-5 text-warning" /> Mejor racha: <span class="font-numeric font-bold">@_bestStreak</span>
+        </p>
+    </GameSummary>
+}
+else
+{
+    var current = _round[_index];
+
+    <div class="mb-4 flex items-center gap-3">
+        <progress class="progress progress-primary flex-1" value="@_index" max="@_round.Count"></progress>
+        <span class="badge badge-lg gap-1 font-numeric @(_streak > 0 ? "badge-warning" : "badge-ghost")" title="Racha" aria-label="@($"Racha: {_streak}")">
+            <FireIcon class="size-4" /> @_streak
+        </span>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center gap-6 text-center">
+            <WordPicture Word="current.Word" Class="size-36 md:size-44" />
+            @if (!current.Word.IsExactPicture && current.Word.Description is { } description)
+            {
+                <p class="flex max-w-md items-center gap-2 font-light opacity-80" lang="@Course.Target.Code">
+                    <LightBulbIcon class="size-5 shrink-0" /> @description
+                </p>
+            }
+            <div class="flex items-center gap-2">
+                <p class="font-display text-4xl" lang="@Course.Target.Code">@current.Shown.Term</p>
+                <SpeakButton Text="@current.Shown.Term" />
+            </div>
+
+            @if (_answer is null)
+            {
+                <div class="grid w-full max-w-md grid-cols-2 gap-3">
+                    <button class="btn btn-success btn-lg" @onclick="() => AnswerAsync(current, true)">
+                        <CheckIcon class="size-6" /> Verdadero
+                    </button>
+                    <button class="btn btn-error btn-lg" @onclick="() => AnswerAsync(current, false)">
+                        <XMarkIcon class="size-6" /> Falso
+                    </button>
+                </div>
+                <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                    Responde con <kbd class="kbd kbd-xs">V</kbd> o <kbd class="kbd kbd-xs">F</kbd> (también <kbd class="kbd kbd-xs"><ArrowLeftIcon class="size-3" /></kbd> <kbd class="kbd kbd-xs"><ArrowRightIcon class="size-3" /></kbd>) y sigue con <kbd class="kbd kbd-xs">Enter</kbd>.
+                </p>
+            }
+            else
+            {
+                <div class="w-full max-w-md space-y-4">
+                    <AnswerFeedback Correct="TrueOrFalseGame.Check(current, _answer.Value)" CorrectAnswer="@Explanation(current)" OnNext="Next" />
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private IReadOnlyList<TrueOrFalseStatement>? _round;
+    private int _index, _correct, _streak, _bestStreak;
+    private bool? _answer;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<TrueOrFalsePage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/choice-keys.js");
+        await _keys.InvokeVoidAsync("listen", _self, new[] { "v", "f", "ArrowLeft", "ArrowRight", "Enter" });
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_round is null || _index >= _round.Count) return;
+        var current = _round[_index];
+
+        if (_answer is not null)
+        {
+            if (key != "Enter") return;
+            Next();
+        }
+        else if (key is "v" or "ArrowLeft") await AnswerAsync(current, true);
+        else if (key is "f" or "ArrowRight") await AnswerAsync(current, false);
+        else return;
+
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
+        _index = _correct = _streak = _bestStreak = 0;
+        _answer = null;
+    }
+
+    private async Task AnswerAsync(TrueOrFalseStatement current, bool answer)
+    {
+        if (_answer is not null) return;
+        _answer = answer;
+
+        if (TrueOrFalseGame.Check(current, answer))
+        {
+            _correct++;
+            _streak++;
+            _bestStreak = Math.Max(_bestStreak, _streak);
+            if (_streak % 5 == 0) await Sounds.PlayAsync(Sound.Streak);
+        }
+        else
+        {
+            _streak = 0;
+            await Review.RecordAsync(current.Word, false);
+        }
+    }
+
+    private void Next()
+    {
+        _index++;
+        _answer = null;
+    }
+
+    private static string Explanation(TrueOrFalseStatement s) =>
+        s.IsTrue ? $"Verdadero, es «{s.Word.Term}» ({s.Word.Translation})"
+        : $"Falso, el dibujo es «{s.Word.Term}» ({s.Word.Translation})";
+}

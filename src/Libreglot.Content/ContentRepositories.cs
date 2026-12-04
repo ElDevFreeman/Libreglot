@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Lessons;
 using Libreglot.Domain.Courses;
 using Libreglot.Domain.Entities;
 using Libreglot.Domain.Enums;
-using Markdig;
 
 namespace Libreglot.Content;
 
@@ -33,11 +33,8 @@ internal sealed class ContentCourseCatalog(ContentStore store) : ICourseCatalog
 
 internal sealed class ContentLessonRepository(ContentStore store) : ILessonRepository
 {
-    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions()
-        .Build();
-
     private readonly ConcurrentDictionary<string, string?> _html = new();
+    private readonly ConcurrentDictionary<string, LessonDocument?> _documents = new();
 
     public Task<IReadOnlyList<Lesson>> GetAllAsync(string courseId, CancellationToken ct = default) => LoadAsync(courseId, ct);
 
@@ -50,7 +47,16 @@ internal sealed class ContentLessonRepository(ContentStore store) : ILessonRepos
         if (_html.TryGetValue(key, out var html)) return html;
 
         var md = await store.ReadTextAsync(courseId, $"lessons/{slug}.md", ct);
-        return _html[key] = md is null ? null : Markdown.ToHtml(md, Pipeline);
+        return _html[key] = md is null ? null : LessonParser.ToHtml(md);
+    }
+
+    public async Task<LessonDocument?> GetDocumentAsync(string courseId, string slug, CancellationToken ct = default)
+    {
+        var key = $"{courseId}/{slug}";
+        if (_documents.TryGetValue(key, out var document)) return document;
+
+        var md = await store.ReadTextAsync(courseId, $"lessons/{slug}.md", ct);
+        return _documents[key] = md is null ? null : LessonParser.Parse(md);
     }
 
     // Order in lessons.json is the order shown to the learner.
@@ -84,6 +90,14 @@ internal sealed class ContentVocabularyRepository(ContentStore store) : IVocabul
         (await store.ReadListAsync<VocabularyDto>(courseId, "vocabulary.json", ct))
             .Select(w => new VocabularyWord(w.Term, w.Translation ?? "", w.Topic ?? "", w.Level, w.Unit, w.Image, w.Description, w.Exact))
             .ToList();
+}
+
+internal sealed class ContentLessonPictureRepository(ContentStore store) : ILessonPictureRepository
+{
+    public async Task<IReadOnlyDictionary<string, string>> GetAllAsync(string courseId, CancellationToken ct = default) =>
+        (await store.ReadListAsync<LessonPictureDto>(courseId, "lesson-pictures.json", ct))
+            .GroupBy(p => p.Term)
+            .ToDictionary(g => g.Key, g => g.Last().Image.Trim().ToLowerInvariant());
 }
 
 internal sealed class ContentIrregularVerbRepository(ContentStore store) : IIrregularVerbRepository

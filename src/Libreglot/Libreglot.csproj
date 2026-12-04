@@ -70,6 +70,11 @@
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+    <!-- SpeechToText for the pronunciation practice (Android, iOS, Mac; Windows uses WindowsSpeechRecognizer). -->
+    <PackageReference Include="CommunityToolkit.Maui.Core" Version="16.0.0" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <Compile Remove="Services\MauiSpeechRecognizer.cs" />
   </ItemGroup>
 
   <!-- Address of Libreglot.Api; without one the app keeps the progress on the device only.

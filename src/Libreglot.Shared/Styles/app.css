@@ -102,6 +102,11 @@
     top: var(--titlebar-h);
     height: auto;
   }
+
+  /* The page's scrollbar starts below the strip, not next to the window buttons. */
+  &::-webkit-scrollbar-track {
+    margin-top: var(--titlebar-h);
+  }
 }
 
 /* Safe area for notched devices (MAUI) */
@@ -420,6 +425,11 @@
   .audio-wave.playing > span { height: 70%; }
 }
 
+/* The song page uses more of a wide window than the rest: the video and the exercise sit side by side. */
+main:has(.song-page) {
+  max-width: 90rem;
+}
+
 /* Song trophies (TrophyBadge): bronze, silver, gold and a shining platinum. */
 .trophy {
   display: inline-flex;
@@ -448,7 +458,31 @@
   to { background-position: -150% 0; }
 }
 
-/* Karaoke: the line being sung stands out; the sung words fill in. */
+/* Word tiles dragged into place (js/tiles.js). touch-action: none so a finger drags the tile instead of scrolling. */
+[data-tiles] [data-tile]:not(:disabled) { touch-action: none; cursor: grab; }
+.tile-dragging { opacity: 0.3; }
+.tile-ghost {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  margin: 0;
+  cursor: grabbing;
+  box-shadow: 0 0.5rem 1.25rem color-mix(in oklab, black 35%, transparent);
+  rotate: -3deg;
+}
+.tile-caret {
+  position: fixed;
+  z-index: 99;
+  width: 3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: var(--color-primary);
+}
+
+/* Karaoke: the line being sung stands out; the sung words fill in. The edges fade so lines slide in and out. */
+.karaoke-box {
+  mask-image: linear-gradient(to bottom, transparent, black 1.5rem, black calc(100% - 4rem), transparent);
+}
 .karaoke-line { transition: opacity 0.3s, transform 0.3s; opacity: 0.45; transform-origin: left center; }
 .karaoke-line.sung { opacity: 0.7; }
 .karaoke-line.current { opacity: 1; transform: scale(1.04); }
@@ -529,4 +563,14 @@
 
 .blazor-error-boundary::after {
   content: "An error has occurred.";
+}
+
+/* Lessons: the tables as cards and the subsections underlined (tips and notes are daisyUI alerts). */
+.lesson-prose table {
+  @apply overflow-hidden rounded-box border border-base-300;
+}
+.lesson-prose thead { @apply bg-base-200; }
+.lesson-prose th, .lesson-prose td { @apply px-3 py-2; }
+.lesson-prose h3 {
+  @apply flex items-center gap-2 border-b border-base-300 pb-1;
 }

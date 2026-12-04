@@ -1,0 +1,194 @@
+@page "/games/word-search"
+@inject WordSearchGame Game
+@inject ReviewService Review
+@inject SoundEffects Sounds
+
+<PageTitle>Sopa de letras · Libreglot</PageTitle>
+
+<PageHeader Title="Sopa de letras" Parent="Minijuegos" ParentHref="games" Subtitle="Toca la primera y la última letra de cada palabra escondida.">
+    <Icon><MagnifyingGlassIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_puzzle is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_puzzle.Words.Count < 3)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay suficientes palabras para esa selección.
+        <button class="btn btn-sm" @onclick="() => _puzzle = null">Elegir otro</button>
+    </div>
+}
+else if (_finished)
+{
+    <GameSummary Activity="PracticeActivity.WordSearch" Correct="_found" Total="_puzzle.Words.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _puzzle = null">
+        <div class="my-2 flex flex-wrap justify-center gap-2">
+            @foreach (var word in _puzzle.Words)
+            {
+                <span class="badge badge-lg @(_givenUp.Contains(word) ? "badge-ghost" : "badge-success")">@word.Word.Term</span>
+            }
+        </div>
+    </GameSummary>
+}
+else
+{
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div class="mx-auto w-full max-w-md shrink-0">
+            <div class="grid select-none gap-0.5 rounded-box bg-base-100 p-2 shadow" style="grid-template-columns: repeat(@_puzzle.Size, minmax(0, 1fr));"
+                 role="grid" aria-label="Sopa de letras">
+                @for (var r = 0; r < _puzzle.Size; r++)
+                {
+                    for (var c = 0; c < _puzzle.Size; c++)
+                    {
+                        var cell = new GridCell(r, c);
+                        <button type="button" class="@CellCss(cell)" @onclick="() => TapAsync(cell)" disabled="@(_givenUp.Count > 0)" aria-label="@($"Fila {r + 1}, columna {c + 1}: {_puzzle[r, c]}")">
+                            @_puzzle[r, c]
+                        </button>
+                    }
+                }
+            </div>
+            <p class="mt-2 text-center text-sm font-light opacity-70" aria-live="polite">
+                @if (_wrong)
+                {
+                    <span class="text-error">Ahí no hay ninguna palabra. Vuelve a intentarlo.</span>
+                }
+                else if (_first is not null)
+                {
+                    @("Ahora toca la última letra.")
+                }
+                else
+                {
+                    @("Las palabras van de izquierda a derecha, hacia abajo o en diagonal.")
+                }
+            </p>
+        </div>
+
+        <div class="flex-1">
+            <div class="mb-3 flex items-center justify-between">
+                <span class="font-semibold">Encontradas: <span class="font-numeric">@_puzzle.FoundCount / @_puzzle.Words.Count</span></span>
+                @if (_givenUp.Count > 0)
+                {
+                    <button class="btn btn-primary btn-sm" @onclick="() => _finished = true">Ver resultado <ArrowRightIcon class="size-4" /></button>
+                }
+                else
+                {
+                    <button class="btn btn-ghost btn-sm" @onclick="GiveUpAsync"><FlagIcon class="size-4" /> Me rindo</button>
+                }
+            </div>
+            <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                @for (var i = 0; i < _puzzle.Words.Count; i++)
+                {
+                    var word = _puzzle.Words[i];
+                    var found = _puzzle.IsFound(word);
+                    <li class="@($"flex items-center gap-3 rounded-box p-2 {(found ? Colors[i % Colors.Length] : "bg-base-100 shadow-sm")}")">
+                        @if (word.Word.HasPicture)
+                        {
+                            <WordPicture Word="word.Word" Class="size-10 shrink-0" />
+                        }
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-light">@word.Word.Translation</p>
+                            @if (found)
+                            {
+                                <p class="@($"font-semibold {(_givenUp.Contains(word) ? "italic opacity-60" : "")}")" lang="@Course.Target.Code">@word.Word.Term</p>
+                            }
+                            else
+                            {
+                                <p class="font-numeric tracking-widest opacity-50">@(new string('_', word.Letters.Length))</p>
+                            }
+                        </div>
+                        @if (found)
+                        {
+                            <SpeakButton Text="@word.Word.Term" Class="btn-sm" />
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    // One color per word, so crossing words stay distinguishable.
+    private static readonly string[] Colors =
+    [
+        "bg-primary/30", "bg-secondary/30", "bg-accent/30", "bg-info/30",
+        "bg-success/30", "bg-warning/30", "bg-error/30", "bg-neutral/20"
+    ];
+
+    private WordSearchPuzzle? _puzzle;
+    private PracticeFilter _filter = PracticeFilter.All;
+    private GridCell? _first;
+    private bool _wrong;
+    private bool _finished;
+    private int _found;
+    private IReadOnlyList<HiddenWord> _givenUp = [];
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _puzzle = await Game.CreateAsync(filter);
+        _first = null;
+        _wrong = _finished = false;
+        _found = 0;
+        _givenUp = [];
+    }
+
+    private string CellCss(GridCell cell)
+    {
+        var css = "flex aspect-square items-center justify-center rounded font-numeric text-base font-semibold uppercase transition sm:text-lg ";
+        if (_first == cell) return css + "bg-primary text-primary-content scale-110";
+
+        for (var i = _puzzle!.Words.Count - 1; i >= 0; i--)
+            if (_puzzle.FoundCells(_puzzle.Words[i]) is { } cells && cells.Contains(cell))
+                return css + Colors[i % Colors.Length];
+
+        return css + "hover:bg-base-200";
+    }
+
+    private async Task TapAsync(GridCell cell)
+    {
+        _wrong = false;
+        if (_first is not { } first)
+        {
+            _first = cell;
+            await Sounds.PlayAsync(Sound.Tap);
+            return;
+        }
+
+        _first = null;
+        if (first == cell)
+        {
+            await Sounds.PlayAsync(Sound.Untap);
+            return;
+        }
+
+        if (_puzzle!.TryFind(first, cell) is not { } word)
+        {
+            _wrong = true;
+            await Sounds.PlayAsync(Sound.Error);
+            return;
+        }
+
+        _found++;
+        await Review.RecordAsync(word.Word, true);
+        if (_puzzle.IsComplete)
+        {
+            _finished = true;
+            return;
+        }
+        await Sounds.PlayAsync(Sound.Match);
+    }
+
+    private async Task GiveUpAsync()
+    {
+        _givenUp = _puzzle!.RevealAll();
+        foreach (var word in _givenUp) await Review.RecordAsync(word.Word, false);
+        _first = null;
+        _wrong = false;
+        if (_givenUp.Count == 0) _finished = true;
+        else await Sounds.PlayAsync(Sound.Untap);
+    }
+}

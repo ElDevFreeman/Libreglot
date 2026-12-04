@@ -5,7 +5,7 @@ using Libreglot.Domain.Enums;
 
 namespace Libreglot.Application.Lessons;
 
-public sealed record LessonDetail(Lesson Lesson, string Html);
+public sealed record LessonDetail(Lesson Lesson, LessonDocument Document, Lesson? Previous = null, Lesson? Next = null);
 
 public sealed class LessonService(ILessonRepository repository, CourseService courses)
 {
@@ -26,10 +26,13 @@ public sealed class LessonService(ILessonRepository repository, CourseService co
     public async Task<LessonDetail?> GetLessonAsync(string slug, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
-        var lesson = await repository.GetBySlugAsync(course.Id, slug, ct);
-        if (lesson is null) return null;
+        var lessons = await repository.GetAllAsync(course.Id, ct);
+        var index = lessons.ToList().FindIndex(l => l.Slug == slug);
+        if (index < 0) return null;
 
-        var html = await repository.GetContentHtmlAsync(course.Id, slug, ct);
-        return html is null ? null : new LessonDetail(lesson, html);
+        var document = await repository.GetDocumentAsync(course.Id, slug, ct);
+        return document is null
+            ? null
+            : new LessonDetail(lessons[index], document, index > 0 ? lessons[index - 1] : null, index + 1 < lessons.Count ? lessons[index + 1] : null);
     }
 }

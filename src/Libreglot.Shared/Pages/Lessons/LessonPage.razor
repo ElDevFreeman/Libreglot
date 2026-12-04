@@ -1,7 +1,8 @@
 @page "/lessons/{Slug}"
+@implements IAsyncDisposable
 @inject LessonService Lessons
-@inject WordPracticeService Words
-@inject ReviewService Review
+@inject LessonPracticeService Practice
+@inject IJSRuntime JS
 
 <PageTitle>@(_detail?.Lesson.Title ?? "Lección") · Libreglot</PageTitle>
 
@@ -22,90 +23,374 @@ else if (_detail is null)
 }
 else
 {
-    <article class="card bg-base-100 shadow">
-        <div class="card-body">
-            <div class="flex gap-2">
-                <LevelBadge Level="_detail.Lesson.Level" />
-                <span class="badge badge-ghost">@_detail.Lesson.Category</span>
-            </div>
-            <div class="prose max-w-none prose-headings:font-display prose-headings:font-bold prose-table:my-2">
-                @((MarkupString)_detail.Html)
-            </div>
-        </div>
-    </article>
+    var doc = _detail.Document;
+    var lesson = _detail.Lesson;
 
-    @if (_quiz is { Count: > 0 })
-    {
-        <section class="card mt-6 bg-base-100 shadow" aria-labelledby="quiz-title">
-            <div class="card-body">
-                <h2 id="quiz-title" class="card-title font-display text-2xl"><ClipboardDocumentCheckIcon class="size-7 text-primary" /> Comprueba lo que aprendiste</h2>
-                @if (!_quizStarted)
+    <header class="card mb-6 overflow-hidden bg-gradient-to-br from-primary/15 via-base-100 to-secondary/10 shadow">
+        <div class="card-body flex-col gap-6 md:flex-row md:items-center">
+            <div class="flex-1 space-y-3">
+                <div class="flex flex-wrap gap-2">
+                    <LevelBadge Level="lesson.Level" />
+                    @if (lesson.Unit is { } unit)
+                    {
+                        <span class="badge badge-outline font-numeric">Unidad @unit</span>
+                    }
+                    <span class="badge badge-ghost">@CategoryName(lesson.Category)</span>
+                </div>
+                <h1 class="font-display text-3xl font-bold md:text-4xl" lang="@Course.Target.Code">@(doc.Title == "" ? lesson.Title : doc.Title)</h1>
+                @if (doc.IntroHtml != "")
                 {
-                    <p class="font-light opacity-70">@_quiz.Count ejercicios con las palabras de esta unidad. Lo que falles vuelve en el Repaso.</p>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach (var word in _quiz.Select(e => e.Word))
+                    <div class="prose max-w-none font-light opacity-80">@((MarkupString)doc.IntroHtml)</div>
+                }
+                else if (lesson.Summary != "")
+                {
+                    <p class="font-light opacity-80">@lesson.Summary</p>
+                }
+                <div class="flex flex-wrap gap-4 pt-1 text-sm">
+                    <span class="flex items-center gap-1 opacity-70"><BookOpenIcon class="size-4" /> @doc.Sections.Count partes</span>
+                    @if (doc.Practice is { } practice)
+                    {
+                        <span class="flex items-center gap-1 opacity-70"><PencilSquareIcon class="size-4" /> @practice.Exercises.Count ejercicios</span>
+                    }
+                    @if (_phraseCount > 0)
+                    {
+                        <span class="flex items-center gap-1 opacity-70"><LanguageIcon class="size-4" /> @_phraseCount palabras y frases</span>
+                    }
+                </div>
+                <div class="flex flex-wrap gap-2 pt-2">
+                    <button class="btn btn-primary" @onclick="StartLessonQuizAsync"><PlayIcon class="size-5" /> Practicar toda la lección</button>
+                    @if (doc.Practice is { } p)
+                    {
+                        <button class="btn btn-outline" @onclick="() => ScrollToAsync(p.Id)"><PencilSquareIcon class="size-5" /> Ir a los ejercicios</button>
+                    }
+                </div>
+            </div>
+            <Illustration Name="@IllustrationFor(lesson.Category)" Class="hidden w-56 shrink-0 md:block lg:w-64" />
+        </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav class="hidden lg:block" aria-label="Partes de la lección">
+            <div class="sticky top-6 space-y-1 rounded-box bg-base-100 p-3 shadow">
+                <p class="px-2 pb-1 text-xs font-bold uppercase tracking-wider opacity-50">En esta lección</p>
+                @foreach (var section in doc.Sections)
+                {
+                    <button class="flex w-full items-center gap-2 rounded-field px-2 py-1.5 text-left text-sm transition hover:bg-base-200 @(_current == section.Id ? "bg-primary/10 font-medium text-primary" : "")"
+                            @onclick="() => ScrollToAsync(section.Id)">
+                        <SectionIcon Kind="section.Kind" Class="size-5 shrink-0" />
+                        <span class="truncate">@section.Title</span>
+                    </button>
+                }
+                <button class="flex w-full items-center gap-2 rounded-field px-2 py-1.5 text-left text-sm transition hover:bg-base-200 @(_current == QuizId ? "bg-primary/10 font-medium text-primary" : "")"
+                        @onclick="() => ScrollToAsync(QuizId)">
+                    <ClipboardDocumentCheckIcon class="size-5 shrink-0" />
+                    <span class="truncate">Repaso final</span>
+                </button>
+            </div>
+        </nav>
+
+        <div class="min-w-0 space-y-6">
+            @* Small screens: the index as chips. *@
+            <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:hidden">
+                @foreach (var section in doc.Sections)
+                {
+                    <button class="btn btn-sm shrink-0 bg-base-100" @onclick="() => ScrollToAsync(section.Id)">
+                        <SectionIcon Kind="section.Kind" Class="size-4" /> @section.Title
+                    </button>
+                }
+            </div>
+
+            @foreach (var section in doc.Sections)
+            {
+                var s = section;
+                <section id="@s.Id" class="card scroll-mt-24 bg-base-100 shadow" aria-labelledby="@($"{s.Id}-title")">
+                    <div class="card-body gap-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl @ToneOf(s.Kind)">
+                                <SectionIcon Kind="s.Kind" Class="size-7" />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-bold uppercase tracking-wider opacity-50">@KindName(s.Kind)</p>
+                                <h2 id="@($"{s.Id}-title")" class="font-display text-2xl font-bold">@s.Title</h2>
+                            </div>
+                            @if (LessonPracticeService.CanPractice(s))
+                            {
+                                <button class="btn btn-sm @(_practicing == s.Id ? "btn-ghost" : "btn-secondary btn-soft")" @onclick="() => TogglePractice(s.Id)">
+                                    <AcademicCapIcon class="size-4" /> @(_practicing == s.Id ? "Ocultar práctica" : "Practicar esta parte")
+                                </button>
+                            }
+                        </div>
+
+                        @foreach (var block in s.Blocks)
                         {
-                            <span class="badge badge-outline" lang="@Course.Target.Code">@word.Term</span>
+                            switch (block)
+                            {
+                                case DialogueBlock dialogue:
+                                    <div class="rounded-box bg-base-200/60 p-3 md:p-4" lang="@Course.Target.Code">
+                                        @foreach (var line in dialogue.Lines)
+                                        {
+                                            var side = SpeakerIndex(s, line.Speaker);
+                                            <div class="chat @(side % 2 == 0 ? "chat-start" : "chat-end")">
+                                                <div class="chat-image avatar avatar-placeholder">
+                                                    <div class="w-9 rounded-full @AvatarTone(side)"><span class="text-sm font-bold">@line.Speaker[..1]</span></div>
+                                                </div>
+                                                <div class="chat-header text-xs opacity-60">@line.Speaker</div>
+                                                <div class="chat-bubble @(side % 2 == 0 ? "chat-bubble-primary" : "") flex items-center gap-1">
+                                                    <span>@((MarkupString)line.Html)</span>
+                                                    <SpeakButton Text="@line.Text" Class="btn-xs -mr-1 shrink-0" />
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                    break;
+                                case PhraseBlock phrases:
+                                    <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                                        @foreach (var phrase in phrases.Phrases)
+                                        {
+                                            <div class="flex items-center gap-3 rounded-box border border-base-300 p-2 pr-1">
+                                                @if (_pictures.GetValueOrDefault(phrase.Term) is { } picture)
+                                                {
+                                                    <img src="_content/Libreglot.Shared/img/words/@(picture.Image).svg" alt="" class="word-picture select-none size-12 shrink-0" draggable="false" />
+                                                }
+                                                else
+                                                {
+                                                    <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-base-200 font-display text-lg font-bold opacity-50">@phrase.Term[..1].ToUpperInvariant()</span>
+                                                }
+                                                <div class="min-w-0 flex-1">
+                                                    <p class="font-medium leading-tight" lang="@Course.Target.Code">@phrase.Term</p>
+                                                    <p class="text-sm font-light leading-tight opacity-70">@phrase.Translation</p>
+                                                </div>
+                                                <SpeakButton Text="@phrase.Term" Class="btn-sm shrink-0" />
+                                            </div>
+                                        }
+                                    </div>
+                                    break;
+                                case PracticeBlock exercises:
+                                    <PracticeExercises Exercises="exercises.Exercises" />
+                                    break;
+                                case CalloutBlock callout:
+                                    <div role="note" class="alert items-start text-base shadow-sm @CalloutCss(callout.Kind)">
+                                        @switch (callout.Kind)
+                                        {
+                                            case CalloutKind.Tip:
+                                                <LightBulbIcon class="size-6 shrink-0" />
+                                                break;
+                                            case CalloutKind.Warning:
+                                                <ExclamationTriangleIcon class="size-6 shrink-0" />
+                                                break;
+                                            default:
+                                                <InformationCircleIcon class="size-6 shrink-0" />
+                                                break;
+                                        }
+                                        <div class="min-w-0 flex-1 leading-relaxed [&_del]:opacity-70 [&_p+p]:mt-1">@((MarkupString)callout.Html)</div>
+                                    </div>
+                                    break;
+                                case HtmlBlock html:
+                                    <div class="lesson-prose prose max-w-none prose-headings:font-display prose-headings:font-bold prose-table:my-2">
+                                        @((MarkupString)html.Html)
+                                    </div>
+                                    break;
+                            }
+                        }
+
+                        @if (_practicing == s.Id)
+                        {
+                            <div class="rounded-box border-2 border-secondary/40 bg-secondary/5 p-4 md:p-6">
+                                <p class="mb-4 flex items-center gap-2 font-display text-lg font-bold"><AcademicCapIcon class="size-6 text-secondary" /> Practica: @s.Title</p>
+                                <LessonQuiz Create="() => Practice.CreateForSectionAsync(s)" OnClose="() => _practicing = null" />
+                            </div>
                         }
                     </div>
-                    <div class="card-actions mt-2">
-                        <button class="btn btn-primary" @onclick="() => _quizStarted = true"><PlayIcon class="size-5" /> Empezar</button>
-                    </div>
-                }
-                else if (_quizIndex >= _quiz.Count)
+                </section>
+            }
+
+            <section id="@QuizId" class="card scroll-mt-24 bg-base-100 shadow" aria-labelledby="quiz-title">
+                <div class="card-body">
+                    <h2 id="quiz-title" class="card-title font-display text-2xl"><ClipboardDocumentCheckIcon class="size-7 text-primary" /> Repaso final</h2>
+                    @if (!_quizStarted)
+                    {
+                        <p class="font-light opacity-70">@LessonPracticeService.LessonCount ejercicios con un poco de cada parte de la lección. Lo que falles del vocabulario vuelve en el Repaso.</p>
+                        <div class="card-actions mt-2">
+                            <button class="btn btn-primary" @onclick="() => _quizStarted = true"><PlayIcon class="size-5" /> Empezar</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <LessonQuiz @key="_quizRound" Create="() => Practice.CreateForLessonAsync(lesson, doc)" />
+                    }
+                </div>
+            </section>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                @if (_detail.Previous is { } previous)
                 {
-                    <div class="flex flex-col items-center gap-2 text-center">
-                        <p class="font-numeric text-5xl font-bold text-success">@_quizCorrect / @_quiz.Count</p>
-                        <p class="font-light opacity-70">@QuizMessage</p>
-                        <SessionRecorder Activity="PracticeActivity.LessonQuiz" Correct="_quizCorrect" Total="_quiz.Count" />
-                        <button class="btn btn-primary mt-2" @onclick="RestartQuizAsync"><ArrowPathIcon class="size-5" /> Otra vez</button>
-                    </div>
+                    <a href="@($"lessons/{previous.Slug}")" class="card bg-base-100 shadow transition hover:shadow-md">
+                        <div class="card-body flex-row items-center gap-3 p-4">
+                            <ArrowLeftIcon class="size-5 shrink-0 opacity-60" />
+                            <div class="min-w-0"><p class="text-xs opacity-60">Anterior</p><p class="truncate font-medium">@previous.Title</p></div>
+                        </div>
+                    </a>
                 }
                 else
                 {
-                    <progress class="progress progress-primary mb-4 w-full" value="@_quizIndex" max="@_quiz.Count"></progress>
-                    <WordExerciseCard Exercise="_quiz[_quizIndex]" OnAnswered="QuizAnsweredAsync" OnNext="() => _quizIndex++" />
+                    <span></span>
+                }
+                @if (_detail.Next is { } next)
+                {
+                    <a href="@($"lessons/{next.Slug}")" class="card bg-base-100 shadow transition hover:shadow-md">
+                        <div class="card-body flex-row items-center justify-end gap-3 p-4 text-right">
+                            <div class="min-w-0"><p class="text-xs opacity-60">Siguiente</p><p class="truncate font-medium">@next.Title</p></div>
+                            <ArrowRightIcon class="size-5 shrink-0 opacity-60" />
+                        </div>
+                    </a>
                 }
             </div>
-        </section>
-    }
+        </div>
+    </div>
 }
 
 @code {
+    private const string QuizId = "repaso-final";
+
     [Parameter] public string Slug { get; set; } = "";
 
     [CascadingParameter] public Course Course { get; set; } = default!;
 
     private LessonDetail? _detail;
     private bool _loading = true;
-    private IReadOnlyList<WordExercise>? _quiz;
-    private bool _quizStarted;
-    private int _quizIndex, _quizCorrect;
-
-    private string QuizMessage => _quizCorrect * 10 >= _quiz!.Count * 8
-        ? "¡Muy bien! Ya dominas el vocabulario de esta unidad."
-        : "Sigue practicando: las palabras que fallaste aparecerán en el Repaso.";
+    private IReadOnlyDictionary<string, LessonPicture> _pictures = new Dictionary<string, LessonPicture>();
+    private int _phraseCount;
+    private string? _practicing, _current;
+    private bool _quizStarted, _watch;
+    private int _quizRound;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<LessonPage>? _self;
 
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _detail = await Lessons.GetLessonAsync(Slug);
+        _pictures = _detail is null ? new Dictionary<string, LessonPicture>() : await Practice.GetPicturesAsync(_detail.Document);
+        _phraseCount = _detail?.Document.Sections.Sum(s => s.Phrases.Count) ?? 0;
+        _practicing = null;
+        _current = _detail?.Document.Sections.FirstOrDefault()?.Id;
+        _quizStarted = false;
         _loading = false;
-        await RestartQuizAsync(started: false);
+        _watch = true;
     }
 
-    private async Task RestartQuizAsync() => await RestartQuizAsync(started: true);
-
-    private async Task RestartQuizAsync(bool started)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _quiz = _detail is null ? null : await Words.CreateLessonQuizAsync(_detail.Lesson);
-        _quizStarted = started;
-        _quizIndex = _quizCorrect = 0;
+        if (!_watch || _detail is null) return;
+        _watch = false;
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/lesson.js");
+            _self ??= DotNetObjectReference.Create(this);
+            var ids = _detail.Document.Sections.Select(s => s.Id).Append(QuizId).ToArray();
+            await _module.InvokeVoidAsync("watchSections", _self, ids);
+        }
+        catch (JSException)
+        {
+            // Only the highlight in the index is lost.
+        }
     }
 
-    private async Task QuizAnsweredAsync(bool correct)
+    [JSInvokable]
+    public void OnSectionVisible(string id)
     {
-        if (correct) _quizCorrect++;
-        await Review.RecordAsync(_quiz![_quizIndex].Word, correct);
+        if (_current == id) return;
+        _current = id;
+        StateHasChanged();
+    }
+
+    private async Task ScrollToAsync(string id)
+    {
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/lesson.js");
+        await _module.InvokeVoidAsync("scrollToSection", id);
+    }
+
+    private void TogglePractice(string id) => _practicing = _practicing == id ? null : id;
+
+    private async Task StartLessonQuizAsync()
+    {
+        _quizStarted = true;
+        _quizRound++;
+        StateHasChanged();
+        await ScrollToAsync(QuizId);
+    }
+
+    // Speakers keep their side of the chat in the order they first talk.
+    private static int SpeakerIndex(LessonSection section, string speaker) =>
+        section.Dialogue.Select(l => l.Speaker).Distinct().ToList().IndexOf(speaker);
+
+    private static string AvatarTone(int index) => (index % 4) switch
+    {
+        0 => "bg-primary text-primary-content",
+        1 => "bg-secondary text-secondary-content",
+        2 => "bg-accent text-accent-content",
+        _ => "bg-neutral text-neutral-content"
+    };
+
+    private static string ToneOf(LessonSectionKind kind) => kind switch
+    {
+        LessonSectionKind.Scene => "bg-accent/15 text-accent",
+        LessonSectionKind.Vocabulary => "bg-secondary/15 text-secondary",
+        LessonSectionKind.Phrases => "bg-info/15 text-info",
+        LessonSectionKind.Pronunciation => "bg-warning/15 text-warning",
+        LessonSectionKind.Practice => "bg-success/15 text-success",
+        _ => "bg-primary/15 text-primary"
+    };
+
+    private static string CalloutCss(CalloutKind kind) => kind switch
+    {
+        CalloutKind.Tip => "alert-warning",
+        CalloutKind.Warning => "alert-error",
+        _ => "alert-info"
+    };
+
+    private static string KindName(LessonSectionKind kind) => kind switch
+    {
+        LessonSectionKind.Scene => "Escucha y lee",
+        LessonSectionKind.Vocabulary => "Palabras",
+        LessonSectionKind.Phrases => "Para usar ya",
+        LessonSectionKind.Pronunciation => "Suena así",
+        LessonSectionKind.Practice => "Escribe y comprueba",
+        _ => "Cómo funciona"
+    };
+
+    private static string CategoryName(LessonCategory category) => category switch
+    {
+        LessonCategory.Verbs => "Verbos",
+        LessonCategory.Tenses => "Tiempos verbales",
+        LessonCategory.Nouns => "Sustantivos",
+        LessonCategory.Adjectives => "Adjetivos",
+        LessonCategory.Prepositions => "Preposiciones",
+        LessonCategory.Pronunciation => "Pronunciación",
+        _ => "Vocabulario"
+    };
+
+    private static string IllustrationFor(LessonCategory category) => category switch
+    {
+        LessonCategory.Pronunciation => "woman-laptop-chatting",
+        LessonCategory.Vocabulary => "people-connecting",
+        LessonCategory.Tenses or LessonCategory.Verbs => "man-question-marks",
+        _ => "woman-tutoring-classroom"
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("unwatch");
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+        _self?.Dispose();
     }
 }

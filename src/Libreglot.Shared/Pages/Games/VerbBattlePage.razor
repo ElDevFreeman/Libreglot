@@ -1,0 +1,143 @@
+@page "/games/verb-battle"
+@inject VerbBattleGame Game
+
+<PageTitle>Verb Battle · Libreglot</PageTitle>
+
+<PageHeader Title="Verb Battle" Parent="Minijuegos" ParentHref="games" Subtitle="Conjuga el verbo en la persona y el tiempo que se piden.">
+    <Icon><FireIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" UnitLabel="Hasta la unidad" AllUnitsLabel="Todo el nivel" Title="¿Hasta dónde has estudiado?" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> Todavía no hay verbos para conjugar hasta ese punto.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.VerbBattle" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null">
+        <p class="flex items-center gap-1 font-light opacity-70"><FireIcon class="size-5 text-warning" /> Mejor racha: <span class="font-numeric font-semibold">@_bestStreak</span></p>
+    </GameSummary>
+}
+else
+{
+    var question = _round[_index];
+
+    <div class="mb-4 flex items-center gap-4">
+        <progress class="progress progress-primary flex-1" value="@_index" max="@_round.Count"></progress>
+        <span class="badge badge-lg gap-1 font-numeric"><FireIcon class="size-4 text-warning" /> @_streak</span>
+    </div>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-4">
+            <div class="text-center">
+                <span class="badge badge-secondary badge-lg">@question.Tense.Name</span>
+                <p class="mt-3 font-display text-5xl text-primary">@question.Verb.Verb</p>
+                <p class="mt-1 font-light opacity-60">@question.Verb.Translation</p>
+            </div>
+
+            <form class="flex flex-col gap-4" @onsubmit="Submit">
+                <label class="input input-lg w-full @InputCss">
+                    <span class="font-semibold text-primary">@question.Pronoun</span>
+                    <input @ref="_input" class="grow" @bind="_answer" @bind:event="oninput" readonly="@(_result is not null)"
+                           placeholder="..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Forma del verbo" />
+                </label>
+
+                @if (_result is null)
+                {
+                    <button type="submit" class="btn btn-secondary" disabled="@string.IsNullOrWhiteSpace(_answer)"><CheckIcon class="size-5" /> Comprobar</button>
+                }
+            </form>
+
+            @if (_result is not null)
+            {
+                @if (_result == VerbAnswer.AccentsOnly)
+                {
+                    <div role="alert" class="alert alert-warning">
+                        <ExclamationTriangleIcon class="size-6" />
+                        <span>Casi: revisa los acentos.</span>
+                    </div>
+                }
+                <AnswerFeedback Correct="_result == VerbAnswer.Correct" CorrectAnswer="@question.Answer" OnNext="NextAsync" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<VerbQuestion>? _round;
+    private int _index, _correct, _streak, _bestStreak;
+    private string _answer = "";
+    private VerbAnswer? _result;
+    private ElementReference _input;
+    private bool _focus;
+
+    private string InputCss => _result switch
+    {
+        VerbAnswer.Correct => "input-success",
+        VerbAnswer.AccentsOnly => "input-warning",
+        VerbAnswer.Wrong => "input-error",
+        _ => ""
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        _focus = false;
+        try
+        {
+            await _input.FocusAsync();
+        }
+        catch (InvalidOperationException) { }
+    }
+
+    private async Task StartAsync(PracticeFilter upTo)
+    {
+        _filter = upTo;
+        _round = await Game.CreateRoundAsync(upTo);
+        _index = _correct = _streak = _bestStreak = 0;
+        Reset();
+    }
+
+    // Enter checks, and once checked goes on to the next verb.
+    private async Task Submit()
+    {
+        if (_result is not null)
+        {
+            await NextAsync();
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_answer)) return;
+
+        _result = VerbBattleGame.Check(_round![_index], _answer);
+        if (_result == VerbAnswer.Correct)
+        {
+            _correct++;
+            _bestStreak = Math.Max(_bestStreak, ++_streak);
+        }
+        else
+        {
+            _streak = 0;
+        }
+    }
+
+    private Task NextAsync()
+    {
+        _index++;
+        Reset();
+        return Task.CompletedTask;
+    }
+
+    private void Reset()
+    {
+        _answer = "";
+        _result = null;
+        _focus = true;
+    }
+}

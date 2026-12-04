@@ -2,10 +2,12 @@
 @inject WordScrambleGame Game
 @inject ReviewService Review
 @inject SoundEffects Sounds
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Word Scramble · Libreglot</PageTitle>
 
-<PageHeader Title="Word Scramble" Parent="Minijuegos" ParentHref="games" Subtitle="Toca las letras en orden para formar la palabra.">
+<PageHeader Title="Word Scramble" Parent="Minijuegos" ParentHref="games" Subtitle="Toca o escribe las letras en orden para formar la palabra.">
     <Icon><ArrowsRightLeftIcon class="size-8" /></Icon>
 </PageHeader>
 
@@ -22,7 +24,7 @@ else if (_round.Count == 0)
 }
 else if (_index >= _round.Count)
 {
-    <GameSummary Activity="PracticeActivity.WordScramble" Correct="_correct" Total="_round.Count" OnRestart="() => _round = null" />
+    <GameSummary Activity="PracticeActivity.WordScramble" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
 }
 else
 {
@@ -42,7 +44,7 @@ else
                 {
                     var pos = i;
                     var used = _picked.Contains(pos);
-                    <button class="kbd kbd-lg h-14 w-14 font-numeric text-2xl transition @(used ? "opacity-20" : "hover:scale-110")"
+                    <button data-letter class="kbd kbd-lg h-14 w-14 font-numeric text-2xl transition @(used ? "opacity-20" : "hover:scale-110")"
                             disabled="@(used || _checked is not null)" @onclick="() => PickAsync(pos)">
                         @current.Letters[pos]
                     </button>
@@ -66,6 +68,9 @@ else
                         <CheckIcon class="size-5" /> Comprobar
                     </button>
                 </div>
+                <p class="hidden items-center gap-1 text-xs opacity-50 md:flex">
+                    También puedes escribir con el teclado: <kbd class="kbd kbd-xs">⌫</kbd> borra y <kbd class="kbd kbd-xs">Enter</kbd> comprueba.
+                </p>
             }
             else
             {
@@ -84,6 +89,78 @@ else
     private bool? _checked;
 
     private PracticeFilter _filter = PracticeFilter.All;
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<WordScramblePage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/keys.js");
+        await _keys.InvokeVoidAsync("listen", _self);
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_round is null || _index >= _round.Count) return;
+        var current = _round[_index];
+
+        if (_checked is not null)
+        {
+            if (key == "Enter") Next();
+        }
+        else if (key == "Enter")
+        {
+            if (_picked.Count != current.Letters.Count) return;
+            await Check(current);
+        }
+        else if (key == "Backspace")
+        {
+            if (_picked.Count == 0) return;
+            await UndoAsync();
+        }
+        else if (FreeLetter(current, key) is { } pos)
+        {
+            await PickAsync(pos);
+        }
+        else return;
+
+        StateHasChanged();
+    }
+
+    // The first unused tile with that letter; accents are optional ("e" also takes an "É").
+    private int? FreeLetter(ScrambledWord current, string key)
+    {
+        var typed = key.ToUpperInvariant();
+        var free = Enumerable.Range(0, current.Letters.Count).Where(i => !_picked.Contains(i)).ToList();
+        foreach (var exact in new[] { true, false })
+            foreach (var i in free)
+            {
+                var letter = current.Letters[i].ToString();
+                if (exact ? letter == typed : string.Equals(Fold(letter), Fold(typed), StringComparison.Ordinal)) return i;
+            }
+        return null;
+    }
+
+    private static string Fold(string text) =>
+        new(text.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+            .ToArray());
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
 
     private async Task StartAsync(PracticeFilter filter)
     {

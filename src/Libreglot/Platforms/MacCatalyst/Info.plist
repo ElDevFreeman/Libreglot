@@ -60,6 +60,10 @@
             </array>
         </dict>
     </array>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Libreglot escucha tu voz para corregir tu pronunciación.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Libreglot convierte tu voz en texto para compararla con la frase que lees.</string>
     <key>XSAppIconAssets</key>
     <string>Assets.xcassets/appicon.appiconset</string>
 </dict>

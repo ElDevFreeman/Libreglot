@@ -5,7 +5,13 @@
         <p class="my-2 font-numeric text-5xl font-bold text-success">@Correct / @Total</p>
         <SessionRecorder Activity="Activity" Correct="Correct" Total="Total" />
         @ChildContent
-        <button class="btn btn-primary mt-2" @onclick="OnRestart"><ArrowPathIcon class="size-5" /> Jugar otra vez</button>
+        <div class="mt-2 flex flex-wrap justify-center gap-2">
+            <PlayAgainButton OnClick="OnRestart" />
+            @if (OnChangeOptions.HasDelegate)
+            {
+                <button class="btn btn-ghost" @onclick="OnChangeOptions"><AdjustmentsHorizontalIcon class="size-5" /> Cambiar opciones</button>
+            }
+        </div>
     </div>
 </div>
 
@@ -15,4 +21,5 @@
     [Parameter] public int Total { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public EventCallback OnRestart { get; set; }
+    [Parameter] public EventCallback OnChangeOptions { get; set; }
 }

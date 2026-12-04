@@ -32,6 +32,9 @@ public interface ILessonRepository
 
     /// <summary>Returns the lesson body already rendered as HTML.</summary>
     Task<string?> GetContentHtmlAsync(string courseId, string slug, CancellationToken ct = default);
+
+    /// <summary>The lesson split into sections, with its dialogue, vocabulary and exercises as data.</summary>
+    Task<Lessons.LessonDocument?> GetDocumentAsync(string courseId, string slug, CancellationToken ct = default);
 }
 
 public interface IIrregularVerbRepository
@@ -42,6 +45,13 @@ public interface IIrregularVerbRepository
 public interface IVocabularyRepository
 {
     Task<IReadOnlyList<VocabularyWord>> GetAllAsync(string courseId, CancellationToken ct = default);
+}
+
+/// <summary>Pictures chosen by hand for rows of the lessons' tables (see <see cref="Lessons.LessonPictures"/>).</summary>
+public interface ILessonPictureRepository
+{
+    /// <summary>Picture by term, as the table writes it without Markdown formatting.</summary>
+    Task<IReadOnlyDictionary<string, string>> GetAllAsync(string courseId, CancellationToken ct = default);
 }
 
 public interface IDictationRepository

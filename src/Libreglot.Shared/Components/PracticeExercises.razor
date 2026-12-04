@@ -1,0 +1,185 @@
+@using System.Text.RegularExpressions
+@inject SoundEffects Sounds
+
+@* The lesson's "Practica" exercises with a box for every item; "Comprobar" checks them against the "Respuestas". *@
+<div class="space-y-4">
+    @foreach (var exercise in Exercises)
+    {
+        var state = _states[exercise];
+        <div class="rounded-box border border-base-300 bg-base-100 p-4 md:p-5">
+            <div class="mb-3 flex items-start gap-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-numeric font-bold text-primary-content">@exercise.Number</span>
+                <p class="pt-1 font-medium">@((MarkupString)exercise.InstructionHtml)</p>
+                @if (state.Checked && exercise.IsGraded)
+                {
+                    <span class="badge @(state.Score == state.Graded ? "badge-success" : "badge-warning") ml-auto shrink-0 font-numeric">@state.Score/@state.Graded</span>
+                }
+            </div>
+
+            <ol class="space-y-3">
+                @for (var i = 0; i < exercise.Items.Count; i++)
+                {
+                    var index = i;
+                    var item = exercise.Items[i];
+                    var result = state.Results[i];
+                    var parts = Blank().Split(item.PromptHtml);
+                    var inline = parts.Length == 2 && item.Prompt.Length > 0;
+                    <li class="flex flex-wrap items-center gap-x-2 gap-y-1 leading-relaxed" lang="@Course.Target.Code">
+                        @if (item.Label != "")
+                        {
+                            <span class="font-numeric text-sm font-bold opacity-50">@item.Label)</span>
+                        }
+                        @if (inline)
+                        {
+                            <span>@((MarkupString)parts[0])</span>
+                            <input class="input input-sm w-36 text-center font-medium @InputCss(result)" value="@state.Answers[index]"
+                                   @oninput="e => Type(state, index, e)" @onkeydown="e => KeyAsync(exercise, e)" readonly="@state.Revealed"
+                                   autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Respuesta @item.Label" />
+                            <span>@((MarkupString)parts[1])</span>
+                        }
+                        else
+                        {
+                            @if (item.Prompt.Length > 0)
+                            {
+                                <span>@((MarkupString)Blank().Replace(item.PromptHtml, "<span class=\"opacity-40\">____</span>"))</span>
+                            }
+                            <input class="input input-sm min-w-48 flex-1 @InputCss(result)" value="@state.Answers[index]"
+                                   @oninput="e => Type(state, index, e)" @onkeydown="e => KeyAsync(exercise, e)" readonly="@state.Revealed"
+                                   placeholder="@(item.HasAnswer ? "Tu respuesta" : "Escribe tu respuesta (libre)")"
+                                   autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Respuesta @item.Label" />
+                        }
+                        @if (result is true)
+                        {
+                            <CheckCircleIcon class="size-5 shrink-0 text-success" />
+                        }
+                        else if (result is false)
+                        {
+                            <XCircleIcon class="size-5 shrink-0 text-error" />
+                        }
+                        @if ((state.Checked && result is not true || state.Revealed) && item.AnswerHtml is { } answer)
+                        {
+                            <span class="basis-full text-sm @(item.HasAnswer ? "text-success" : "opacity-70")">
+                                @(item.HasAnswer ? "Respuesta: " : "Ejemplo: ")<span>@((MarkupString)answer)</span>
+                            </span>
+                        }
+                    </li>
+                }
+            </ol>
+
+            @if ((state.Checked || state.Revealed) && exercise.NoteHtml is { } note)
+            {
+                <div class="mt-3 rounded-box bg-base-200 p-3 text-sm"><span class="opacity-70">Respuestas:</span> @((MarkupString)note)</div>
+            }
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                @if (!state.Revealed)
+                {
+                    <button class="btn btn-secondary btn-sm" @onclick="() => CheckAsync(exercise)"><CheckIcon class="size-4" /> Comprobar</button>
+                    <button class="btn btn-ghost btn-sm" @onclick="() => Reveal(exercise)"><EyeIcon class="size-4" /> Ver respuestas</button>
+                }
+                @if (state.Checked || state.Revealed)
+                {
+                    <button class="btn btn-ghost btn-sm" @onclick="() => Reset(exercise)"><ArrowPathIcon class="size-4" /> Borrar</button>
+                }
+                @if (state.Checked && exercise.IsGraded && state.Score < state.Graded && !state.Revealed)
+                {
+                    <span class="text-sm font-light opacity-70">Corrige las que están en rojo y vuelve a comprobar.</span>
+                }
+            </div>
+        </div>
+    }
+
+    @if (_graded.Count > 0)
+    {
+        <div class="flex flex-col items-center gap-3 rounded-box bg-base-200 p-4 text-center sm:flex-row sm:text-left">
+            <div class="radial-progress shrink-0 font-numeric text-sm font-bold text-primary" style="--value:@Percent; --size:4rem" role="progressbar" aria-valuenow="@Percent">@Percent%</div>
+            <div class="flex-1">
+                <p class="font-medium">@Done de @_graded.Count ejercicios comprobados · @Score de @Total respuestas correctas</p>
+                <p class="text-sm font-light opacity-70">Comprueba todos para guardar tu progreso.</p>
+            </div>
+            @if (_finished is { } finished)
+            {
+                <SessionRecorder Activity="PracticeActivity.LessonQuiz" Correct="finished.Correct" Total="finished.Total" />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    [Parameter, EditorRequired] public IReadOnlyList<PracticeExercise> Exercises { get; set; } = [];
+
+    private sealed class State(PracticeExercise exercise)
+    {
+        public string[] Answers { get; } = new string[exercise.Items.Count];
+        public bool?[] Results { get; } = new bool?[exercise.Items.Count];
+        public bool Checked { get; set; }
+        public bool Revealed { get; set; }
+        public int Graded { get; } = exercise.Items.Count(i => i.HasAnswer);
+        public int Score => Results.Count(r => r is true);
+    }
+
+    private Dictionary<PracticeExercise, State> _states = [];
+    private List<PracticeExercise> _graded = [];
+    private IReadOnlyList<PracticeExercise>? _shown;
+    private (int Correct, int Total)? _finished;
+
+    private int Done => _graded.Count(e => _states[e].Checked || _states[e].Revealed);
+    private int Score => _graded.Sum(e => _states[e].Revealed ? 0 : _states[e].Score);
+    private int Total => _graded.Sum(e => _states[e].Graded);
+    private int Percent => Total == 0 ? 0 : Score * 100 / Total;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Exercises)) return;
+        _shown = Exercises;
+        _states = Exercises.ToDictionary(e => e, e => new State(e));
+        _graded = Exercises.Where(e => e.IsGraded).ToList();
+        _finished = null;
+    }
+
+    private static string InputCss(bool? result) => result switch
+    {
+        true => "input-success",
+        false => "input-error",
+        null => ""
+    };
+
+    private static void Type(State state, int index, ChangeEventArgs e)
+    {
+        state.Answers[index] = e.Value?.ToString() ?? "";
+        state.Results[index] = null;
+    }
+
+    private async Task KeyAsync(PracticeExercise exercise, KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await CheckAsync(exercise);
+    }
+
+    private async Task CheckAsync(PracticeExercise exercise)
+    {
+        var state = _states[exercise];
+        for (var i = 0; i < exercise.Items.Count; i++)
+        {
+            var item = exercise.Items[i];
+            state.Results[i] = item.HasAnswer ? LessonPracticeService.Matches(item.Answers, state.Answers[i]) : null;
+        }
+        state.Checked = true;
+
+        if (exercise.IsGraded) await Sounds.PlayAsync(state.Score == state.Graded ? Sound.Success : Sound.Error);
+        if (_finished is null && _graded.Count > 0 && Done == _graded.Count) _finished = (Score, Total);
+    }
+
+    private void Reveal(PracticeExercise exercise)
+    {
+        var state = _states[exercise];
+        state.Revealed = true;
+        if (_finished is null && _graded.Count > 0 && Done == _graded.Count) _finished = (Score, Total);
+    }
+
+    private void Reset(PracticeExercise exercise) => _states[exercise] = new State(exercise);
+
+    [GeneratedRegex("_{3,}")]
+    private static partial Regex Blank();
+}

@@ -1,0 +1,13 @@
+@* "Jugar otra vez" at the end of a round: focused as soon as it shows, so Enter plays again. *@
+<button @ref="_button" class="btn btn-primary" @onclick="OnClick"><ArrowPathIcon class="size-5" /> Jugar otra vez</button>
+
+@code {
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private ElementReference _button;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await _button.FocusAsync();
+    }
+}

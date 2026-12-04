@@ -1,0 +1,38 @@
+{
+  "persons": ["je", "tu", "il/elle", "nous", "vous", "ils/elles"],
+  "elisions": { "je": "j'" },
+  "tenses": [
+    { "id": "present", "name": "Presente", "level": "A1", "unit": 1 },
+    { "id": "passe-compose", "name": "Passé composé", "level": "A1", "unit": 34 }
+  ],
+  "verbs": [
+    { "verb": "être", "translation": "ser / estar", "level": "A1", "tenses": { "present": ["suis", "es", "est", "sommes", "êtes", "sont"], "passe-compose": ["ai été", "as été", "a été", "avons été", "avez été", "ont été"] } },
+    { "verb": "avoir", "translation": "tener", "level": "A1", "tenses": { "present": ["ai", "as", "a", "avons", "avez", "ont"], "passe-compose": ["ai eu", "as eu", "a eu", "avons eu", "avez eu", "ont eu"] } },
+    { "verb": "aller", "translation": "ir", "level": "A1", "tenses": { "present": ["vais", "vas", "va", "allons", "allez", "vont"], "passe-compose": ["suis allé(e)", "es allé(e)", "est allé(e)", "sommes allé(e)s", "êtes allé(e)(s)", "sont allé(e)s"] } },
+    { "verb": "faire", "translation": "hacer", "level": "A1", "tenses": { "present": ["fais", "fais", "fait", "faisons", "faites", "font"], "passe-compose": ["ai fait", "as fait", "a fait", "avons fait", "avez fait", "ont fait"] } },
+    { "verb": "parler", "translation": "hablar", "level": "A1", "tenses": { "present": ["parle", "parles", "parle", "parlons", "parlez", "parlent"], "passe-compose": ["ai parlé", "as parlé", "a parlé", "avons parlé", "avez parlé", "ont parlé"] } },
+    { "verb": "aimer", "translation": "gustar / amar", "level": "A1", "tenses": { "present": ["aime", "aimes", "aime", "aimons", "aimez", "aiment"], "passe-compose": ["ai aimé", "as aimé", "a aimé", "avons aimé", "avez aimé", "ont aimé"] } },
+    { "verb": "manger", "translation": "comer", "level": "A1", "tenses": { "present": ["mange", "manges", "mange", "mangeons", "mangez", "mangent"], "passe-compose": ["ai mangé", "as mangé", "a mangé", "avons mangé", "avez mangé", "ont mangé"] } },
+    { "verb": "finir", "translation": "terminar", "level": "A1", "tenses": { "present": ["finis", "finis", "finit", "finissons", "finissez", "finissent"], "passe-compose": ["ai fini", "as fini", "a fini", "avons fini", "avez fini", "ont fini"] } },
+    { "verb": "venir", "translation": "venir", "level": "A1", "tenses": { "present": ["viens", "viens", "vient", "venons", "venez", "viennent"], "passe-compose": ["suis venu(e)", "es venu(e)", "est venu(e)", "sommes venu(e)s", "êtes venu(e)(s)", "sont venu(e)s"] } },
+    { "verb": "prendre", "translation": "tomar", "level": "A1", "tenses": { "present": ["prends", "prends", "prend", "prenons", "prenez", "prennent"], "passe-compose": ["ai pris", "as pris", "a pris", "avons pris", "avez pris", "ont pris"] } },
+    { "verb": "vouloir", "translation": "querer", "level": "A1", "tenses": { "present": ["veux", "veux", "veut", "voulons", "voulez", "veulent"], "passe-compose": ["ai voulu", "as voulu", "a voulu", "avons voulu", "avez voulu", "ont voulu"] } },
+    { "verb": "pouvoir", "translation": "poder", "level": "A1", "tenses": { "present": ["peux", "peux", "peut", "pouvons", "pouvez", "peuvent"], "passe-compose": ["ai pu", "as pu", "a pu", "avons pu", "avez pu", "ont pu"] } },
+    { "verb": "habiter", "translation": "vivir", "level": "A1", "tenses": { "present": ["habite", "habites", "habite", "habitons", "habitez", "habitent"], "passe-compose": ["ai habité", "as habité", "a habité", "avons habité", "avez habité", "ont habité"] } },
+    { "verb": "regarder", "translation": "mirar / ver", "level": "A1", "tenses": { "present": ["regarde", "regardes", "regarde", "regardons", "regardez", "regardent"], "passe-compose": ["ai regardé", "as regardé", "a regardé", "avons regardé", "avez regardé", "ont regardé"] } },
+    { "verb": "écouter", "translation": "escuchar", "level": "A1", "tenses": { "present": ["écoute", "écoutes", "écoute", "écoutons", "écoutez", "écoutent"], "passe-compose": ["ai écouté", "as écouté", "a écouté", "avons écouté", "avez écouté", "ont écouté"] } },
+    { "verb": "travailler", "translation": "trabajar", "level": "A1", "tenses": { "present": ["travaille", "travailles", "travaille", "travaillons", "travaillez", "travaillent"], "passe-compose": ["ai travaillé", "as travaillé", "a travaillé", "avons travaillé", "avez travaillé", "ont travaillé"] } },
+    { "verb": "jouer", "translation": "jugar / tocar", "level": "A1", "tenses": { "present": ["joue", "joues", "joue", "jouons", "jouez", "jouent"], "passe-compose": ["ai joué", "as joué", "a joué", "avons joué", "avez joué", "ont joué"] } },
+    { "verb": "partir", "translation": "irse / salir", "level": "A1", "tenses": { "present": ["pars", "pars", "part", "partons", "partez", "partent"], "passe-compose": ["suis parti(e)", "es parti(e)", "est parti(e)", "sommes parti(e)s", "êtes parti(e)(s)", "sont parti(e)s"] } },
+    { "verb": "sortir", "translation": "salir", "level": "A1", "tenses": { "present": ["sors", "sors", "sort", "sortons", "sortez", "sortent"], "passe-compose": ["suis sorti(e)", "es sorti(e)", "est sorti(e)", "sommes sorti(e)s", "êtes sorti(e)(s)", "sont sorti(e)s"] } },
+    { "verb": "arriver", "translation": "llegar", "level": "A1", "tenses": { "present": ["arrive", "arrives", "arrive", "arrivons", "arrivez", "arrivent"], "passe-compose": ["suis arrivé(e)", "es arrivé(e)", "est arrivé(e)", "sommes arrivé(e)s", "êtes arrivé(e)(s)", "sont arrivé(e)s"] } },
+    { "verb": "rester", "translation": "quedarse", "level": "A1", "tenses": { "present": ["reste", "restes", "reste", "restons", "restez", "restent"], "passe-compose": ["suis resté(e)", "es resté(e)", "est resté(e)", "sommes resté(e)s", "êtes resté(e)(s)", "sont resté(e)s"] } },
+    { "verb": "dire", "translation": "decir", "level": "A1", "tenses": { "present": ["dis", "dis", "dit", "disons", "dites", "disent"], "passe-compose": ["ai dit", "as dit", "a dit", "avons dit", "avez dit", "ont dit"] } },
+    { "verb": "voir", "translation": "ver", "level": "A1", "tenses": { "present": ["vois", "vois", "voit", "voyons", "voyez", "voient"], "passe-compose": ["ai vu", "as vu", "a vu", "avons vu", "avez vu", "ont vu"] } },
+    { "verb": "boire", "translation": "beber / tomar", "level": "A1", "tenses": { "present": ["bois", "bois", "boit", "buvons", "buvez", "boivent"], "passe-compose": ["ai bu", "as bu", "a bu", "avons bu", "avez bu", "ont bu"] } },
+    { "verb": "lire", "translation": "leer", "level": "A1", "tenses": { "present": ["lis", "lis", "lit", "lisons", "lisez", "lisent"], "passe-compose": ["ai lu", "as lu", "a lu", "avons lu", "avez lu", "ont lu"] } },
+    { "verb": "écrire", "translation": "escribir", "level": "A1", "tenses": { "present": ["écris", "écris", "écrit", "écrivons", "écrivez", "écrivent"], "passe-compose": ["ai écrit", "as écrit", "a écrit", "avons écrit", "avez écrit", "ont écrit"] } },
+    { "verb": "acheter", "translation": "comprar", "level": "A1", "tenses": { "present": ["achète", "achètes", "achète", "achetons", "achetez", "achètent"], "passe-compose": ["ai acheté", "as acheté", "a acheté", "avons acheté", "avez acheté", "ont acheté"] } },
+    { "verb": "appeler", "translation": "llamar", "level": "A1", "tenses": { "present": ["appelle", "appelles", "appelle", "appelons", "appelez", "appellent"], "passe-compose": ["ai appelé", "as appelé", "a appelé", "avons appelé", "avez appelé", "ont appelé"] } }
+  ]
+}

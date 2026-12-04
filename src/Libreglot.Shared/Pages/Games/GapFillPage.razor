@@ -1,0 +1,159 @@
+@page "/games/gap-fill"
+@inject GapFillGame Game
+@inject ReviewService Review
+@inject SoundEffects Sounds
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Gap Fill · Libreglot</PageTitle>
+
+<PageHeader Title="Gap Fill" Parent="Minijuegos" ParentHref="games" Subtitle="Elige la palabra que falta en la oración.">
+    <Icon><DocumentTextIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_round is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_round.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay oraciones para esa selección.
+        <button class="btn btn-sm" @onclick="() => _round = null">Elegir otro</button>
+    </div>
+}
+else if (_index >= _round.Count)
+{
+    <GameSummary Activity="PracticeActivity.GapFill" Correct="_correct" Total="_round.Count" OnRestart="() => StartAsync(_filter)" OnChangeOptions="() => _round = null" />
+}
+else
+{
+    var question = _round[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_round.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-6">
+            <div class="flex items-center justify-between gap-2">
+                <p class="flex items-center gap-2 font-light opacity-70"><LanguageIcon class="size-5 shrink-0" /> @question.Exercise.Translation</p>
+                <LevelBadge Level="question.Exercise.Level" />
+            </div>
+
+            <p class="text-center font-display text-2xl leading-relaxed md:text-3xl">
+                @question.Before<span class="@GapCss(question)">@(_chosen ?? "\u00a0")</span>@question.After
+            </p>
+
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                @for (var i = 0; i < question.Options.Count; i++)
+                {
+                    var option = question.Options[i];
+                    var key = i + 1;
+                    @* data-letter: Enter on a clicked option goes to OnKey (next question) instead of clicking it again. *@
+                    <button data-letter class="btn btn-lg h-auto min-h-14 justify-start normal-case @OptionCss(question, option)"
+                            aria-disabled="@(_chosen is not null)" @onclick="() => ChooseAsync(question, option)">
+                        <kbd class="kbd kbd-sm hidden md:inline-flex">@key</kbd> @option
+                    </button>
+                }
+            </div>
+
+            @if (_chosen is null)
+            {
+                <p class="hidden items-center justify-center gap-1 text-xs opacity-50 md:flex">
+                    También puedes usar las teclas <kbd class="kbd kbd-xs">1</kbd> a <kbd class="kbd kbd-xs">4</kbd>.
+                </p>
+            }
+            else
+            {
+                <AnswerFeedback Correct="GapFillGame.Check(question, _chosen)" CorrectAnswer="@question.Exercise.Sentence" OnNext="Next" />
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<GapQuestion>? _round;
+    private int _index, _correct;
+    private string? _chosen;
+
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<GapFillPage>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/keys.js");
+        await _keys.InvokeVoidAsync("listen", _self);
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (_round is null || _index >= _round.Count) return;
+        var question = _round[_index];
+
+        if (_chosen is not null)
+        {
+            if (key != "Enter") return;
+            Next();
+        }
+        else if (int.TryParse(key, out var n) && n >= 1 && n <= question.Options.Count)
+        {
+            await ChooseAsync(question, question.Options[n - 1]);
+        }
+        else return;
+
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _round = await Game.CreateRoundAsync(filter);
+        _index = _correct = 0;
+        _chosen = null;
+    }
+
+    private async Task ChooseAsync(GapQuestion question, string option)
+    {
+        if (_chosen is not null) return;
+        _chosen = option;
+        var correct = GapFillGame.Check(question, option);
+        if (correct) _correct++;
+        await Review.RecordAsync(question.Exercise, correct);
+    }
+
+    private void Next()
+    {
+        _index++;
+        _chosen = null;
+    }
+
+    private string GapCss(GapQuestion question) => _chosen is null
+        ? "mx-1 inline-block min-w-20 border-b-4 border-dashed border-primary"
+        : GapFillGame.Check(question, _chosen)
+            ? "mx-1 rounded-field bg-success/20 px-2 text-success"
+            : "mx-1 rounded-field bg-error/20 px-2 text-error line-through";
+
+    private string OptionCss(GapQuestion question, string option)
+    {
+        if (_chosen is null) return "btn-outline";
+        if (GapFillGame.Check(question, option)) return "btn-success";
+        return option == _chosen ? "btn-error" : "btn-ghost opacity-50";
+    }
+}

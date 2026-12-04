@@ -1,0 +1,386 @@
+@page "/speaking"
+@implements IAsyncDisposable
+@inject SpeakingService Speaking
+@inject ReviewService Review
+@inject ISpeechRecognizer Recognizer
+@inject ISpeechService Speech
+@inject IAudioPlayer Audio
+@inject SoundEffects Sounds
+
+<PageTitle>Pronunciación · Libreglot</PageTitle>
+
+<PageHeader Title="Pronunciación" Subtitle="Lee la frase en voz alta y comprueba si se entiende cada palabra." Illustration="woman-laptop-chatting">
+    <Icon><MicrophoneIcon class="size-8" /></Icon>
+</PageHeader>
+
+@if (_unavailable is { } unavailable)
+{
+    <div role="alert" class="alert alert-warning mb-4">
+        <ExclamationTriangleIcon class="size-5" />
+        <span>@ErrorMessage(unavailable)</span>
+        @if (Recognizer.CanOpenSettings(unavailable))
+        {
+            <button class="btn btn-sm" @onclick="() => Recognizer.OpenSettingsAsync(unavailable)"><Cog6ToothIcon class="size-4" /> Abrir configuración</button>
+        }
+    </div>
+}
+
+@if (_phrases is null)
+{
+    <PracticePicker Initial="_filter" OnPick="StartAsync" />
+}
+else if (_phrases.Count == 0)
+{
+    <div role="alert" class="alert">
+        <InformationCircleIcon class="size-5" /> No hay frases para esa selección.
+        <button class="btn btn-sm" @onclick="Reset">Elegir otro</button>
+    </div>
+}
+else if (_index >= _phrases.Count)
+{
+    <div class="card bg-base-100 shadow">
+        <div class="card-body items-center text-center">
+            <Illustration Name="woman-rocket-flying" Class="w-40" Alt="¡Sesión terminada!" />
+            <h2 class="font-display text-3xl">¡Sesión terminada!</h2>
+            <div class="radial-progress my-4 font-numeric text-primary" style="--value:@AverageScore; --size:8rem;" role="progressbar">@AverageScore%</div>
+            <p class="font-light opacity-70">Pronunciación promedio</p>
+            <SessionRecorder Activity="PracticeActivity.Speaking" Correct="@_scores.Count(s => s >= PassingScore)" Total="_scores.Count" />
+            <div class="card-actions mt-4">
+                <button class="btn btn-primary" @onclick="Reset"><ArrowPathIcon class="size-5" /> Practicar de nuevo</button>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    var phrase = _phrases[_index];
+
+    <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_phrases.Count"></progress>
+
+    <div class="card bg-base-100 shadow">
+        <div class="card-body gap-4">
+            <div class="flex items-center justify-between">
+                <span class="text-sm opacity-60">Frase <span class="font-numeric">@(_index + 1)</span> de <span class="font-numeric">@_phrases.Count</span></span>
+                <LevelBadge Level="phrase.Level" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                @if (Course.SpeakerName(phrase.Speaker) is { } speaker)
+                {
+                    <span class="badge badge-primary badge-soft badge-lg gap-1 font-semibold"><UserIcon class="size-4" /> @speaker</span>
+                }
+                <p class="flex items-center gap-2 font-light italic opacity-80"><FilmIcon class="size-5" /> @phrase.Context</p>
+            </div>
+
+            <p class="font-display text-2xl leading-snug sm:text-3xl" lang="@Course.Target.Code">@phrase.Text</p>
+            <p class="flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> @phrase.Translation</p>
+
+            <div class="flex flex-wrap gap-2">
+                <button class="btn btn-outline" @onclick="() => PlayAsync(1.0)" disabled="@(_speaking || _listening)"><PlayIcon class="size-5" /> Escuchar</button>
+                <button class="btn btn-ghost" @onclick="() => PlayAsync(0.6)" disabled="@(_speaking || _listening)"><BackwardIcon class="size-5" /> Más lento</button>
+            </div>
+
+            @if (_speechError is not null)
+            {
+                <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_speechError</div>
+            }
+
+            @* Micrófono: pulsa para hablar; vuelve a pulsar para terminar antes. *@
+            <div class="flex flex-col items-center gap-3 py-2" aria-live="polite">
+                <button class="@($"btn btn-circle size-20 {(_listening ? "btn-error" : "btn-primary")}")"
+                        @onclick="() => ToggleListeningAsync(phrase)" disabled="@(_speaking || _unavailable is not null)"
+                        aria-label="@(_listening ? "Terminar" : "Hablar")" title="@(_listening ? "Terminar" : "Hablar")">
+                    @if (_listening)
+                    {
+                        <StopIcon class="size-9" />
+                    }
+                    else
+                    {
+                        <MicrophoneIcon class="size-9" />
+                    }
+                </button>
+                <span class="@($"audio-wave text-primary {(_listening ? "playing" : "opacity-40")}")" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </span>
+                <span class="text-sm font-light opacity-70">
+                    @if (_listening)
+                    {
+                        @(string.IsNullOrWhiteSpace(_partial) ? "Te escucho…" : _partial)
+                    }
+                    else if (_result is null)
+                    {
+                        @("Pulsa el micrófono y lee la frase")
+                    }
+                    else
+                    {
+                        @("Pulsa de nuevo para repetir")
+                    }
+                </span>
+            </div>
+
+            @if (_listenError is { } listenError)
+            {
+                <div role="alert" class="alert alert-warning text-sm">
+                    <ExclamationTriangleIcon class="size-5" />
+                    <span>@ErrorMessage(listenError)</span>
+                    @if (Recognizer.CanOpenSettings(listenError))
+                    {
+                        <button class="btn btn-sm" @onclick="() => Recognizer.OpenSettingsAsync(listenError)"><Cog6ToothIcon class="size-4" /> Abrir configuración</button>
+                    }
+                </div>
+            }
+
+            @if (_nothingHeard)
+            {
+                <div role="alert" class="alert text-sm"><InformationCircleIcon class="size-5" /> No se oyó nada. Acércate al micrófono y vuelve a intentarlo.</div>
+            }
+
+            @if (_result is not null)
+            {
+                <div class="rounded-box bg-base-200 p-4">
+                    <div class="mb-2 flex items-center justify-between">
+                        <span class="font-semibold">Resultado</span>
+                        <span class="badge badge-lg font-numeric @(_result.IsPerfect ? "badge-success" : "badge-warning")">@_result.Score%</span>
+                    </div>
+                    @* Each word: the right one on top and, when it differs, what was heard below it. Tap a wrong word to hear it. *@
+                    <div class="flex flex-wrap items-start gap-x-1 gap-y-2 text-lg">
+                        @foreach (var word in _result.Words)
+                        {
+                            <span class="inline-flex flex-col items-center gap-0.5">
+                                @switch (word.Status)
+                                {
+                                    case WordStatus.Correct:
+                                        <span class="badge badge-success badge-lg">@word.Expected</span>
+                                        break;
+                                    case WordStatus.Misspelled:
+                                        <button type="button" class="badge badge-error badge-lg cursor-pointer gap-1" @onclick="() => SayWordAsync(word.Expected!)" title="Escuchar">
+                                            @word.Expected <SpeakerWaveIcon class="size-3" />
+                                        </button>
+                                        <span class="text-sm text-error line-through decoration-1" title="Lo que se oyó">@word.Typed</span>
+                                        break;
+                                    case WordStatus.Missing:
+                                        <button type="button" class="badge badge-warning badge-outline badge-lg cursor-pointer gap-1" @onclick="() => SayWordAsync(word.Expected!)" title="Escuchar">
+                                            @word.Expected <SpeakerWaveIcon class="size-3" />
+                                        </button>
+                                        <span class="text-xs font-light text-warning">no se oyó</span>
+                                        break;
+                                    case WordStatus.Extra:
+                                        <span class="badge badge-ghost badge-lg line-through" title="Palabra de más">@word.Typed</span>
+                                        <span class="text-xs font-light opacity-60">de más</span>
+                                        break;
+                                }
+                            </span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_result.Heard))
+                    {
+                        <p class="mt-3 flex items-center gap-2 text-sm font-light opacity-70"><ChatBubbleBottomCenterTextIcon class="size-4" /> Se oyó: «@_result.Heard»</p>
+                    }
+                </div>
+            }
+
+            @if (_attempts > 0)
+            {
+                <button class="btn btn-primary" @onclick="Next" disabled="@_listening">Siguiente <ArrowRightIcon class="size-5" /></button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const int PassingScore = 80;
+
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private PracticeFilter _filter = PracticeFilter.All;
+    private IReadOnlyList<DictationPhrase>? _phrases;
+    private readonly List<int> _scores = [];
+    private int _index;
+    private int _attempts;
+    private int _best;
+    private bool _speaking;
+    private bool _listening;
+    private bool _nothingHeard;
+    private string _partial = "";
+    private string? _speechError;
+    private SpeechRecognitionError? _unavailable;
+    private SpeechRecognitionError? _listenError;
+    private SpeakingResult? _result;
+    private CancellationTokenSource? _listen;
+
+    private int AverageScore => _scores.Count == 0 ? 0 : (int)_scores.Average();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _unavailable = await Recognizer.CheckAvailabilityAsync(Course.Target.SpeechLocale);
+        }
+        catch (Exception)
+        {
+            _unavailable = SpeechRecognitionError.NotSupported;
+        }
+    }
+
+    private string ErrorMessage(SpeechRecognitionError error) => error switch
+    {
+        SpeechRecognitionError.NotSupported => OperatingSystem.IsBrowser()
+            ? "Este navegador no tiene reconocimiento de voz (Firefox no lo incluye). Usa Chrome o Edge para practicar la pronunciación."
+            : "Este dispositivo no tiene reconocimiento de voz.",
+        SpeechRecognitionError.PermissionDenied => OperatingSystem.IsBrowser()
+            ? "No hay permiso para usar el micrófono. Permítelo desde el icono del candado en la barra de direcciones."
+            : "No hay permiso para usar el micrófono. Actívalo en la configuración de privacidad.",
+        SpeechRecognitionError.NoMicrophone => "No se encontró ningún micrófono. Conecta uno y vuelve a intentarlo.",
+        SpeechRecognitionError.LanguageNotInstalled => OperatingSystem.IsWindows()
+            ? $"Falta el paquete de voz de {Course.Target.Name.ToLowerInvariant()}. Instálalo en Configuración › Hora e idioma › Idioma (añade el idioma con «Reconocimiento de voz»)."
+            : $"El reconocimiento de voz no está disponible en {Course.Target.Name.ToLowerInvariant()}.",
+        SpeechRecognitionError.OnlineRecognitionDisabled =>
+            "El reconocimiento de voz en línea está desactivado. Actívalo en Configuración › Privacidad y seguridad › Voz.",
+        SpeechRecognitionError.Network => "El reconocimiento de voz necesita conexión a Internet.",
+        _ => "No se pudo usar el reconocimiento de voz. Vuelve a intentarlo."
+    };
+
+    private async Task StartAsync(PracticeFilter filter)
+    {
+        _filter = filter;
+        _phrases = await Speaking.CreateSessionAsync(filter);
+        _scores.Clear();
+        _index = 0;
+        ResetPhrase();
+    }
+
+    private async Task PlayAsync(double rate)
+    {
+        _speaking = true;
+        _speechError = null;
+        try
+        {
+            var phrase = _phrases![_index];
+            var url = $"_content/Libreglot.Shared/audio/{Course.Id}/{DictationAudio.FileName(phrase)}";
+            if (!await Audio.TryPlayAsync(url, rate))
+                await Speech.SpeakAsync(phrase.Text, Course.Target.SpeechLocale, rate);
+        }
+        catch (Exception ex)
+        {
+            _speechError = $"No se pudo reproducir el audio: {ex.Message}";
+        }
+        finally
+        {
+            _speaking = false;
+        }
+    }
+
+    private async Task SayWordAsync(string word)
+    {
+        if (_speaking || _listening) return;
+        _speaking = true;
+        try
+        {
+            await Speech.SpeakAsync(word, Course.Target.SpeechLocale, 0.8);
+        }
+        catch (Exception)
+        {
+            // No voice installed for this language: the word is still written on screen.
+        }
+        finally
+        {
+            _speaking = false;
+        }
+    }
+
+    private async Task ToggleListeningAsync(DictationPhrase phrase)
+    {
+        if (_listening)
+        {
+            await Recognizer.StopAsync();
+            return;
+        }
+
+        _listening = true;
+        _partial = "";
+        _nothingHeard = false;
+        _listenError = null;
+        _listen = new CancellationTokenSource();
+        var partial = new Progress<string>(text =>
+        {
+            _partial = text;
+            _ = InvokeAsync(StateHasChanged);
+        });
+
+        IReadOnlyList<string> heard;
+        try
+        {
+            heard = await Recognizer.ListenAsync(Course.Target.SpeechLocale, partial, _listen.Token);
+        }
+        catch (SpeechRecognitionException ex)
+        {
+            _listenError = ex.Error;
+            return;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception)
+        {
+            _listenError = SpeechRecognitionError.Other;
+            return;
+        }
+        finally
+        {
+            _listening = false;
+            _listen?.Dispose();
+            _listen = null;
+        }
+
+        if (heard.All(string.IsNullOrWhiteSpace))
+        {
+            _nothingHeard = true;
+            return;
+        }
+
+        _result = Speaking.Check(phrase, heard, Course.Target.Code);
+        await RecordAttemptAsync(phrase, _result.Score);
+    }
+
+    /// <summary>The learner can try a phrase several times; the best try counts, and the review hears about the first one.</summary>
+    private async Task RecordAttemptAsync(DictationPhrase phrase, int score)
+    {
+        if (_attempts == 0) await Review.RecordAsync(phrase, score >= PassingScore);
+        _attempts++;
+        _best = Math.Max(_best, score);
+        await Sounds.PlayAsync(score == 100 ? Sound.Success : score >= PassingScore ? Sound.Almost : Sound.Error);
+    }
+
+    private void Next()
+    {
+        _scores.Add(_best);
+        _index++;
+        ResetPhrase();
+    }
+
+    private void ResetPhrase()
+    {
+        _attempts = 0;
+        _best = 0;
+        _result = null;
+        _partial = "";
+        _speechError = null;
+        _listenError = null;
+        _nothingHeard = false;
+    }
+
+    private void Reset() => _phrases = null;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_listen is null) return;
+        try
+        {
+            await _listen.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+}

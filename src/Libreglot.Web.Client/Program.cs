@@ -47,6 +47,7 @@ builder.Services.AddScoped<IBrowserSignIn, RedirectSignIn>();
 builder.Services.AddSingleton<IMusicLookup>(new ApiMusicLookup(new HttpClient { BaseAddress = api, Timeout = TimeSpan.FromMinutes(1) }));
 
 builder.Services.AddScoped<ISpeechService, WebSpeechService>();
+builder.Services.AddScoped<ISpeechRecognizer, WebSpeechRecognizer>();
 builder.Services.AddScoped<IAudioPlayer, WebAudioPlayer>();
 builder.Services.AddScoped<SoundEffects>();
 
