@@ -17,7 +17,8 @@ const assetCacheName = 'libreglot-assets';
 const shellInclude = [/\.dll$/, /\.pdb$/, /\.wasm/, /\.html$/, /\.js$/, /\.css$/, /\.webmanifest$/, /\.dat$/, /\.blat$/, /\.svg$/, /appsettings.*\.json$/, /\.json$/];
 // The settings (address of the API) may be edited after publishing: always fresh, cached only for offline use.
 const settings = /^appsettings.*\.json$/;
-const shellExclude = [/^service-worker\.js$/, settings, /^content\//, /^_content\/Libreglot\.Shared\/(audio|img)\//];
+// _routes.json, _redirects and _headers are Cloudflare Pages settings, not served as files.
+const shellExclude = [/^service-worker\.js$/, settings, /^content\//, /^_content\/Libreglot\.Shared\/(audio|img)\//, /^_(routes\.json|redirects|headers)$/];
 const backgroundInclude = [/^content\//];
 
 const base = new URL('./', self.location).href;
