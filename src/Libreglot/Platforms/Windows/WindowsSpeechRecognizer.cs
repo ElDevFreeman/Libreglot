@@ -16,16 +16,38 @@ public sealed class WindowsSpeechRecognizer : ISpeechRecognizer
     private const uint AccessDenied = 0x80070005;
 
     private WinRecognizer? _active;
+    private readonly DesktopDictation _offline = new();
+    private bool _useOffline;
 
     public Task<SpeechRecognitionError?> CheckAvailabilityAsync(string locale, CancellationToken ct = default)
     {
         if (MicrophoneDenied()) return Task.FromResult<SpeechRecognitionError?>(SpeechRecognitionError.PermissionDenied);
-        return Task.FromResult<SpeechRecognitionError?>(FindLanguage(locale) is null ? SpeechRecognitionError.LanguageNotInstalled : null);
+        return Task.FromResult<SpeechRecognitionError?>(FindLanguage(locale) is null && !DesktopDictation.Supports(locale)
+            ? SpeechRecognitionError.LanguageNotInstalled
+            : null);
     }
 
     public async Task<IReadOnlyList<string>> ListenAsync(string locale, IProgress<string>? partial = null, CancellationToken ct = default)
     {
         if (MicrophoneDenied()) throw new SpeechRecognitionException(SpeechRecognitionError.PermissionDenied);
+        if (_useOffline || FindLanguage(locale) is null && DesktopDictation.Supports(locale))
+            return await _offline.ListenAsync(locale, partial, ct);
+        try
+        {
+            return await ListenOnlineAsync(locale, partial, ct);
+        }
+        catch (SpeechRecognitionException ex) when (ex.Error is SpeechRecognitionError.Other or SpeechRecognitionError.Network or SpeechRecognitionError.OnlineRecognitionDisabled
+                                                     && !ct.IsCancellationRequested && DesktopDictation.Supports(locale))
+        {
+            // The online dictation didn't answer (blocked network, service down, turned off): the offline engine
+            // works without it, so keep using it for the rest of the session.
+            _useOffline = true;
+            return await _offline.ListenAsync(locale, partial, ct);
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> ListenOnlineAsync(string locale, IProgress<string>? partial, CancellationToken ct)
+    {
         var language = FindLanguage(locale) ?? throw new SpeechRecognitionException(SpeechRecognitionError.LanguageNotInstalled);
 
         await StopAsync();
@@ -88,6 +110,7 @@ public sealed class WindowsSpeechRecognizer : ISpeechRecognizer
 
     public async Task StopAsync()
     {
+        _offline.Stop();
         if (_active is not { } recognizer) return;
         try
         {
