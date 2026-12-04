@@ -35,6 +35,11 @@
 
   <Target Name="TailwindBuild" BeforeTargets="BeforeBuild" Condition="'$(SkipTailwind)' != 'true'">
     <Exec Command="npm run css:build" />
+    <!-- On a clean checkout app.css doesn't exist yet when the project's items are read, so it would be left out of the
+         static web assets (and the apps and the service worker would have no styles). -->
+    <ItemGroup>
+      <Content Include="wwwroot\app.css" Exclude="@(Content)" />
+    </ItemGroup>
   </Target>
 
 </Project>
