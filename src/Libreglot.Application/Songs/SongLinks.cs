@@ -42,7 +42,7 @@ public static partial class SongLinks
     private static partial Regex Spotify();
 
     [GeneratedRegex(@"[\(\[\{][^\)\]\}]*[\)\]\}]")]
-    private static partial Regex Brackets();
+    internal static partial Regex Brackets();
 
     [GeneratedRegex(@"\b(official\s+(music\s+)?video|official\s+audio|lyric(s)?\s+video|lyrics?|letra|video\s+oficial|audio\s+oficial|remaster(ed)?(\s+\d{4})?|\d{4}\s+remaster(ed)?|hd|4k|mv)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Noise();

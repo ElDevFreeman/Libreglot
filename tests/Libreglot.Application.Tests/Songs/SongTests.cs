@@ -336,6 +336,18 @@ public class SongTests
     }
 
     [Fact]
+    public void Lyrics_of_another_song_by_the_artist_do_not_fit_the_video()
+    {
+        var video = new VideoResult("uXeZNXdu-gs", "Naughty Boy, Mike Posner - Live Before I Die", "Mike Posner", 243);
+        LyricsMatch same = new(1, "Live Before I Die - Naughty Boy x Mike Posner", "Naughty Boy; Mike Posner", "", 243, Lrc),
+            other = new(2, "I Went Back To Ibiza", "Mike Posner", "", 241, Lrc);
+
+        Assert.True(SongMatch.Fits(video, same));
+        Assert.False(SongMatch.Fits(video, other));
+        Assert.Equal([1L, 2L], SongService.Ranked(new SongSearch("mike posner", video.Id, [other, same], Videos: [video])).Select(m => m.Id));
+    }
+
+    [Fact]
     public void Videos_as_long_as_the_lyrics_come_first()
     {
         VideoResult official = new("a", "Yellow (Official Video)", "ColdplayVEVO", 300), // 27 s of intro

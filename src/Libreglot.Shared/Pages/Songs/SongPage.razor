@@ -16,26 +16,120 @@
 }
 else if (_song is not null)
 {
-    <PageHeader Title="@_song.Title" Subtitle="@_song.Artist" Parent="Canciones" ParentHref="songs">
-        <Icon><MusicalNoteIcon class="size-8" /></Icon>
-    </PageHeader>
-
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div class="flex flex-col gap-4">
-            <div class="mx-auto w-full max-w-md overflow-hidden rounded-box bg-base-300 shadow lg:max-w-none">
-                <div @ref="_host" class="aspect-video w-full"></div>
+    <div class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div class="min-w-0 flex-1">
+            <div class="breadcrumbs py-0 text-sm">
+                <ul>
+                    <li><a href="songs">Canciones</a></li>
+                    <li class="truncate">@_song.Title</li>
+                </ul>
             </div>
+            <h1 class="flex flex-wrap items-baseline gap-x-3 font-display text-2xl md:text-3xl">
+                <MusicalNoteIcon class="size-6 shrink-0 self-center text-primary md:size-7" />
+                <span class="min-w-0">@_song.Title</span>
+                <span class="font-sans text-base font-light opacity-70">@_song.Artist</span>
+            </h1>
+        </div>
+        <div role="tablist" class="tabs tabs-box w-full sm:w-fit">
+            <button role="tab" class="tab flex-1 gap-2 sm:flex-none @(_karaoke ? "" : "tab-active")" aria-selected="@(!_karaoke)" @onclick="() => ShowKaraokeAsync(false)"><PencilIcon class="size-4" /> Practicar</button>
+            <button role="tab" class="tab flex-1 gap-2 sm:flex-none @(_karaoke ? "tab-active" : "")" aria-selected="@_karaoke" @onclick="() => ShowKaraokeAsync(true)"><MicrophoneIcon class="size-4" /> Karaoke</button>
+        </div>
+    </div>
+
+    @* On phones everything is one column (video, exercise, translation, settings); on large screens the video and its
+       side panels stay in view on the left while the exercise is on the right. song-page widens the layout (app.css). *@
+    <div class="song-page grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-6">
+        <div class="song-aside contents lg:sticky lg:top-4 lg:flex lg:max-h-[calc(var(--app-vh,100dvh)-2rem)] lg:flex-col lg:gap-4 lg:overflow-y-auto">
+            <div class="order-1 flex flex-col gap-1 lg:order-none">
+            @* Hidden, the player stays on the page (clipped under the cover) so the song keeps playing; only the picture goes. *@
+            <div class="@($"relative mx-auto w-full max-w-md overflow-hidden rounded-box bg-base-300 shadow lg:max-w-none {(_videoHidden ? "h-16" : "")}")">
+                <div @ref="_host" class="aspect-video w-full"></div>
+                @if (_videoHidden)
+                {
+                    <div class="absolute inset-0 flex items-center gap-3 bg-base-100 px-4">
+                        <span class="@($"audio-wave text-primary {(_playing ? "playing" : "opacity-40")}")" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span>
+                        </span>
+                        <span class="flex-1 text-sm font-light opacity-70">Video oculto: solo se oye la canción.</span>
+                        <button class="btn btn-ghost btn-sm" @onclick="ToggleVideoAsync"><EyeIcon class="size-4" /> Mostrar</button>
+                    </div>
+                }
+            </div>
+            @if (!_videoHidden)
+            {
+                <button class="btn btn-ghost btn-xs w-fit self-end font-light" title="Útil si el video ya trae la letra: así no ves las respuestas"
+                        @onclick="ToggleVideoAsync"><EyeSlashIcon class="size-4" /> Ocultar el video</button>
+            }
 
             @if (_searchingVideo)
             {
-                <div role="status" class="alert text-sm"><span class="loading loading-spinner loading-sm"></span> Este video no se puede ver fuera de YouTube. Probando otra versión de la canción…</div>
+                <div role="status" class="alert mt-2 text-sm"><span class="loading loading-spinner loading-sm"></span> Este video no se puede ver fuera de YouTube. Probando otra versión de la canción…</div>
             }
             else if (_playerError is not null)
             {
-                <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_playerError</div>
+                <div role="alert" class="alert alert-warning mt-2 text-sm">
+                    <ExclamationTriangleIcon class="size-5" /> @_playerError
+                    <button class="btn btn-sm btn-ghost ml-auto" @onclick="ReloadVideoAsync" disabled="@_reloading">
+                        @if (_reloading)
+                        {
+                            <span class="loading loading-spinner loading-xs"></span>
+                        }
+                        else
+                        {
+                            <ArrowPathIcon class="size-4" />
+                        }
+                        Reintentar
+                    </button>
+                </div>
+            }
+            else if (_playerVideo is not null && !_ready && !_reloading)
+            {
+                <div class="alert mt-2 text-sm">
+                    <span class="opacity-60">El video no termina de cargar.</span>
+                    <button class="btn btn-sm btn-ghost ml-auto" @onclick="ReloadVideoAsync">
+                        <ArrowPathIcon class="size-4" /> Reintentar
+                    </button>
+                </div>
+            }
+            </div>
+
+            @if (!_karaoke && _checked && _exercise is { } translated)
+            {
+                <div class="order-3 flex flex-col gap-2 rounded-box bg-base-100 p-4 shadow lg:order-none">
+                    <span class="flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> Toca una palabra para traducirla</span>
+                    <div class="flex flex-wrap gap-1" lang="@Course.Target.Code">
+                        @foreach (var token in SongExercises.Tokenize(translated.Line.Text).Where(t => t.Word.Length > 0))
+                        {
+                            var word = token.Word;
+                            <button class="btn btn-sm @(_word == word ? "btn-primary" : "btn-ghost")" disabled="@_translating" @onclick="() => TranslateWordAsync(word)">@token.Text</button>
+                        }
+                    </div>
+                    @if (_word is not null && _wordTranslation is not null)
+                    {
+                        <p class="text-sm" aria-live="polite"><span class="font-semibold" lang="@Course.Target.Code">@_word</span> → <span lang="@Course.Native.Code">@_wordTranslation</span></p>
+                    }
+                    @if (_lineTranslation is not null)
+                    {
+                        <p class="italic" lang="@Course.Native.Code" aria-live="polite">@_lineTranslation</p>
+                    }
+                    else
+                    {
+                        <button class="btn btn-sm btn-outline self-start" disabled="@_translating" @onclick="() => TranslateLineAsync(translated)">
+                            @if (_translating)
+                            {
+                                <span class="loading loading-spinner loading-xs"></span>
+                            }
+                            Traducir la línea
+                        </button>
+                    }
+                    @if (_translationProblem)
+                    {
+                        <p class="text-sm text-warning">No pudimos traducir ahora. Revisa tu conexión o inténtalo más tarde (el servicio gratuito tiene un límite diario).</p>
+                    }
+                </div>
             }
 
-            <div class="collapse-arrow collapse bg-base-100 shadow">
+            <div class="collapse-arrow collapse order-4 bg-base-100 shadow lg:order-none">
                 <input type="checkbox" aria-label="Ajustes de la canción" />
                 <div class="collapse-title flex items-center gap-2 font-semibold"><AdjustmentsHorizontalIcon class="size-5" /> Ajustes</div>
                 <div class="collapse-content flex flex-col gap-4 text-sm">
@@ -92,12 +186,7 @@ else if (_song is not null)
             </div>
         </div>
 
-        <div>
-            <div role="tablist" class="tabs tabs-box mb-4 w-fit">
-                <button role="tab" class="tab gap-2 @(_karaoke ? "" : "tab-active")" aria-selected="@(!_karaoke)" @onclick="() => ShowKaraokeAsync(false)"><PencilIcon class="size-4" /> Practicar</button>
-                <button role="tab" class="tab gap-2 @(_karaoke ? "tab-active" : "")" aria-selected="@_karaoke" @onclick="() => ShowKaraokeAsync(true)"><MicrophoneIcon class="size-4" /> Karaoke</button>
-            </div>
-
+        <div class="order-2 min-w-0 lg:order-none">
             @if (_karaoke)
             {
                 var current = KaraokeLine;
@@ -120,7 +209,7 @@ else if (_song is not null)
                         </div>
                         <p class="text-sm font-light opacity-60">Escucha la canción completa y canta. Toca una línea para ir a ella.</p>
 
-                        <div @ref="_karaokeBox" class="relative flex max-h-[60vh] flex-col gap-3 overflow-y-auto py-[25vh] pr-2" lang="@Course.Target.Code">
+                        <div @ref="_karaokeBox" class="karaoke-box relative flex max-h-[60vh] flex-col gap-3 overflow-y-auto pt-6 pb-[20vh] pr-2" lang="@Course.Target.Code">
                             @foreach (var line in _lines)
                             {
                                 var i = line.Index;
@@ -193,40 +282,40 @@ else if (_song is not null)
             }
             else if (_exercise is { } exercise)
             {
-                <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span class="font-light opacity-70" title="Promedio de las líneas respondidas en esta vuelta">
-                        Puntuación de la vuelta: <span class="font-numeric font-semibold">@(_song.PassScore is { } now ? $"{now}%" : "—")</span>
-                    </span>
-                    @if (_song.BestScore is { } best)
-                    {
-                        <TrophyBadge Trophy="SongTrophies.For(best)" Score="best" />
-                    }
-                </div>
-                <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_lines.Count"></progress>
-
                 <div class="card bg-base-100 shadow">
-                    <div class="card-body gap-4">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1">
+                    <div class="card-body gap-3 p-4 md:gap-4 md:p-6">
+                        @* Status in one row: the line (with skip buttons), the pass score and its progress, the trophy, the kind. *@
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <div class="flex items-center">
                                 <button class="btn btn-ghost btn-sm btn-square" title="Línea anterior" aria-label="Línea anterior" disabled="@(_index == 0)" @onclick="() => GoToAsync(_index - 1)"><ChevronLeftIcon class="size-5" /></button>
-                                <span class="text-sm opacity-60">Línea <span class="font-numeric">@(_index + 1)</span> de <span class="font-numeric">@_lines.Count</span></span>
+                                <span class="text-sm whitespace-nowrap opacity-60">Línea <span class="font-numeric">@(_index + 1)</span> de <span class="font-numeric">@_lines.Count</span></span>
                                 <button class="btn btn-ghost btn-sm btn-square" title="Saltar esta línea" aria-label="Saltar esta línea" disabled="@(_index >= _lines.Count - 1)" @onclick="() => GoToAsync(_index + 1)"><ChevronRightIcon class="size-5" /></button>
                             </div>
-                            <span class="badge badge-soft badge-primary">@KindName(exercise.Kind)</span>
+                            <div class="order-last flex min-w-40 flex-1 basis-full items-center gap-2 sm:order-none sm:basis-0" title="Puntuación de la vuelta: promedio de las líneas respondidas">
+                                <progress class="progress progress-primary flex-1" value="@_index" max="@_lines.Count" aria-label="Avance en la canción"></progress>
+                                <span class="font-numeric text-sm font-semibold">@(_song.PassScore is { } now ? $"{now}%" : "—")</span>
+                            </div>
+                            <div class="ml-auto flex items-center gap-2 sm:ml-0">
+                                @if (_song.BestScore is { } best)
+                                {
+                                    <TrophyBadge Trophy="SongTrophies.For(best)" Score="best" ShowName="false" />
+                                }
+                                <span class="badge badge-soft badge-primary whitespace-nowrap">@KindName(exercise.Kind)</span>
+                            </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
-                            <button class="btn btn-primary" @onclick="() => PlayLineAsync(1.0)" disabled="@(!_ready)"><PlayIcon class="size-5" /> Escuchar línea</button>
-                            <button class="btn btn-outline" @onclick="() => PlayLineAsync(0.75)" disabled="@(!_ready)"><BackwardIcon class="size-5" /> Más lento</button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button class="btn btn-primary btn-sm md:btn-md" @onclick="() => PlayLineAsync(1.0)" disabled="@(!_ready)"><PlayIcon class="size-5" /> Escuchar línea</button>
+                            <button class="btn btn-outline btn-sm md:btn-md" @onclick="() => PlayLineAsync(0.75)" disabled="@(!_ready)"><BackwardIcon class="size-5" /> Más lento</button>
                             @if (_playing)
                             {
-                                <button class="btn btn-ghost" @onclick="PauseAsync"><PauseIcon class="size-5" /> Pausa</button>
+                                <button class="btn btn-ghost btn-sm md:btn-md" @onclick="PauseAsync"><PauseIcon class="size-5" /> Pausa</button>
                             }
                             <span class="@($"audio-wave self-center text-primary {(_playing ? "playing" : "opacity-40")}")" aria-hidden="true">
                                 <span></span><span></span><span></span><span></span>
                             </span>
                             <span class="ml-auto self-center text-xs font-light opacity-60" title="Dónde va el video / dónde empieza esta línea">
-                                Video <span class="font-numeric">@Clock(_now)</span> · línea <span class="font-numeric">@Clock(LineStart)</span>
+                                <span class="font-numeric">@Clock(_now)</span> · línea <span class="font-numeric">@Clock(LineStart)</span>
                             </span>
                         </div>
 
@@ -238,17 +327,17 @@ else if (_song is not null)
                         @switch (exercise.Kind)
                         {
                             case SongExerciseKind.ChooseWord:
-                                <p class="text-2xl leading-relaxed" lang="@Course.Target.Code">@Line(exercise, revealed: _checked)</p>
-                                <div class="grid grid-cols-2 gap-2" lang="@Course.Target.Code">
+                                <p class="text-xl leading-relaxed md:text-2xl" lang="@Course.Target.Code">@Line(exercise, revealed: _checked)</p>
+                                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" lang="@Course.Target.Code">
                                     @foreach (var option in exercise.Options)
                                     {
-                                        <button class="btn btn-lg @OptionClass(exercise, option)" disabled="@_checked" @onclick="() => ChooseAsync(exercise, option)">@option</button>
+                                        <button class="btn h-auto min-h-11 py-2 @OptionClass(exercise, option)" disabled="@_checked" @onclick="() => ChooseAsync(exercise, option)">@option</button>
                                     }
                                 </div>
                                 break;
 
                             case SongExerciseKind.FillGaps:
-                                <p class="flex flex-wrap items-baseline gap-x-2 gap-y-3 text-2xl leading-relaxed" lang="@Course.Target.Code">
+                                <p class="flex flex-wrap items-baseline gap-x-2 gap-y-3 text-xl leading-relaxed md:text-2xl" lang="@Course.Target.Code">
                                     @{ var gap = 0; }
                                     @foreach (var token in exercise.Tokens)
                                     {
@@ -311,39 +400,50 @@ else if (_song is not null)
                                             <span class="font-semibold">Resultado</span>
                                             <span class="badge badge-lg font-numeric @(result.IsPerfect ? "badge-success" : "badge-warning")">@result.Score%</span>
                                         </div>
-                                        <p class="flex flex-wrap gap-1 text-lg" lang="@Course.Target.Code">
+                                        @* Each word: the right one on top and, when it differs, what was typed below it. *@
+                                        <div class="flex flex-wrap items-start gap-x-1 gap-y-2 text-lg" lang="@Course.Target.Code">
                                             @foreach (var word in result.Words)
                                             {
-                                                switch (word.Status)
-                                                {
-                                                    case WordStatus.Correct:
-                                                        <span class="badge badge-success badge-lg">@word.Expected</span>
-                                                        break;
-                                                    case WordStatus.Misspelled:
-                                                        <span class="tooltip" data-tip="Escribiste: @word.Typed"><span class="badge badge-error badge-lg">@word.Expected</span></span>
-                                                        break;
-                                                    case WordStatus.Missing:
-                                                        <span class="badge badge-warning badge-outline badge-lg" title="Faltó esta palabra">@word.Expected</span>
-                                                        break;
-                                                    case WordStatus.Extra:
-                                                        <span class="badge badge-ghost badge-lg line-through" title="Palabra de más">@word.Typed</span>
-                                                        break;
-                                                }
+                                                <span class="inline-flex flex-col items-center gap-0.5">
+                                                    @switch (word.Status)
+                                                    {
+                                                        case WordStatus.Correct:
+                                                            <span class="badge badge-success badge-lg">@word.Expected</span>
+                                                            break;
+                                                        case WordStatus.Misspelled:
+                                                            <span class="badge badge-error badge-lg">@word.Expected</span>
+                                                            <span class="text-sm text-error line-through decoration-1" title="Lo que escribiste">@word.Typed</span>
+                                                            break;
+                                                        case WordStatus.Missing:
+                                                            <span class="badge badge-warning badge-outline badge-lg">@word.Expected</span>
+                                                            <span class="text-xs font-light text-warning">faltó</span>
+                                                            break;
+                                                        case WordStatus.Extra:
+                                                            <span class="badge badge-ghost badge-lg line-through" title="Palabra de más">@word.Typed</span>
+                                                            <span class="text-xs font-light opacity-60">de más</span>
+                                                            break;
+                                                    }
+                                                </span>
                                             }
+                                        </div>
+                                        <p class="mt-3 text-sm font-light">
+                                            <span class="opacity-60">Escribiste:</span>
+                                            <span class="font-normal" lang="@Course.Target.Code">@(string.IsNullOrWhiteSpace(_typed) ? "(nada)" : _typed)</span>
                                         </p>
                                     </div>
                                 }
                                 break;
 
                             case SongExerciseKind.OrderWords:
-                                <div class="flex min-h-20 flex-wrap content-start gap-2 rounded-box border-2 border-dashed p-3 @OrderCss" lang="@Course.Target.Code">
+                                <div data-tiles class="flex flex-col gap-4">
+                                <div data-answer class="flex min-h-20 flex-wrap content-start gap-2 rounded-box border-2 border-dashed p-3 @OrderCss" lang="@Course.Target.Code">
                                     @if (_ordered.Count == 0)
                                     {
-                                        <span class="self-center font-light opacity-40">Toca las palabras en el orden en que se cantan…</span>
+                                        <span class="self-center font-light opacity-40">Toca o arrastra las palabras en el orden en que se cantan…</span>
                                     }
                                     @foreach (var tile in _ordered)
                                     {
-                                        <button class="btn btn-primary btn-sm md:btn-md" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
+                                        <button class="btn btn-primary btn-sm md:btn-md" data-tile="@tile" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
                                     }
                                 </div>
                                 <div class="flex flex-wrap justify-center gap-2" lang="@Course.Target.Code">
@@ -351,11 +451,16 @@ else if (_song is not null)
                                     {
                                         var tile = t;
                                         var used = _ordered.Contains(tile);
-                                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
+                                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")" data-tile="@(used ? null : tile)" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
                                     }
+                                </div>
                                 </div>
                                 @if (!_checked)
                                 {
+                                    @if (_ordered.Count > 1)
+                                    {
+                                        <p class="-mt-2 text-center text-xs font-light opacity-60">Arrastra una palabra para moverla entre otras; tócala para quitarla.</p>
+                                    }
                                     <div class="flex justify-center gap-2">
                                         <button class="btn btn-ghost" @onclick="() => _ordered.Clear()" disabled="@(_ordered.Count == 0)"><ArrowUturnLeftIcon class="size-5" /> Reiniciar</button>
                                         <button class="btn btn-secondary" @onclick="() => CheckOrderAsync(exercise)" disabled="@(_ordered.Count != exercise.Options.Count)"><CheckIcon class="size-5" /> Comprobar</button>
@@ -366,52 +471,20 @@ else if (_song is not null)
 
                         @if (_checked)
                         {
-                            <div role="alert" class="alert @(_lastRight ? "alert-success" : "alert-error")">
-                                @if (_lastRight)
-                                {
-                                    <CheckCircleIcon class="size-6" /> <span>¡Correcto!</span>
-                                }
-                                else
-                                {
-                                    <XCircleIcon class="size-6" /> <span lang="@Course.Target.Code">@exercise.Line.Text</span>
-                                }
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <button class="btn btn-outline" @onclick="() => PlayLineAsync(1.0)"><ArrowPathIcon class="size-5" /> Oír otra vez</button>
-                                <button class="btn btn-primary flex-1" @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
-                            </div>
-
-                            <div class="flex flex-col gap-2 rounded-box bg-base-200 p-3">
-                                <span class="flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> Toca una palabra para traducirla</span>
-                                <div class="flex flex-wrap gap-1" lang="@Course.Target.Code">
-                                    @foreach (var token in SongExercises.Tokenize(exercise.Line.Text).Where(t => t.Word.Length > 0))
+                            @* The verdict and the next step in one row; on phones the buttons wrap below, full width. *@
+                            <div class="flex flex-wrap items-center gap-2">
+                                <div role="alert" class="@($"alert min-w-0 flex-1 basis-full py-2 sm:basis-0 {(_lastRight ? "alert-success" : "alert-error")}")">
+                                    @if (_lastRight)
                                     {
-                                        var word = token.Word;
-                                        <button class="btn btn-sm @(_word == word ? "btn-primary" : "btn-ghost")" disabled="@_translating" @onclick="() => TranslateWordAsync(word)">@token.Text</button>
+                                        <CheckCircleIcon class="size-5" /> <span>¡Correcto!</span>
+                                    }
+                                    else
+                                    {
+                                        <XCircleIcon class="size-5" /> <span lang="@Course.Target.Code">@exercise.Line.Text</span>
                                     }
                                 </div>
-                                @if (_word is not null && _wordTranslation is not null)
-                                {
-                                    <p class="text-sm" aria-live="polite"><span class="font-semibold" lang="@Course.Target.Code">@_word</span> → <span lang="@Course.Native.Code">@_wordTranslation</span></p>
-                                }
-                                @if (_lineTranslation is not null)
-                                {
-                                    <p class="italic" lang="@Course.Native.Code" aria-live="polite">@_lineTranslation</p>
-                                }
-                                else
-                                {
-                                    <button class="btn btn-sm btn-outline self-start" disabled="@_translating" @onclick="() => TranslateLineAsync(exercise)">
-                                        @if (_translating)
-                                        {
-                                            <span class="loading loading-spinner loading-xs"></span>
-                                        }
-                                        Traducir la línea
-                                    </button>
-                                }
-                                @if (_translationProblem)
-                                {
-                                    <p class="text-sm text-warning">No pudimos traducir ahora. Revisa tu conexión o inténtalo más tarde (el servicio gratuito tiene un límite diario).</p>
-                                }
+                                <button class="btn btn-outline flex-1 sm:flex-none" @onclick="() => PlayLineAsync(1.0)"><ArrowPathIcon class="size-5" /> Oír otra vez</button>
+                                <button class="btn btn-primary flex-1 sm:flex-none" @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
                             </div>
                         }
                     </div>
@@ -419,7 +492,7 @@ else if (_song is not null)
 
                 @if (_answered > 0)
                 {
-                    <button class="btn btn-ghost btn-sm mt-4" @onclick="() => _finished = true"><StopIcon class="size-4" /> Terminar por ahora</button>
+                    <button class="btn btn-ghost btn-sm mt-2" @onclick="() => _finished = true"><StopIcon class="size-4" /> Terminar por ahora</button>
                 }
             }
         </div>
@@ -470,6 +543,7 @@ else if (_song is not null)
     private ElementReference _host;
     private ElementReference? _firstInput;
     private IJSObjectReference? _module;
+    private IJSObjectReference? _tiles;
     private DotNetObjectReference<SongPage>? _callbacks;
     private string? _playerVideo;
     private string? _candidate;
@@ -479,6 +553,8 @@ else if (_song is not null)
     private bool _playing;
     private double _now;
     private bool _focusAfterLine;
+    private bool _videoHidden;
+    private bool _reloading;
     private string? _playerError;
     private string _newVideo = "";
     private string? _videoProblem;
@@ -501,6 +577,16 @@ else if (_song is not null)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_song is not null && _tiles is null)
+        {
+            try
+            {
+                _callbacks ??= DotNetObjectReference.Create(this);
+                _tiles = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/tiles.js");
+                await _tiles.InvokeVoidAsync("init", _callbacks);
+            }
+            catch (JSException) { }
+        }
         if (_karaoke && _module is not null && KaraokeLine is { } sung && sung != _centeredLine)
         {
             _centeredLine = sung;
@@ -516,6 +602,8 @@ else if (_song is not null)
             try
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/youtube.js");
+                // Remembered per video: the one that shows the lyrics stays hidden, another one shows again.
+                _videoHidden = await _module.InvokeAsync<bool>("isVideoHidden", wanted);
                 _callbacks ??= DotNetObjectReference.Create(this);
                 _ready = await _module.InvokeAsync<bool>("create", _host, wanted, _callbacks, LineStart);
             }
@@ -597,6 +685,13 @@ else if (_song is not null)
     private async Task PauseAsync()
     {
         if (_module is not null) await _module.InvokeVoidAsync("pause", _host);
+    }
+
+    private async Task ToggleVideoAsync()
+    {
+        _videoHidden = !_videoHidden;
+        if (_module is not null && _playerVideo is not null)
+            await _module.InvokeVoidAsync("setVideoHidden", _playerVideo, _videoHidden);
     }
 
     // ---- Karaoke: the whole song plays on while the lyrics follow it.
@@ -747,6 +842,17 @@ else if (_song is not null)
         return Sounds.PlayAsync(Sound.Untap);
     }
 
+    /// <summary>A tile was dropped in the answer at <paramref name="position"/> (among the others), or out of it (null).</summary>
+    [JSInvokable]
+    public async Task OnTileDropped(int tile, int? position)
+    {
+        if (_checked || _exercise is not { Kind: SongExerciseKind.OrderWords } exercise || tile < 0 || tile >= exercise.Options.Count) return;
+        _ordered.Remove(tile);
+        if (position is { } p) _ordered.Insert(Math.Clamp(p, 0, _ordered.Count), tile);
+        await Sounds.PlayAsync(position is null ? Sound.Untap : Sound.Tap);
+        StateHasChanged();
+    }
+
     private async Task CheckOrderAsync(SongExercise exercise)
     {
         var answer = _ordered.Select(t => exercise.Options[t]).ToList();
@@ -858,6 +964,29 @@ else if (_song is not null)
         }
     }
 
+    private async Task ReloadVideoAsync()
+    {
+        if (_module is null || _song is null) return;
+        var videoId = _candidate ?? _song.VideoId;
+        if (videoId is null) return;
+        _reloading = true;
+        _playerError = null;
+        _ready = false;
+        try
+        {
+            _ready = await _module.InvokeAsync<bool>("reload", _host, videoId, _callbacks, LineStart);
+        }
+        catch (JSException)
+        {
+            _playerError = "No se pudo cargar YouTube. Revisa tu conexión a internet.";
+        }
+        finally
+        {
+            _reloading = false;
+        }
+        StateHasChanged();
+    }
+
     private async Task ChangeVideoAsync()
     {
         if (_song is null) return;
@@ -932,6 +1061,11 @@ else if (_song is not null)
     {
         try
         {
+            if (_tiles is not null)
+            {
+                await _tiles.InvokeVoidAsync("dispose");
+                await _tiles.DisposeAsync();
+            }
             if (_module is not null)
             {
                 await _module.InvokeVoidAsync("dispose", _host);

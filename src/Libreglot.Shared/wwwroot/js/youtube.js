@@ -104,6 +104,28 @@ export function centerLine(container, index) {
   container.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
 }
 
+const HIDDEN_KEY = "libreglot.songs.hiddenVideos";
+
+function hiddenVideos() {
+  try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]")); } catch { return new Set(); }
+}
+
+/** Whether the learner hid this video (e.g. it shows the lyrics). Remembered per video. */
+export function isVideoHidden(videoId) {
+  return hiddenVideos().has(videoId);
+}
+
+export function setVideoHidden(videoId, hidden) {
+  const ids = hiddenVideos();
+  if (hidden) ids.add(videoId); else ids.delete(videoId);
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify([...ids]));
+}
+
+/** Destroys and recreates the player for the same video, cued at start. Resolves true when it can play. */
+export function reload(host, videoId, callbacks, start) {
+  return create(host, videoId, callbacks, start);
+}
+
 export function dispose(host) {
   const s = host && players.get(host);
   if (!s) return;

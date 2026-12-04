@@ -68,7 +68,7 @@
                                 <div class="p-2">
                                     <div class="line-clamp-2 text-sm font-semibold">@video.Title</div>
                                     <div class="truncate text-xs font-light opacity-70">@video.Channel</div>
-                                    @if (search.Matches.Any(m => SongService.SameLength(video, m.DurationSeconds)))
+                                    @if (search.Matches.Any(m => SongMatch.Fits(video, m)))
                                     {
                                         <span class="badge badge-primary badge-soft badge-sm mt-1" title="Dura lo mismo que una de las letras: los tiempos coinciden">Coincide con la letra</span>
                                     }
@@ -84,7 +84,7 @@
                     {
                         <p class="text-sm font-light opacity-60">Si no eliges uno, usamos el que mejor coincida con la letra que elijas.</p>
                     }
-                    else if (search.Video is { } picked && search.Matches.Any(m => SongService.SameLength(picked, m.DurationSeconds)))
+                    else if (search.Video is { } picked && search.Matches.Any(m => SongMatch.Fits(picked, m)))
                     {
                         <p class="text-sm font-light opacity-60">Elegimos el video que dura lo mismo que la letra, para que los tiempos coincidan. Puedes elegir otro.</p>
                     }
@@ -112,15 +112,20 @@
                 {
                     <h3 class="font-semibold">2. Elige la letra</h3>
                 }
-                <p class="text-sm opacity-70">Resultados para «@search.Query»: elige la versión que corresponde@(search.Video is { DurationSeconds: > 0 } ? " (las que duran lo mismo que el video van primero)" : "").</p>
+                <p class="text-sm opacity-70">Resultados para «@search.Query»: elige la versión que corresponde@(search.Video is not null ? " (las de la canción del video van primero)" : "").</p>
                 <ul class="list rounded-box border border-base-300">
                     @foreach (var match in SongService.Ranked(search))
                     {
+                        var other = OtherSong(search, match);
                         <li class="list-row items-center">
                             <MusicalNoteIcon class="hidden size-6 text-primary sm:block" />
                             <div class="list-col-grow min-w-0">
                                 <div class="font-semibold">@match.Title</div>
                                 <div class="text-sm font-light opacity-70">@match.Artist · @match.Album</div>
+                                @if (other)
+                                {
+                                    <span class="badge badge-warning badge-soft badge-sm mt-1" title="El título del video no menciona esta canción">Parece otra canción que la del video</span>
+                                }
                             </div>
                             <span class="font-numeric text-sm @(SameLength(search, match) ? "text-success" : "opacity-60")" title="@(SameLength(search, match) ? "Dura lo mismo que el video" : null)">@Duration(match.DurationSeconds)</span>
                             <button type="button" class="btn btn-sm btn-secondary" aria-label="Añadir @match.Title" disabled="@_busy" @onclick="() => AddAsync(match)">
@@ -239,7 +244,10 @@ else
     }
 
     private static bool SameLength(SongSearch search, LyricsMatch match) =>
-        search.Video is { } video && SongService.SameLength(video, match.DurationSeconds);
+        search.Video is { } video && SongMatch.Fits(video, match);
+
+    private static bool OtherSong(SongSearch search, LyricsMatch match) =>
+        search.Video is { } video && !SongMatch.SameSong(video, match);
 
     private async Task AddAsync(LyricsMatch match)
     {

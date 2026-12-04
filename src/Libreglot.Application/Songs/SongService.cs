@@ -70,9 +70,10 @@ public sealed class SongService(
                 var lyrics = lookup.SearchLyricsAsync(query, ct);
                 var videos = lookup.SearchYouTubeAsync(query, ct);
                 var found = await lyrics;
-                var ordered = TimedFirst(await videos, found.Select(m => m.DurationSeconds));
-                // A video as long as some lyrics follows their timing: it is chosen already (the learner can change it).
-                var best = ordered.FirstOrDefault(v => found.Any(m => SameLength(v, m.DurationSeconds)));
+                var ordered = TimedFirst(await videos, found);
+                // A video of the same song and as long as some lyrics follows their timing: it is chosen already
+                // (the learner can change it).
+                var best = ordered.FirstOrDefault(v => found.Any(m => SongMatch.Fits(v, m)));
                 return new SongSearch(query, best?.Id, found, Videos: ordered);
         }
 
@@ -82,24 +83,30 @@ public sealed class SongService(
     }
 
     /// <summary>
-    /// The learner picked one of the videos found by name. The lyrics found for what they typed stay; when there were
-    /// none, they are looked up by the video's title.
+    /// The learner picked one of the videos found by name. The lyrics are always re-searched using the chosen video's
+    /// title so the results match the selected song.
     /// </summary>
     public async Task<SongSearch> ChooseVideoAsync(SongSearch search, VideoResult video, CancellationToken ct = default)
     {
-        if (search.Matches.Count > 0) return search with { VideoId = video.Id, Problem = null };
         var query = QueryFor(new VideoInfo(video.Title, video.Channel));
         var matches = query.Length == 0 ? [] : await lookup.SearchLyricsAsync(query, ct);
         return search with { Query = query, VideoId = video.Id, Matches = matches, Problem = null };
     }
 
-    /// <summary>Lyrics whose length is closest to the chosen video's come first: they are most likely the same recording.</summary>
+    /// <summary>
+    /// Lyrics of the song the chosen video plays come first, the closest in length first: they are most likely the
+    /// same recording. Another song that just lasts about the same doesn't.
+    /// </summary>
     public static IReadOnlyList<LyricsMatch> Ranked(SongSearch search)
     {
-        if (search.Video is not { DurationSeconds: > 0 } video) return search.Matches;
-        double Gap(LyricsMatch m) => Math.Abs(m.DurationSeconds - video.DurationSeconds);
+        if (search.Video is not { } video) return search.Matches;
+        double Gap(LyricsMatch m) => video.DurationSeconds > 0 ? Math.Abs(m.DurationSeconds - video.DurationSeconds) : double.MaxValue;
+        bool Fits(LyricsMatch m) => SongMatch.Fits(video, m);
         // The rest keep LRCLIB's order, which is by relevance.
-        return search.Matches.OrderBy(m => Gap(m) > SameLengthSeconds).ThenBy(m => Gap(m) > SameLengthSeconds ? 0 : Gap(m)).ToList();
+        return search.Matches
+            .OrderBy(m => Fits(m) ? 0 : SongMatch.SameSong(video, m) ? 1 : 2)
+            .ThenBy(m => Fits(m) ? Gap(m) : 0)
+            .ToList();
     }
 
     /// <summary>A video and lyrics this close in length are the same recording, so the lyrics' times fit the video.</summary>
@@ -125,6 +132,18 @@ public sealed class SongService(
             .ToList();
     }
 
+    /// <summary>Like the other, but a video only counts as long as the lyrics of its own song (see <see cref="SongMatch"/>).</summary>
+    public static IReadOnlyList<VideoResult> TimedFirst(IEnumerable<VideoResult> videos, IReadOnlyList<LyricsMatch> lyrics)
+    {
+        var list = videos.ToList();
+        return list
+            .OrderBy(v => lyrics.Any(m => SongMatch.Fits(v, m)) ? 0 : 1)
+            .ThenBy(v => VideoAds.FewerAds(v) ? 0 : 1)
+            .ThenBy(v => lyrics.Where(m => SongMatch.Fits(v, m)).Select(m => Math.Abs(v.DurationSeconds - m.DurationSeconds))
+                .DefaultIfEmpty(0).Min())
+            .ToList();
+    }
+
     /// <summary>Saves the chosen lyrics; without a video, the first YouTube result for the song is used.</summary>
     /// <returns>The new song, or null when no video could be found.</returns>
     public async Task<Song?> AddAsync(LyricsMatch match, string? videoId, CancellationToken ct = default)
@@ -133,7 +152,7 @@ public sealed class SongService(
         if (lines.Count == 0) return null;
 
         var title = WithoutArtist(match.Title, match.Artist);
-        videoId ??= await FindVideoAsync($"{match.Artist} {title}", match.DurationSeconds, ct);
+        videoId ??= await FindVideoAsync($"{match.Artist} {title}", match, ct);
         if (videoId is null) return null;
 
         var course = await courses.GetCurrentAsync(ct);
@@ -191,10 +210,10 @@ public sealed class SongService(
     }
 
     /// <summary>The video for the lyrics: one as long as them (same recording) when there is one, else the first.</summary>
-    private async Task<string?> FindVideoAsync(string query, double lyricsSeconds, CancellationToken ct)
+    private async Task<string?> FindVideoAsync(string query, LyricsMatch match, CancellationToken ct)
     {
         var videos = await lookup.SearchYouTubeAsync(query, ct);
-        if (videos.Count > 0) return TimedFirst(videos, [lyricsSeconds])[0].Id;
+        if (videos.Count > 0) return TimedFirst(videos, [match])[0].Id;
         return (await lookup.FindYouTubeVideosAsync(query, ct)).FirstOrDefault();
     }
 
