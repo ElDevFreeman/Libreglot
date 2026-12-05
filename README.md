@@ -200,6 +200,10 @@ Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia 
 - [ ] Más cursos: francés A2+, portugués, japonés…
 - [ ] Escenas de YouTube con subtítulos (IFrame API) para dictado con audio real
 - [ ] Práctica de pronunciación con reconocimiento de voz
+- [ ] Música solo con APIs oficiales (YouTube Data API, sin scraping):
+  - [ ] El código no lleva ninguna clave: cada instalación usa las suyas en variables de entorno (la instancia oficial las suyas; quien la aloje por su cuenta, las suyas)
+  - [ ] Sin clave, la app sigue funcionando: el catálogo de canciones, LRCLIB y pegar un enlace de YouTube van igual; solo se pierde la búsqueda automática de videos
+  - [ ] La app de Android nunca habla directamente con YouTube ni con Spotify: todo pasa por el servidor, que guarda la clave y la caché
 
 ## Licencias
 
