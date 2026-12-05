@@ -29,17 +29,36 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
 
         var matches = new List<LyricsMatch>();
         foreach (var e in doc.RootElement.EnumerateArray())
-        {
-            if (Text(e, "syncedLyrics") is not { Length: > 0 } synced) continue;
-            matches.Add(new LyricsMatch(
-                e.TryGetProperty("id", out var id) && id.TryGetInt64(out var n) ? n : 0,
-                Text(e, "trackName") ?? "", Text(e, "artistName") ?? "", Text(e, "albumName") ?? "",
-                e.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0,
-                synced));
-        }
+            if (ToMatch(e) is { } match) matches.Add(match);
         // The same recording is often uploaded several times; keep one per title, artist and length.
         return matches.DistinctBy(m => (m.Title.ToLowerInvariant(), m.Artist.ToLowerInvariant(), Math.Round(m.DurationSeconds))).Take(8).ToList();
     }
+
+    public async Task<LyricsMatch?> GetLyricsAsync(long id, CancellationToken ct = default)
+    {
+        if (id <= 0) return null;
+        var url = $"https://lrclib.net/api/get/{id}";
+        string text;
+        try
+        {
+            text = await GetLyricsTextAsync(url, ct);
+        }
+        catch (MusicUnavailableException e) when (!e.Offline)
+        {
+            text = await GetLyricsTextAsync(url, ct);
+        }
+        using var doc = Parse(text);
+        return doc?.RootElement.ValueKind == JsonValueKind.Object ? ToMatch(doc.RootElement) : null;
+    }
+
+    private static LyricsMatch? ToMatch(JsonElement e) =>
+        Text(e, "syncedLyrics") is { Length: > 0 } synced
+            ? new LyricsMatch(
+                e.TryGetProperty("id", out var id) && id.TryGetInt64(out var n) ? n : 0,
+                Text(e, "trackName") ?? "", Text(e, "artistName") ?? "", Text(e, "albumName") ?? "",
+                e.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0,
+                synced)
+            : null;
 
     public async Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default)
     {

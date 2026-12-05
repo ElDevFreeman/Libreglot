@@ -84,12 +84,15 @@ public sealed class SongService(
 
     /// <summary>
     /// The learner picked one of the videos found by name. The lyrics are always re-searched using the chosen video's
-    /// title so the results match the selected song.
+    /// title so the results match the selected song. When that finds nothing (a fan upload: "Yellow (Lyrics)" by
+    /// "Dan"), the lyrics found by name stay.
     /// </summary>
     public async Task<SongSearch> ChooseVideoAsync(SongSearch search, VideoResult video, CancellationToken ct = default)
     {
         var query = QueryFor(new VideoInfo(video.Title, video.Channel));
         var matches = query.Length == 0 ? [] : await lookup.SearchLyricsAsync(query, ct);
+        if (matches.Count == 0 && search.Matches.Count > 0)
+            return search with { VideoId = video.Id, Problem = null };
         return search with { Query = query, VideoId = video.Id, Matches = matches, Problem = null };
     }
 
@@ -157,10 +160,39 @@ public sealed class SongService(
 
         var course = await courses.GetCurrentAsync(ct);
         var song = new Song(course.Id, videoId, title, match.Artist, match.SyncedLyrics, lines.Count,
-            match.DurationSeconds, time.GetUtcNow().UtcDateTime);
+            match.DurationSeconds, time.GetUtcNow().UtcDateTime, match.Id);
         await AlignAsync(song, lines, ct);
         await songs.SaveAsync(song, ct);
         return song;
+    }
+
+    /// <summary>
+    /// The lyrics stay on the device that added the song; another one gets the song without them (see
+    /// <see cref="Song.LyricsId"/>) and downloads them here, by id, or by title and artist when LRCLIB no longer
+    /// has them (or the song was added before the id was kept).
+    /// </summary>
+    /// <returns>Whether the song has its lyrics now. False when LRCLIB doesn't have them any more.</returns>
+    /// <exception cref="MusicUnavailableException">LRCLIB couldn't be reached.</exception>
+    public async Task<bool> EnsureLyricsAsync(Song song, CancellationToken ct = default)
+    {
+        if (Lines(song).Count > 0) return true;
+
+        var match = await lookup.GetLyricsAsync(song.LyricsId, ct);
+        if (match is null || LrcParser.Parse(match.SyncedLyrics).Count == 0)
+        {
+            var found = await lookup.SearchLyricsAsync($"{song.Artist} {WithoutArtist(song.Title, song.Artist)}", ct);
+            // The same lines first, so the progress still fits; then the closest in length (the same recording).
+            match = found
+                .Where(m => LrcParser.Parse(m.SyncedLyrics).Count > 0)
+                .OrderBy(m => LrcParser.Parse(m.SyncedLyrics).Count == song.LineCount ? 0 : 1)
+                .ThenBy(m => Math.Abs(m.DurationSeconds - song.DurationSeconds))
+                .FirstOrDefault();
+        }
+        if (match is null) return false;
+
+        song.UseLyrics(match.Id, match.SyncedLyrics, LrcParser.Parse(match.SyncedLyrics).Count);
+        await songs.SaveAsync(song, ct);
+        return true;
     }
 
     /// <summary>

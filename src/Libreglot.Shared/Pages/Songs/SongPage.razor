@@ -14,6 +14,23 @@
         <a href="songs" class="btn btn-sm">Ver mis canciones</a>
     </div>
 }
+else if (_song is not null && _lines.Count == 0)
+{
+    @if (_lyricsProblem is null)
+    {
+        <div role="status" class="alert"><span class="loading loading-spinner loading-sm"></span> Descargando la letra de «@_song.Title» desde LRCLIB…</div>
+    }
+    else
+    {
+        <div role="alert" class="alert alert-warning">
+            <ExclamationTriangleIcon class="size-5" /> @_lyricsProblem
+            <div class="flex gap-2">
+                <button class="btn btn-sm" @onclick="LoadAsync"><ArrowPathIcon class="size-4" /> Reintentar</button>
+                <a href="songs" class="btn btn-sm btn-ghost">Ver mis canciones</a>
+            </div>
+        </div>
+    }
+}
 else if (_song is not null)
 {
     <div class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
@@ -514,6 +531,7 @@ else if (_song is not null)
     private Song? _song;
     private bool _loaded;
     private IReadOnlyList<LyricLine> _lines = [];
+    private string? _lyricsProblem;
     private int _index;
     private SongExercise? _exercise;
     private SongMode Mode { get; set; } = SongMode.Varied;
@@ -565,11 +583,32 @@ else if (_song is not null)
 
     private string Offset => (_song?.OffsetSeconds ?? 0).ToString("+0.0;-0.0;0", System.Globalization.CultureInfo.GetCultureInfo("es")) + " s";
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
+        _lines = [];
+        _lyricsProblem = null;
         _song = await Songs.GetAsync(Id);
         _loaded = true;
         if (_song is null) return;
+        // A song added on another device arrives without its lyrics: they are downloaded once and kept here.
+        if (SongService.Lines(_song).Count == 0)
+        {
+            StateHasChanged();
+            try
+            {
+                if (!await Songs.EnsureLyricsAsync(_song))
+                    _lyricsProblem = "LRCLIB ya no tiene la letra de esta canción. Puedes borrarla y buscarla de nuevo.";
+            }
+            catch (MusicUnavailableException e)
+            {
+                _lyricsProblem = e.Offline
+                    ? "Esta canción se añadió en otro dispositivo y su letra aún no está en este. Conéctate a internet para descargarla."
+                    : "LRCLIB tardó demasiado en responder. Vuelve a intentarlo en un momento.";
+            }
+            if (_lyricsProblem is not null) return;
+        }
         _lines = SongService.Lines(_song);
         _index = Math.Min(_song.LinesDone, _lines.Count - 1);
         NewExercise();
@@ -577,7 +616,7 @@ else if (_song is not null)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_song is not null && _tiles is null)
+        if (_song is not null && _lines.Count > 0 && _tiles is null)
         {
             try
             {
@@ -594,7 +633,7 @@ else if (_song is not null)
         }
 
         var wanted = _candidate ?? _song?.VideoId;
-        if (_song is not null && wanted is not null && _playerVideo != wanted)
+        if (_song is not null && _lines.Count > 0 && wanted is not null && _playerVideo != wanted)
         {
             _playerVideo = wanted;
             _ready = false;

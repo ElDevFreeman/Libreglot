@@ -385,6 +385,49 @@ public class SongTests
         Assert.NotEmpty(search.Matches);
     }
 
+    [Fact]
+    public async Task A_song_from_another_device_downloads_its_lyrics_by_id()
+    {
+        var lookup = new FakeLookup();
+        var service = Songs(lookup);
+        var added = await service.AddAsync(new LyricsMatch(2, "Yellow", "Coldplay", "Live", 267, Lrc), "v2222222222");
+        Assert.Equal(2, added!.LyricsId);
+
+        var lines = LrcParser.Parse(Lrc).Count;
+        var synced = Without(added, lyricsId: 2, lines);
+        synced.Advance(2, DateTime.UtcNow);
+        await service.SaveAsync(synced);
+
+        Assert.True(await service.EnsureLyricsAsync(synced));
+        Assert.Equal([2L], lookup.LyricsLookups);
+        Assert.Equal(lines, SongService.Lines((await service.GetAsync(synced.Id))!).Count);
+        // Same lines: the progress stays.
+        Assert.Equal(2, synced.LinesDone);
+    }
+
+    [Fact]
+    public async Task Lyrics_gone_from_lrclib_are_found_again_by_name()
+    {
+        var lookup = new FakeLookup();
+        lookup.Known.Clear();
+        var service = Songs(lookup);
+        var added = await service.AddAsync(new LyricsMatch(2, "Yellow", "Coldplay", "Live", 267, Lrc), "v2222222222");
+        // An older song without the id, and with another number of lines than the ones found.
+        var synced = Without(added!, lyricsId: 0, lines: 9);
+        synced.Advance(3, DateTime.UtcNow);
+        await service.SaveAsync(synced);
+
+        Assert.True(await service.EnsureLyricsAsync(synced));
+        // The 4:27 lyrics are as long as the song.
+        Assert.Equal(2, synced.LyricsId);
+        Assert.Equal(LrcParser.Parse(Lrc).Count, synced.LineCount);
+        Assert.Equal(0, synced.LinesDone);
+    }
+
+    private static Song Without(Song song, long lyricsId, int lines) =>
+        Song.Restore(song.Id, song.CourseId, song.VideoId, song.Title, song.Artist, "", lines, song.DurationSeconds,
+            song.OffsetSeconds, 0, 0, song.AddedAtUtc, null, lyricsId: lyricsId);
+
     private static SongService Songs(IMusicLookup lookup)
     {
         var store = new LocalStore(new NoStorage(), new LocalChanges(), TimeProvider.System);
@@ -414,6 +457,17 @@ public class SongTests
             Task.FromResult<IReadOnlyList<LyricsMatch>>(query.Contains("Coldplay", StringComparison.OrdinalIgnoreCase)
                 ? [new(1, "Yellow", "Coldplay", "Parachutes", 273, Lrc), new(2, "Yellow", "Coldplay", "Live", 267, Lrc)]
                 : []);
+
+        public List<long> LyricsLookups { get; } = [];
+
+        /// <summary>What LRCLIB still has by id.</summary>
+        public HashSet<long> Known { get; } = [1, 2];
+
+        public Task<LyricsMatch?> GetLyricsAsync(long id, CancellationToken ct = default)
+        {
+            LyricsLookups.Add(id);
+            return Task.FromResult<LyricsMatch?>(Known.Contains(id) ? new(id, "Yellow", "Coldplay", "Parachutes", 273, Lrc) : null);
+        }
 
         public Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default) => Task.FromResult<VideoInfo?>(null);
         public Task<string?> GetSpotifyTrackAsync(string trackId, CancellationToken ct = default) => Task.FromResult<string?>(null);

@@ -35,6 +35,10 @@ public interface IMusicLookup
     /// <exception cref="MusicUnavailableException">The lyrics service couldn't be reached or answered too late.</exception>
     Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default);
 
+    /// <summary>The lyrics with this LRCLIB id, or null when they are gone or have no synced lyrics.</summary>
+    /// <exception cref="MusicUnavailableException">The lyrics service couldn't be reached or answered too late.</exception>
+    Task<LyricsMatch?> GetLyricsAsync(long id, CancellationToken ct = default);
+
     /// <summary>Title and channel of a YouTube video, or null when it doesn't exist or can't be embedded.</summary>
     Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default);
 

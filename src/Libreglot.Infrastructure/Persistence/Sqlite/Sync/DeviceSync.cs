@@ -15,6 +15,7 @@ public sealed class DeviceSync(IDbContextFactory<AppDbContext> factory) : ISyncS
     private const string Owner = "";
     private const string CursorKey = LocalKeyPrefix + "cursor";
     private const string AccountKey = LocalKeyPrefix + "account";
+    private const string VersionKey = LocalKeyPrefix + "version";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -71,6 +72,14 @@ public sealed class DeviceSync(IDbContextFactory<AppDbContext> factory) : ISyncS
         try
         {
             var received = false;
+            // An older version of the app got no songs from the server (see SyncRequest.Version): start over once.
+            var version = SyncRequest.CurrentVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (await GetLocalAsync(VersionKey, ct) != version)
+            {
+                await using var db = await factory.CreateDbContextAsync(ct);
+                await SetLocalAsync(db, CursorKey, null, ct);
+                await SetLocalAsync(db, VersionKey, version, ct);
+            }
             for (var round = 0; round < 50; round++)
             {
                 await using var db = await factory.CreateDbContextAsync(ct);
@@ -78,7 +87,7 @@ public sealed class DeviceSync(IDbContextFactory<AppDbContext> factory) : ISyncS
                 var readAt = DateTime.UtcNow;
                 var outgoing = await SyncRows.ReadAsync(db, Owner, null, pendingOnly: true, ct);
 
-                var response = await send(new SyncRequest(cursor, outgoing), ct);
+                var response = await send(new SyncRequest(cursor, outgoing, SyncRequest.CurrentVersion), ct);
 
                 await MarkSentAsync(db, outgoing, readAt, ct);
                 db.ChangeTracker.Clear();

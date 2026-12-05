@@ -104,19 +104,7 @@ export async function searchLyrics(q) {
     const doc = parse(body);
     if (!Array.isArray(doc)) return [];
 
-    const matches = [];
-    for (const e of doc) {
-        const synced = text(e, 'syncedLyrics');
-        if (!synced) continue;
-        matches.push({
-            id: Number.isSafeInteger(e.id) ? e.id : 0,
-            title: text(e, 'trackName') ?? '',
-            artist: text(e, 'artistName') ?? '',
-            album: text(e, 'albumName') ?? '',
-            durationSeconds: typeof e.duration === 'number' ? e.duration : 0,
-            syncedLyrics: synced
-        });
-    }
+    const matches = doc.map(toMatch).filter(m => m !== null);
     // The same recording is often uploaded several times; keep one per title, artist and length.
     const seen = new Set();
     return matches.filter(m => {
@@ -125,6 +113,33 @@ export async function searchLyrics(q) {
         seen.add(key);
         return true;
     }).slice(0, 8);
+}
+
+/** The lyrics with this LRCLIB id, or null when they are gone or have no synced lyrics. */
+export async function getLyrics(id) {
+    const url = `https://lrclib.net/api/get/${id}`;
+    let body;
+    try {
+        body = await getLyricsText(url);
+    } catch (e) {
+        if (!(e instanceof MusicUnavailable) || e.offline) throw e;
+        body = await getLyricsText(url);
+    }
+    const doc = parse(body);
+    return doc && typeof doc === 'object' && !Array.isArray(doc) ? toMatch(doc) : null;
+}
+
+function toMatch(e) {
+    const synced = text(e, 'syncedLyrics');
+    if (!synced) return null;
+    return {
+        id: Number.isSafeInteger(e.id) ? e.id : 0,
+        title: text(e, 'trackName') ?? '',
+        artist: text(e, 'artistName') ?? '',
+        album: text(e, 'albumName') ?? '',
+        durationSeconds: typeof e.duration === 'number' ? e.duration : 0,
+        syncedLyrics: synced
+    };
 }
 
 export async function getYouTubeVideo(videoId) {

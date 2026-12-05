@@ -13,16 +13,22 @@ public sealed class ApiMusicLookup(HttpClient http) : IMusicLookup
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default)
+    public async Task<IReadOnlyList<LyricsMatch>> SearchLyricsAsync(string query, CancellationToken ct = default) =>
+        await GetLyricsAsync<List<LyricsMatch>>("music/lyrics?q=" + Uri.EscapeDataString(query), ct) ?? [];
+
+    public Task<LyricsMatch?> GetLyricsAsync(long id, CancellationToken ct = default) =>
+        id <= 0 ? Task.FromResult<LyricsMatch?>(null) : GetLyricsAsync<LyricsMatch>($"music/lyrics/{id}", ct);
+
+    private async Task<T?> GetLyricsAsync<T>(string path, CancellationToken ct) where T : class
     {
         if (http.BaseAddress is null) throw new MusicUnavailableException(offline: true);
         try
         {
-            using var response = await http.GetAsync("music/lyrics?q=" + Uri.EscapeDataString(query), ct);
+            using var response = await http.GetAsync(path, ct);
             if ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests)
                 throw new MusicUnavailableException(offline: false);
-            if (!response.IsSuccessStatusCode) return [];
-            return await response.Content.ReadFromJsonAsync<List<LyricsMatch>>(Json, ct) ?? [];
+            if (!response.IsSuccessStatusCode) return null;
+            return await response.Content.ReadFromJsonAsync<T>(Json, ct);
         }
         catch (HttpRequestException e)
         {
@@ -30,7 +36,7 @@ public sealed class ApiMusicLookup(HttpClient http) : IMusicLookup
         }
         catch (JsonException)
         {
-            return [];
+            return null;
         }
         catch (TaskCanceledException e) when (!ct.IsCancellationRequested)
         {

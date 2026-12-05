@@ -182,6 +182,9 @@ namespace Libreglot.Infrastructure.Postgres.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long>("LyricsId")
+                        .HasColumnType("bigint");
+
                     b.Property<double>("OffsetSeconds")
                         .HasColumnType("double precision");
 

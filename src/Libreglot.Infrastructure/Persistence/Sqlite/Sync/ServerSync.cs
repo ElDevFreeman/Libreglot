@@ -28,6 +28,8 @@ public sealed class ServerSync(IDbContextFactory<AppDbContext> factory, TimeProv
 
         db.ChangeTracker.Clear();
         var changes = await SyncRows.ReadAsync(db, owner, request.Since, pendingOnly: false, ct);
+        // Older apps would store the songs without lyrics; they keep the ones they have.
+        if (request.Version < SyncRequest.LyricsOnDevices) changes = changes with { Songs = [] };
         return new SyncResponse(started - Overlap, changes);
     }
 }

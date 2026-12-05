@@ -23,13 +23,15 @@ public interface ILocalStorage
 public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, TimeProvider time)
     : IPracticeSessionRepository, IReviewRepository, ISongRepository, IPreferenceStore, ISyncStore
 {
-    private const string Session = "s:", Review = "r:", SongKey = "g:", Preference = "p:", Meta = "m:";
-    private const string CursorKey = Meta + "cursor", AccountKey = Meta + "account";
+    private const string Session = "s:", Review = "r:", SongKey = "g:", LyricsKey = "l:", Preference = "p:", Meta = "m:";
+    private const string CursorKey = Meta + "cursor", AccountKey = Meta + "account", VersionKey = Meta + "version";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly Dictionary<Guid, Row<SessionChange>> _sessions = [];
     private readonly Dictionary<Guid, Row<ReviewChange>> _reviews = [];
     private readonly Dictionary<Guid, Row<SongChange>> _songs = [];
+    // Kept apart from the songs: they never leave this browser.
+    private readonly Dictionary<Guid, string> _lyrics = [];
     private readonly Dictionary<string, Row<PreferenceChange>> _preferences = [];
     private readonly Dictionary<string, string> _meta = [];
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -48,7 +50,9 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
 
     public async Task LoadAsync()
     {
-        foreach (var (key, value) in await storage.LoadAsync())
+        var stored = await storage.LoadAsync();
+        var moved = new Dictionary<string, string?>();
+        foreach (var (key, value) in stored)
         {
             try
             {
@@ -56,7 +60,19 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
                 {
                     case Session: Read(_sessions, value, v => v.Id); break;
                     case Review: Read(_reviews, value, v => v.Id); break;
-                    case SongKey: Read(_songs, value, v => v.Id); break;
+                    case SongKey:
+                        Read(_songs, value, v => v.Id);
+                        // Songs saved before the lyrics had their own key carry them inside.
+                        if (OldLyrics(value) is { } old && Guid.TryParse(key[2..], out var id) && !stored.ContainsKey(LyricsKey + id))
+                        {
+                            _lyrics[id] = old;
+                            moved[LyricsKey + id] = old;
+                            moved[key] = JsonSerializer.Serialize(JsonSerializer.Deserialize<Stored<SongChange>>(value, Json), Json);
+                        }
+                        break;
+                    case LyricsKey:
+                        if (Guid.TryParse(key[2..], out var songId)) _lyrics[songId] = value;
+                        break;
                     case Preference: Read(_preferences, value, v => v.Key); break;
                     case Meta: _meta[key] = value; break;
                 }
@@ -66,6 +82,17 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
                 // A record this version can't read: skip it rather than lose everything else.
             }
         }
+        if (moved.Count > 0) await storage.SaveAsync(moved);
+    }
+
+    private static string? OldLyrics(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Object
+               && value.TryGetProperty("lyrics", out var lyrics) && lyrics.ValueKind == JsonValueKind.String
+               && lyrics.GetString() is { Length: > 0 } text
+            ? text
+            : null;
     }
 
     private static void Read<TKey, T>(Dictionary<TKey, Row<T>> rows, string json, Func<T, TKey> key) where TKey : notnull
@@ -132,10 +159,18 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
     public async Task SaveAsync(Song song, CancellationToken ct = default)
     {
         var row = Changed(new Row<SongChange>(new SongChange(song.Id, song.CourseId, song.VideoId, song.Title, song.Artist,
-            song.Lyrics, song.LineCount, song.DurationSeconds, song.OffsetSeconds, song.LinesDone, song.TimesCompleted,
+            song.LyricsId, song.LineCount, song.DurationSeconds, song.OffsetSeconds, song.LinesDone, song.TimesCompleted,
             song.AddedAtUtc, song.LastPracticedAtUtc, Deleted: false, Now, song.LineScores, song.BestScore), true));
         _songs[song.Id] = row;
-        await WriteAsync(Entry(SongKey, song.Id, row));
+        var entries = new Dictionary<string, string?>();
+        Put(entries, Entry(SongKey, song.Id, row));
+        if (song.Lyrics.Length > 0 && _lyrics.GetValueOrDefault(song.Id) != song.Lyrics)
+        {
+            _lyrics[song.Id] = song.Lyrics;
+            entries[LyricsKey + song.Id] = song.Lyrics;
+        }
+        await storage.SaveAsync(entries);
+        changes.Notify();
     }
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
@@ -144,12 +179,17 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
         row.Value = row.Value with { Deleted = true, UpdatedAtUtc = Now };
         row.Pending = true;
         Changed(row);
-        await WriteAsync(Entry(SongKey, id, row));
+        _lyrics.Remove(id);
+        var entries = new Dictionary<string, string?> { [LyricsKey + id] = null };
+        Put(entries, Entry(SongKey, id, row));
+        await storage.SaveAsync(entries);
+        changes.Notify();
     }
 
-    private static Song ToSong(SongChange s) =>
-        Song.Restore(s.Id, s.CourseId, s.VideoId, s.Title, s.Artist, s.Lyrics, s.LineCount, s.DurationSeconds, s.OffsetSeconds,
-            s.LinesDone, s.TimesCompleted, s.AddedAtUtc, s.LastPracticedAtUtc, s.LineScores, s.BestScore);
+    private Song ToSong(SongChange s) =>
+        Song.Restore(s.Id, s.CourseId, s.VideoId, s.Title, s.Artist, _lyrics.GetValueOrDefault(s.Id, ""), s.LineCount,
+            s.DurationSeconds, s.OffsetSeconds, s.LinesDone, s.TimesCompleted, s.AddedAtUtc, s.LastPracticedAtUtc, s.LineScores,
+            s.BestScore, s.LyricsId);
 
     // ---- Preferences
 
@@ -212,6 +252,15 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
         try
         {
             var received = false;
+            // An older version got no songs from the server (see SyncRequest.Version): start over once.
+            var version = SyncRequest.CurrentVersion.ToString(CultureInfo.InvariantCulture);
+            if (_meta.GetValueOrDefault(VersionKey) != version)
+            {
+                var reset = new Dictionary<string, string?>();
+                SetMeta(CursorKey, null, reset);
+                SetMeta(VersionKey, version, reset);
+                await storage.SaveAsync(reset);
+            }
             for (var round = 0; round < 50; round++)
             {
                 DateTime? cursor = _meta.TryGetValue(CursorKey, out var c)
@@ -225,7 +274,7 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
                     sessions.Select(x => x.Row.Value).ToList(), reviews.Select(x => x.Row.Value).ToList(),
                     songs.Select(x => x.Row.Value).ToList(), preferences.Select(x => x.Row.Value).ToList());
 
-                var response = await send(new SyncRequest(cursor, outgoing), ct);
+                var response = await send(new SyncRequest(cursor, outgoing, SyncRequest.CurrentVersion), ct);
 
                 var dirty = new Dictionary<string, string?>();
                 MarkSent(sessions, Session, s => s.Id.ToString(), dirty);
@@ -281,10 +330,21 @@ public sealed class LocalStore(ILocalStorage storage, LocalChanges changes, Time
 
         foreach (var change in incoming.Songs.OrderBy(s => s.UpdatedAtUtc))
         {
-            if (_songs.TryGetValue(change.Id, out var row) && change.UpdatedAtUtc <= row.Value.UpdatedAtUtc) continue;
-            row = Changed(new Row<SongChange>(change, false));
+            var known = _songs.TryGetValue(change.Id, out var row);
+            if (known && change.UpdatedAtUtc <= row!.Value.UpdatedAtUtc) continue;
+            var lyricsId = known ? row!.Value.LyricsId : 0;
+            var lineCount = known ? row!.Value.LineCount : 0;
+            // Older apps don't send the id: the one known stays.
+            var value = change.LyricsId == 0 && known ? change with { LyricsId = lyricsId } : change;
+            row = Changed(new Row<SongChange>(value, false));
             _songs[change.Id] = row;
             Put(dirty, Entry(SongKey, change.Id, row));
+            // Gone, or other lyrics picked on another device: these are downloaded again (SongService.EnsureLyricsAsync).
+            if (change.Deleted || (known && (change.LyricsId is not 0 && change.LyricsId != lyricsId || change.LineCount != lineCount)))
+            {
+                _lyrics.Remove(change.Id);
+                dirty[LyricsKey + change.Id] = null;
+            }
         }
 
         foreach (var change in incoming.Preferences.OrderBy(p => p.UpdatedAtUtc))

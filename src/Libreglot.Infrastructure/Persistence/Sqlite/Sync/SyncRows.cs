@@ -70,7 +70,13 @@ internal static class SyncRows
             }
             else if ((string)db.Entry(song).Property(AppDbContext.OwnerId).CurrentValue! == owner && Newer(db.Entry(song), updated))
             {
-                Copy(db.Entry(song), value);
+                var lyricsId = song.LyricsId;
+                var lineCount = song.LineCount;
+                // Older apps don't send the id: the one known stays.
+                Copy(db.Entry(song), change.LyricsId == 0 ? value with { LyricsId = lyricsId } : value);
+                // Other lyrics were picked on another device: these are downloaded again (SongService.EnsureLyricsAsync).
+                if (change.LyricsId is not 0 && change.LyricsId != lyricsId || change.LineCount != lineCount)
+                    db.Entry(song).Property(nameof(Song.Lyrics)).CurrentValue = "";
             }
         }
 
@@ -133,7 +139,7 @@ internal static class SyncRows
                 s.CompletedAtUtc)).ToList(),
             reviews.Select(r => new ReviewChange(r.Item.Id, r.Item.CourseId, r.Item.Kind, r.Item.Key, r.Item.Repetitions,
                 r.Item.IntervalDays, r.Item.Ease, r.Item.Lapses, r.Item.DueAtUtc, r.Item.LastReviewedAtUtc, Utc(r.Updated))).ToList(),
-            songs.Select(x => new SongChange(x.Song.Id, x.Song.CourseId, x.Song.VideoId, x.Song.Title, x.Song.Artist, x.Song.Lyrics,
+            songs.Select(x => new SongChange(x.Song.Id, x.Song.CourseId, x.Song.VideoId, x.Song.Title, x.Song.Artist, x.Song.LyricsId,
                 x.Song.LineCount, x.Song.DurationSeconds, x.Song.OffsetSeconds, x.Song.LinesDone, x.Song.TimesCompleted,
                 x.Song.AddedAtUtc, x.Song.LastPracticedAtUtc, x.Deleted, Utc(x.Updated), x.Song.LineScores, x.Song.BestScore)).ToList(),
             preferences.Select(p => new PreferenceChange(p.Key, p.Value, p.UpdatedAtUtc)).ToList());
