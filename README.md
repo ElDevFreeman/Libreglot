@@ -214,6 +214,8 @@ Las imágenes de las palabras son emojis de [OpenMoji](https://openmoji.org/) (C
 
 Las letras sincronizadas de las canciones vienen de [LRCLIB](https://lrclib.net/), una base de datos libre de letras; los videos se reproducen desde YouTube con su reproductor oficial. Las canciones pertenecen a sus autores. Libreglot no las redistribuye: la letra se descarga de LRCLIB y se guarda solo en tu dispositivo, para practicar sin conexión. El servidor (y sus copias de seguridad) solo guarda el número de la letra en LRCLIB, el título, el artista, el video y tu progreso; otro dispositivo vuelve a descargar la letra de LRCLIB.
 
+Si eres titular de derechos de alguna canción o contenido y quieres que lo retiremos, escribe a [freemanc.dev@gmail.com](mailto:freemanc.dev@gmail.com?subject=Derechos%20de%20autor). La app incluye la [política de privacidad](src/Libreglot.Shared/Pages/Legal/PrivacyPage.razor) (`/privacy`) y los [términos de uso](src/Libreglot.Shared/Pages/Legal/TermsPage.razor) (`/terms`).
+
 Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con voces libres y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0):
 
 - Inglés: [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0).

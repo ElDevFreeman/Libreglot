@@ -121,6 +121,7 @@
                             <input type="password" @bind="_confirm" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required />
                         </label>
                         <p class="text-sm font-light opacity-70">Lo que ya practicaste en este dispositivo pasa a tu nueva cuenta.</p>
+                        <p class="text-sm font-light opacity-70">Al crear una cuenta (también con Google) aceptas los <a class="link" href="terms">términos de uso</a> y la <a class="link" href="privacy">política de privacidad</a>.</p>
                     }
                     <button type="submit" class="btn btn-primary mt-1" disabled="@_busy">
                         @if (_busy)
@@ -152,6 +153,10 @@
             }
         </p>
     }
+
+    <p class="text-center text-xs font-light opacity-60">
+        <a class="link" href="privacy">Privacidad</a> · <a class="link" href="terms">Términos de uso</a>
+    </p>
 </div>
 
 @code {
