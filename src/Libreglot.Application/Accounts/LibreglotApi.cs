@@ -76,6 +76,14 @@ public sealed class LibreglotApi(HttpClient http, ITokenStore tokens, TimeProvid
         return await response.Content.ReadFromJsonAsync<SyncResponse>(Json, ct) ?? throw new ApiException("server");
     }
 
+    /// <summary>Deletes the account and everything the server keeps for it.</summary>
+    public async Task DeleteAccountAsync(CancellationToken ct = default)
+    {
+        using var response = await SendAuthorizedAsync(() => new HttpRequestMessage(HttpMethod.Delete, "account"), ct);
+        if (!response.IsSuccessStatusCode) throw await ProblemAsync(response, ct);
+        await tokens.SetAsync(null);
+    }
+
     private async Task<StoredAccount> SignedInAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (!response.IsSuccessStatusCode) throw await ProblemAsync(response, ct);

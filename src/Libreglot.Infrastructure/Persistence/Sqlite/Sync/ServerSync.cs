@@ -32,4 +32,20 @@ public sealed class ServerSync(IDbContextFactory<AppDbContext> factory, TimeProv
         if (request.Version < SyncRequest.LyricsOnDevices) changes = changes with { Songs = [] };
         return new SyncResponse(started - Overlap, changes);
     }
+
+    /// <summary>Deletes everything the account stored on the server (its deletion, see <c>DELETE /account</c>).</summary>
+    public async Task DeleteAsync(string owner, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
+        await using var db = await factory.CreateDbContextAsync(ct);
+        await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await db.PracticeSessions.Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == owner).ExecuteDeleteAsync(ct);
+            await db.ReviewItems.Where(i => EF.Property<string>(i, AppDbContext.OwnerId) == owner).ExecuteDeleteAsync(ct);
+            await db.Songs.IgnoreQueryFilters().Where(s => EF.Property<string>(s, AppDbContext.OwnerId) == owner).ExecuteDeleteAsync(ct);
+            await db.Preferences.Where(p => p.OwnerId == owner).ExecuteDeleteAsync(ct);
+            await tx.CommitAsync(ct);
+        });
+    }
 }

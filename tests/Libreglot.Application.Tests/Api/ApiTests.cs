@@ -131,6 +131,26 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal("fr-es", await ((Abstractions.IPreferenceStore)reloaded).GetAsync("course"));
     }
 
+    [SkippableFact]
+    public async Task Deleting_the_account_removes_it_and_its_progress_from_the_server()
+    {
+        var phone = await DeviceAsync();
+        await phone.Sessions.AddAsync(new PracticeSession("en-es", PracticeActivity.Dictation, 4, 5, DateTime.UtcNow));
+        await phone.Account.RegisterAsync("ines@example.com", "secreto123");
+
+        await phone.Account.DeleteAccountAsync();
+        Assert.False(phone.Account.Status.SignedIn);
+        // The device keeps what it had.
+        Assert.Single(await phone.Sessions.GetAllAsync());
+
+        var wrong = await Assert.ThrowsAsync<ApiException>(() => phone.Api.LoginAsync("ines@example.com", "secreto123"));
+        Assert.Equal("credentials", wrong.Code);
+        // A new account with the same e-mail starts empty on the server.
+        var laptop = await DeviceAsync();
+        await laptop.Account.RegisterAsync("ines@example.com", "otra-clave1");
+        Assert.Empty(await laptop.Sessions.GetAllAsync());
+    }
+
     private async Task<Device> DeviceAsync()
     {
         var api = Api();
