@@ -207,10 +207,11 @@ Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia 
 
 ## Licencias
 
-Libreglot es software libre y no tiene fines de lucro.
+Libreglot es software libre y no tiene fines de lucro. Copyright © 2026 [Cristopher Freeman](https://github.com/ElDevFreeman) ([freemanc.dev@gmail.com](mailto:freemanc.dev@gmail.com)). Ver [NOTICE](NOTICE).
 
 - **Código** (C#, Razor, CSS, JS): [GNU AGPL-3.0](LICENSE). Si modificas Libreglot y lo distribuyes o lo ofreces como servicio web, debes publicar tu código bajo la misma licencia.
 - **Contenido educativo** (lecciones, frases, vocabulario, verbos): [CC BY-SA 4.0](LICENSE-CONTENT). Puedes copiarlo, traducirlo y adaptarlo dando crédito y compartiendo con la misma licencia.
+- **Nombre y logo**: «Libreglot» y su logo identifican el proyecto original de Cristopher Freeman y no están incluidos en esas licencias. Las versiones modificadas que se distribuyan o se ofrezcan como servicio deben usar otro nombre y otro logo, y no dar a entender que son el proyecto original. Decir que tu proyecto está basado en Libreglot sí está permitido.
 
 Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
 
