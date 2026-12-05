@@ -163,7 +163,7 @@ misma clave: Android solo actualiza una app firmada con la clave con la que se i
   ```
   y en otra terminal: `dotnet watch --project src/Libreglot.Web.Client -p:SkipTailwind=true`
 - Temas: `winter` (claro) y `dracula` (oscuro). Se cambian en `Styles/app.css`.
-- Fuentes (Google Fonts): Outfit (texto), Space Grotesk (`font-display`), Exo 2 (`font-numeric`).
+- Fuentes (de Google Fonts, servidas desde la propia app en `src/Libreglot.Shared/wwwroot/fonts/`, sin conectar con Google): Outfit (texto), Space Grotesk (`font-display`), Exo 2 (`font-numeric`).
 
 ## Agregar contenido
 
@@ -223,6 +223,6 @@ Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con vo
 
 Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
 
-Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuente [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL), componentes de [daisyUI](https://daisyui.com/) (MIT) e interruptor de tema de [Uiverse.io](https://uiverse.io/Galahhad/strong-squid-82) por Galahhad (MIT).
+Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuentes Space Grotesk, Outfit, Exo 2, Noto Sans, Noto Sans JP y Vazirmatn (SIL OFL 1.1, de [Google Fonts](https://fonts.google.com/)), componentes de [daisyUI](https://daisyui.com/) (MIT) e interruptor de tema de [Uiverse.io](https://uiverse.io/Galahhad/strong-squid-82) por Galahhad (MIT).
 
 ¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).
