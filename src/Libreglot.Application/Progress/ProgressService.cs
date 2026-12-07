@@ -39,6 +39,22 @@ public sealed class ProgressService(IPracticeSessionRepository repository, Cours
     /// <summary>Raised after a round is recorded, so streak indicators can refresh.</summary>
     public event Action<StreakStatus>? StreakChanged;
 
+    // Keeps the celebration pending until the streak card is displayed.
+    private DateOnly? _pendingStreakCelebration;
+
+    /// <summary>
+    /// Consumes the pending streak celebration for the specified day,
+    /// preventing the animation from playing more than once.
+    /// </summary>
+    public bool ConsumeStreakCelebration(DateOnly day)
+    {
+        if (_pendingStreakCelebration != day)
+            return false;
+
+        _pendingStreakCelebration = null;
+        return true;
+    }
+
     public async Task<RecordedSession> RecordAsync(PracticeActivity activity, int correct, int total, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
@@ -48,6 +64,11 @@ public sealed class ProgressService(IPracticeSessionRepository repository, Cours
         await repository.AddAsync(session, ct);
 
         var after = await GetStreakAsync(ct);
+
+        // Queue a celebration only after the first completed round of the day.
+        if (!before.PracticedToday && after.PracticedToday)
+            _pendingStreakCelebration = after.Week[^1].Day;
+
         StreakChanged?.Invoke(after);
         return new RecordedSession(session, after, !before.PracticedToday);
     }

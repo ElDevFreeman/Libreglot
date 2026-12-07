@@ -128,4 +128,22 @@ public class ProgressServiceTests
         Assert.Equal(2, streak.Current);
         Assert.False(streak.AtRisk);
     }
+    [Fact]
+    public async Task Streak_celebration_is_consumed_only_once_per_day()
+    {
+        var repo = new FakeRepository();
+        var service = new ProgressService(repo, TestCourses.Service(), new FixedTime(Noon));
+        var today = DateOnly.FromDateTime(Noon.UtcDateTime);
+
+        Assert.False(service.ConsumeStreakCelebration(today));
+
+        await service.RecordAsync(PracticeActivity.Dictation, 5, 5);
+
+        Assert.True(service.ConsumeStreakCelebration(today));
+        Assert.False(service.ConsumeStreakCelebration(today));
+
+        await service.RecordAsync(PracticeActivity.Dictation, 5, 5);
+
+        Assert.False(service.ConsumeStreakCelebration(today));
+    }
 }
