@@ -180,6 +180,6 @@
 
     private void Reset(PracticeExercise exercise) => _states[exercise] = new State(exercise);
 
-    [GeneratedRegex("_{3,}")]
-    private static partial Regex Blank();
+    private static readonly Regex BlankPattern = new Regex("_{3,}");
+    private static Regex Blank() => BlankPattern;
 }
