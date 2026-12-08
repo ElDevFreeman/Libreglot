@@ -13,6 +13,7 @@ Hoy el contenido es para hispanohablantes que aprenden inglés; la meta es sumar
 
 - **Dictado:** escucha una frase (TTS, velocidad normal o lenta) y escribe lo que oyes; la corrección marca palabra por palabra.
 - **Lecciones:** gramática explicada en español con ejemplos en inglés (Markdown). El curso de inglés sigue una historia continua, "Maple Street": 40 unidades A1 en Monterrey y 40 unidades A2 en Portland, cada una con lección, dictado, vocabulario, oraciones y verbos irregulares.
+- **Diccionario:** busca palabras del curso (sin conexión) por término o traducción, con oraciones de ejemplo; en inglés también consulta en línea definiciones, categoría gramatical y fonética ([Free Dictionary API](https://dictionaryapi.dev)), traduce al momento y guarda tus palabras favoritas.
 - **Minijuegos:** Irregular Verbs, Word Scramble, Sentence Builder y Memory Match.
 - **Progreso:** cada ronda se guarda en el dispositivo y suma XP, nivel y racha diaria. Con una cuenta se sincroniza con el servidor.
 

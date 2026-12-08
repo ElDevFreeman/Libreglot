@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.TryAddSingleton<Abstractions.IRandomizer, Abstractions.DefaultRandomizer>();
         services.TryAddSingleton<Abstractions.ITranslator>(_ =>
             new Abstractions.MyMemoryTranslator(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }));
+        services.TryAddSingleton<Abstractions.IOnlineDictionary>(_ =>
+            new Abstractions.FreeDictionaryApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }));
         services.AddSingleton<DictationChecker>();
         services.AddScoped<CourseService>();
         services.AddScoped<DictationService>();
@@ -29,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<ProgressService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<Words.WordPracticeService>();
+        services.AddScoped<Words.DictionaryService>();
         services.AddScoped<Songs.SongService>();
         services.AddSingleton<Speaking.SpeakingChecker>();
         services.AddScoped<Speaking.SpeakingService>();

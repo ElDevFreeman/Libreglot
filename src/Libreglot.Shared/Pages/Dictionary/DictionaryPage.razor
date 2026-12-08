@@ -1,0 +1,404 @@
+@page "/dictionary"
+@implements IDisposable
+@inject DictionaryService Dictionary
+@inject IOnlineDictionary OnlineDictionary
+@inject ITranslator Translator
+
+<PageTitle>Diccionario · Libreglot</PageTitle>
+
+<PageHeader Title="Diccionario" Subtitle="Busca palabras del curso, mira oraciones que las usan y guarda tus favoritas.">
+    <Icon><BookmarkSquareIcon class="size-8" /></Icon>
+</PageHeader>
+
+<form class="mb-6" role="search" @onsubmit="SearchNowAsync" @onsubmit:preventDefault>
+    <label class="input input-lg w-full">
+        <MagnifyingGlassIcon class="size-5 opacity-60" />
+        <input type="search" class="grow" placeholder="Escribe una palabra en @Course.Target.Name.ToLowerInvariant() o en @Course.Native.Name.ToLowerInvariant()"
+               aria-label="Buscar en el diccionario" autocomplete="off" spellcheck="false" data-autofocus
+               @bind="_query" @bind:event="oninput" @bind:after="QueryChanged" />
+    </label>
+</form>
+
+@if (string.IsNullOrWhiteSpace(_query))
+{
+    <section aria-labelledby="favorites-title">
+        <h2 id="favorites-title" class="mb-3 flex items-center gap-2 font-display text-2xl">
+            <Blazor.Heroicons.Solid.StarIcon class="size-6 text-warning" /> Mis palabras
+        </h2>
+        @if (_favorites is null)
+        {
+            <span class="loading loading-dots loading-md"></span>
+        }
+        else if (_favorites.Count == 0)
+        {
+            <div role="status" class="alert">
+                <InformationCircleIcon class="size-5" /> Todavía no tienes palabras favoritas. Busca una palabra y toca la estrella para guardarla aquí.
+            </div>
+        }
+        else
+        {
+            <ul class="list rounded-box bg-base-100 shadow">
+                @foreach (var word in _favorites)
+                {
+                    <li class="list-row items-center">
+                        <WordPicture Word="word" Class="size-10" />
+                        <div>
+                            <p class="text-lg font-semibold" lang="@Course.Target.Code">@word.Term</p>
+                            <p class="font-light opacity-70">@word.Translation</p>
+                        </div>
+                        <SpeakButton Text="@word.Term" />
+                        @FavoriteButton(word.Term)
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+else
+{
+    @if (_result is null)
+    {
+        <span class="loading loading-dots loading-md"></span>
+    }
+    else if (_result.Words.Count > 0)
+    {
+        <div class="grid gap-4">
+            @foreach (var entry in _result.Words)
+            {
+                var word = entry.Word;
+                <article class="card bg-base-100 shadow">
+                    <div class="card-body">
+                        <div class="flex items-start gap-4">
+                            @if (word.HasPicture)
+                            {
+                                <WordPicture Word="word" Class="size-16 shrink-0" />
+                            }
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 class="card-title font-display text-2xl text-primary" lang="@Course.Target.Code">@word.Term</h2>
+                                    <SpeakButton Text="@word.Term" />
+                                    <LevelBadge Level="word.Level" />
+                                    @if (!string.IsNullOrWhiteSpace(word.Topic))
+                                    {
+                                        <span class="badge badge-ghost">@word.Topic</span>
+                                    }
+                                </div>
+                                <p class="text-lg">@word.Translation</p>
+                                @if (word.Description is { } description)
+                                {
+                                    <p class="font-light opacity-70" lang="@Course.Target.Code">@description</p>
+                                }
+                            </div>
+                            @FavoriteButton(word.Term)
+                        </div>
+
+                        @if (entry.Examples.Count > 0)
+                        {
+                            <h3 class="mt-2 text-sm font-light uppercase tracking-wide opacity-60">Ejemplos del curso</h3>
+                            <ul class="space-y-2">
+                                @foreach (var example in entry.Examples)
+                                {
+                                    @SentenceRow(example)
+                                }
+                            </ul>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+    else if (_result.Sentences.Count > 0)
+    {
+        <section class="card bg-base-100 shadow" aria-labelledby="sentences-title">
+            <div class="card-body">
+                <h2 id="sentences-title" class="card-title font-display text-2xl">Oraciones del curso</h2>
+                <p class="font-light opacity-70">No hay una palabra del vocabulario con ese nombre, pero estas oraciones la usan.</p>
+                <ul class="space-y-2">
+                    @foreach (var sentence in _result.Sentences)
+                    {
+                        @SentenceRow(sentence)
+                    }
+                </ul>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div role="status" class="alert alert-info">
+            <InformationCircleIcon class="size-5" /> No encontramos «@_query.Trim()» en el curso. Prueba con otra palabra o búscala en línea.
+        </div>
+    }
+
+    <section class="card mt-6 bg-base-100 shadow" aria-labelledby="online-title">
+        <div class="card-body">
+            <h2 id="online-title" class="card-title"><GlobeAltIcon class="size-6" /> En línea</h2>
+            <div class="flex flex-wrap gap-2">
+                @if (SupportsOnline)
+                {
+                    <button type="button" class="btn btn-primary" disabled="@(_onlineBusy || string.IsNullOrWhiteSpace(_query))" @onclick="LookupOnlineAsync">
+                        @if (_onlineBusy)
+                        {
+                            <span class="loading loading-dots loading-sm"></span>
+                        }
+                        else
+                        {
+                            <MagnifyingGlassIcon class="size-5" />
+                        }
+                        Buscar en el diccionario en línea
+                    </button>
+                }
+                <button type="button" class="btn" disabled="@(_translateBusy || string.IsNullOrWhiteSpace(_query))" @onclick="TranslateAsync">
+                    @if (_translateBusy)
+                    {
+                        <span class="loading loading-dots loading-sm"></span>
+                    }
+                    else
+                    {
+                        <LanguageIcon class="size-5" />
+                    }
+                    Traducir
+                </button>
+            </div>
+
+            <NetworkNotice Busy="@(_onlineBusy || _translateBusy)" />
+
+            @if (_translation is not null)
+            {
+                <p class="text-lg" aria-live="polite"><span class="font-light opacity-60">Traducción:</span> @_translation</p>
+            }
+            else if (_translationFailed)
+            {
+                <div role="alert" class="alert alert-warning"><ExclamationTriangleIcon class="size-5" /> No pudimos traducirla ahora. Revisa tu conexión e inténtalo de nuevo.</div>
+            }
+
+            @switch (_online?.Status)
+            {
+                case OnlineLookupStatus.NotFound:
+                    <div role="status" class="alert"><InformationCircleIcon class="size-5" /> No encontramos esa palabra en el diccionario en línea.</div>
+                    break;
+                case OnlineLookupStatus.Unavailable:
+                    <div role="alert" class="alert alert-warning"><SignalSlashIcon class="size-5" /> No pudimos conectar con el diccionario en línea. Revisa tu conexión; los resultados del curso siguen disponibles.</div>
+                    break;
+                case OnlineLookupStatus.NotSupported:
+                    <div role="status" class="alert"><InformationCircleIcon class="size-5" /> El diccionario en línea solo está disponible para inglés.</div>
+                    break;
+                case OnlineLookupStatus.Found:
+                    <div class="space-y-4" aria-live="polite">
+                        @foreach (var item in _online!.Entries)
+                        {
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <p class="font-display text-xl" lang="@Course.Target.Code">@item.Word</p>
+                                    <SpeakButton Text="@item.Word" />
+                                    @if (item.Phonetic is { } phonetic)
+                                    {
+                                        <span class="font-mono opacity-70">@phonetic</span>
+                                    }
+                                </div>
+                                @foreach (var meaning in item.Meanings.Where(m => m.Definitions.Count > 0))
+                                {
+                                    <div class="mt-2">
+                                        @if (!string.IsNullOrEmpty(meaning.PartOfSpeech))
+                                        {
+                                            <span class="badge badge-primary badge-soft">@PartOfSpeech(meaning.PartOfSpeech)</span>
+                                        }
+                                        <ol class="ml-6 mt-1 list-decimal space-y-1" lang="@Course.Target.Code">
+                                            @foreach (var definition in meaning.Definitions)
+                                            {
+                                                <li>
+                                                    @definition.Definition
+                                                    @if (definition.Example is { } example)
+                                                    {
+                                                        <span class="block font-light italic opacity-70">«@example»</span>
+                                                    }
+                                                </li>
+                                            }
+                                        </ol>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        <p class="text-xs font-light opacity-60">Fuente: <a class="link" href="https://dictionaryapi.dev" target="_blank" rel="noopener">Free Dictionary API</a> (Wiktionary, CC BY-SA).</p>
+                    </div>
+                    break;
+            }
+        </div>
+    </section>
+}
+
+@code {
+    private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(300);
+
+    private static readonly Dictionary<string, string> PartsOfSpeech = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["noun"] = "sustantivo",
+        ["verb"] = "verbo",
+        ["adjective"] = "adjetivo",
+        ["adverb"] = "adverbio",
+        ["pronoun"] = "pronombre",
+        ["preposition"] = "preposición",
+        ["conjunction"] = "conjunción",
+        ["interjection"] = "interjección"
+    };
+
+    [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private string _query = "";
+    private DictionaryResult? _result;
+    private IReadOnlyList<VocabularyWord>? _favorites;
+    private HashSet<string> _favoriteTerms = new(StringComparer.OrdinalIgnoreCase);
+    private OnlineDictionaryLookup? _online;
+    private string? _translation;
+    private bool _translationFailed, _onlineBusy, _translateBusy;
+    private CancellationTokenSource? _pending;
+    private int _version;
+    private string? _loadedFor;
+
+    private bool SupportsOnline => Course.Target.Code == "en";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The course can change from the sidebar while this page is open.
+        if (_loadedFor == Course.Id) return;
+        _loadedFor = Course.Id;
+        _pending?.Cancel();
+        _version++;
+        _query = "";
+        _result = null;
+        ClearOnline();
+        _favorites = null;
+        await LoadFavoritesAsync();
+    }
+
+    private static string PartOfSpeech(string value) => PartsOfSpeech.GetValueOrDefault(value.Trim(), value);
+
+    private async Task LoadFavoritesAsync()
+    {
+        var courseId = Course.Id;
+        var favorites = await Dictionary.GetFavoritesAsync(courseId);
+        if (courseId != Course.Id) return;
+        _favorites = favorites;
+        _favoriteTerms = new HashSet<string>(favorites.Select(w => w.Term), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task QueryChanged()
+    {
+        ClearOnline();
+        _pending?.Cancel();
+        var version = ++_version;
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            _result = null;
+            return;
+        }
+
+        var cts = _pending = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(Debounce, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        await SearchAsync(version);
+    }
+
+    private async Task SearchNowAsync()
+    {
+        _pending?.Cancel();
+        if (string.IsNullOrWhiteSpace(_query)) return;
+        await SearchAsync(++_version);
+    }
+
+    private async Task SearchAsync(int version)
+    {
+        var result = await Dictionary.SearchAsync(Course.Id, _query);
+        // A newer keystroke or a course change wins over this answer.
+        if (version != _version) return;
+        _result = result;
+    }
+
+    private void ClearOnline()
+    {
+        _online = null;
+        _translation = null;
+        _translationFailed = false;
+    }
+
+    private async Task LookupOnlineAsync()
+    {
+        var word = _query.Trim();
+        if (word.Length == 0) return;
+        var version = _version;
+        _onlineBusy = true;
+        try
+        {
+            var lookup = await OnlineDictionary.LookupAsync(word, Course.Target.Code);
+            if (version == _version) _online = lookup;
+        }
+        finally
+        {
+            _onlineBusy = false;
+        }
+    }
+
+    private async Task TranslateAsync()
+    {
+        var text = _query.Trim();
+        if (text.Length == 0) return;
+        var version = _version;
+        _translateBusy = true;
+        try
+        {
+            var translation = await Translator.TranslateAsync(text, Course.Target.Code, Course.Native.Code);
+            if (version != _version) return;
+            _translation = string.IsNullOrWhiteSpace(translation) ? null : translation;
+            _translationFailed = _translation is null;
+        }
+        finally
+        {
+            _translateBusy = false;
+        }
+    }
+
+    private async Task ToggleFavoriteAsync(string term)
+    {
+        var courseId = Course.Id;
+        var now = await Dictionary.ToggleFavoriteAsync(courseId, term);
+        if (courseId != Course.Id) return;
+        if (now) _favoriteTerms.Add(term);
+        else _favoriteTerms.Remove(term);
+        await LoadFavoritesAsync();
+    }
+
+    public void Dispose() => _pending?.Cancel();
+
+    private RenderFragment FavoriteButton(string term) => __builder =>
+    {
+        var on = _favoriteTerms.Contains(term);
+        <button type="button" class="btn btn-circle btn-ghost shrink-0" aria-pressed="@(on ? "true" : "false")"
+                aria-label="@(on ? $"Quitar «{term}» de mis palabras" : $"Guardar «{term}» en mis palabras")"
+                title="@(on ? "Quitar de mis palabras" : "Guardar en mis palabras")" @onclick="() => ToggleFavoriteAsync(term)">
+            @if (on)
+            {
+                <Blazor.Heroicons.Solid.StarIcon class="size-6 text-warning" />
+            }
+            else
+            {
+                <StarIcon class="size-6" />
+            }
+        </button>
+    };
+
+    private RenderFragment SentenceRow(SentenceExercise sentence) => __builder =>
+    {
+        <li class="flex items-start gap-2">
+            <SpeakButton Text="@sentence.Sentence" Class="btn-sm" />
+            <div>
+                <p lang="@Course.Target.Code">@sentence.Sentence</p>
+                <p class="text-sm font-light opacity-70">@sentence.Translation</p>
+            </div>
+        </li>
+    };
+}

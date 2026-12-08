@@ -30,6 +30,11 @@
             </NavLink>
         </li>
         <li>
+            <NavLink href="dictionary" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Diccionario">
+                <BookmarkSquareIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.BookmarkSquareIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Diccionario</span>
+            </NavLink>
+        </li>
+        <li>
             <NavLink href="dictation" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Dictado">
                 <SpeakerWaveIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.SpeakerWaveIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Dictado</span>
             </NavLink>
