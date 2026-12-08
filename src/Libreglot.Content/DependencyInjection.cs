@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddSingleton<IDictationRepository, ContentDictationRepository>();
         services.AddSingleton<ISentenceRepository, ContentSentenceRepository>();
         services.AddSingleton<IVerbConjugationRepository, ContentVerbConjugationRepository>();
+        services.AddSingleton<IGrammarRepository, Grammar.ContentGrammarRepository>();
         return services;
     }
 }

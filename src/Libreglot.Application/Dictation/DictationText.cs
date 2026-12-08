@@ -22,6 +22,10 @@ internal static class DictationText
     public static string Normalize(string word) =>
         new(word.Where(c => !char.IsWhiteSpace(c)).Select(Fold).ToArray());
 
+    /// <summary>Like <see cref="Normalize"/>, without punctuation; apostrophes stay, so "dont" is still not "don't".</summary>
+    public static string NormalizeLetters(string word) =>
+        new(Normalize(word).Where(c => c == '\'' || !(char.IsPunctuation(c) || char.IsSymbol(c))).ToArray());
+
     /// <summary>
     /// Splits on spaces. Loose punctuation ("Bonjour !") sticks to the word before it,
     /// so a space before a mark never counts as an extra word.
