@@ -60,11 +60,33 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
                 synced)
             : null;
 
+    private static string OEmbed(string videoId) =>
+        $"https://www.youtube.com/oembed?format=json&url={Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId)}";
+
     public async Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default)
     {
-        var url = $"https://www.youtube.com/oembed?format=json&url={Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId)}";
-        using var doc = await GetJsonAsync(url, ct);
+        using var doc = await GetJsonAsync(OEmbed(videoId), ct);
         return doc is null ? null : new VideoInfo(Text(doc.RootElement, "title") ?? "", Text(doc.RootElement, "author_name") ?? "");
+    }
+
+    public async Task<bool?> IsEmbeddableAsync(string videoId, CancellationToken ct = default)
+    {
+        try
+        {
+            using var request = YouTubeRequest(OEmbed(videoId));
+            using var response = await http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode) return true;
+            // 401/403: the owner blocks embedding; 404: gone or private.
+            return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound ? false : null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return null; // timeout
+        }
     }
 
     public async Task<string?> GetSpotifyTrackAsync(string trackId, CancellationToken ct = default)
@@ -270,11 +292,25 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
         }
     }
 
+    // Saying no to YouTube's cookie consent page (shown to European visitors instead of the results), like music.js.
+    private const string YouTubeConsent = "SOCS=CAI; CONSENT=PENDING+987";
+
+    /// <summary>A GET that carries the consent cookie when it goes to youtube.com, and only then.</summary>
+    private static HttpRequestMessage YouTubeRequest(string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        var host = request.RequestUri!.Host;
+        if (host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))
+            request.Headers.TryAddWithoutValidation("Cookie", YouTubeConsent);
+        return request;
+    }
+
     private async Task<string?> GetTextAsync(string url, CancellationToken ct)
     {
         try
         {
-            using var response = await http.GetAsync(url, ct);
+            using var request = YouTubeRequest(url);
+            using var response = await http.SendAsync(request, ct);
             return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : null;
         }
         catch (HttpRequestException)

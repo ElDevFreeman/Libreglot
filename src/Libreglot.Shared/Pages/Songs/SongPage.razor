@@ -86,7 +86,12 @@ else if (_song is not null)
             {
                 <div role="alert" class="alert alert-warning mt-2 text-sm">
                     <ExclamationTriangleIcon class="size-5" /> @_playerError
-                    <button class="btn btn-sm btn-ghost ml-auto" @onclick="ReloadVideoAsync" disabled="@_reloading">
+                    @if (_blockedVideo is not null)
+                    {
+                        @* The app's web view opens other sites outside it: in the YouTube app or the browser. *@
+                        <a class="btn btn-sm btn-ghost ml-auto" href="https://www.youtube.com/watch?v=@_blockedVideo" target="_blank" rel="noopener">Ver en YouTube</a>
+                    }
+                    <button class="btn btn-sm btn-ghost @(_blockedVideo is null ? "ml-auto" : "")" @onclick="ReloadVideoAsync" disabled="@_reloading">
                         @if (_reloading)
                         {
                             <span class="loading loading-spinner loading-xs"></span>
@@ -575,6 +580,8 @@ else if (_song is not null)
     private bool _videoHidden;
     private bool _reloading;
     private string? _playerError;
+    // The video that can't play in the app, to watch it on YouTube instead.
+    private string? _blockedVideo;
     private string _newVideo = "";
     private string? _videoProblem;
 
@@ -639,6 +646,7 @@ else if (_song is not null)
             _playerVideo = wanted;
             _ready = false;
             _playerError = null;
+            _blockedVideo = null;
             try
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/youtube.js");
@@ -659,10 +667,12 @@ else if (_song is not null)
     public async Task OnPlayerError(int code)
     {
         _ready = false;
-        // 101/150: embedding disabled (usual for official videos); 100: removed; 5: can't play in HTML5.
-        if (code is 100 or 101 or 150 or 5 && _song is not null && await TryNextVideoAsync()) return;
+        // 101/150: embedding disabled (usual for official videos); 152/153: YouTube refused the page embedding it;
+        // 100: removed; 5: can't play in HTML5.
+        if (code is 100 or 101 or 150 or 152 or 153 or 5 && _song is not null && await TryNextVideoAsync()) return;
         _searchingVideo = false;
-        _playerError = code is 101 or 150
+        _blockedVideo = code is 101 or 150 or 152 or 153 ? _song?.VideoId : null;
+        _playerError = code is 101 or 150 or 152 or 153
             ? "El dueño de este video no permite verlo fuera de YouTube. Pega otro enlace en Ajustes."
             : "YouTube no pudo reproducir este video. Prueba con otro enlace en Ajustes.";
         await InvokeAsync(StateHasChanged);
@@ -1011,6 +1021,7 @@ else if (_song is not null)
         if (videoId is null) return;
         _reloading = true;
         _playerError = null;
+        _blockedVideo = null;
         _ready = false;
         try
         {

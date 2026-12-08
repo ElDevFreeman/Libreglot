@@ -315,6 +315,109 @@ public class SongTests
     }
 
     [Fact]
+    public async Task YouTube_requests_say_no_to_the_cookie_consent_page_and_lrclib_ones_send_no_cookie()
+    {
+        var cookies = new Dictionary<string, string?>();
+        var lookup = new MusicLookup(new HttpClient(new Answer(r =>
+        {
+            cookies[r.RequestUri!.Host + r.RequestUri.AbsolutePath] = r.Headers.TryGetValues("Cookie", out var v) ? string.Join("; ", v) : null;
+            return new HttpResponseMessage { Content = new StringContent("[]") };
+        })));
+
+        await lookup.SearchYouTubeAsync("coldplay yellow");
+        await lookup.SearchLyricsAsync("coldplay yellow");
+        Assert.Equal("SOCS=CAI; CONSENT=PENDING+987", cookies["www.youtube.com/results"]);
+        Assert.Null(cookies["lrclib.net/api/search"]);
+
+        cookies.Clear();
+        await lookup.FindYouTubeVideosAsync("coldplay yellow");
+        Assert.Equal("SOCS=CAI; CONSENT=PENDING+987", cookies["www.youtube.com/results"]);
+    }
+
+    [Fact]
+    public async Task OEmbed_tells_whether_a_video_can_be_embedded_and_unknown_when_it_cant_be_reached()
+    {
+        static MusicLookup Answering(Func<HttpResponseMessage> answer) => new(new HttpClient(new Answer(r =>
+        {
+            Assert.StartsWith("https://www.youtube.com/oembed?format=json&url=", r.RequestUri!.AbsoluteUri);
+            return answer();
+        })));
+
+        Assert.True(await Answering(() => new HttpResponseMessage { Content = new StringContent("""{"title":"Yellow","author_name":"Dan"}""") })
+            .IsEmbeddableAsync("v2222222222"));
+        // Embedding disabled; 404: gone or private, can't be played either.
+        Assert.False(await Answering(() => new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized)).IsEmbeddableAsync("v1111111111"));
+        Assert.False(await Answering(() => new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden)).IsEmbeddableAsync("v1111111111"));
+        Assert.False(await Answering(() => new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)).IsEmbeddableAsync("v1111111111"));
+        Assert.Null(await Answering(() => new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable)).IsEmbeddableAsync("v1111111111"));
+        Assert.Null(await Answering(() => new HttpResponseMessage(System.Net.HttpStatusCode.TooManyRequests)).IsEmbeddableAsync("v1111111111"));
+        Assert.Null(await Answering(() => throw new HttpRequestException("no network")).IsEmbeddableAsync("v1111111111"));
+    }
+
+    [Fact]
+    public async Task A_video_found_by_name_that_cant_be_embedded_is_not_chosen()
+    {
+        var lookup = new FakeLookup();
+        lookup.Embeddable["v2222222222"] = false;
+        var service = Songs(lookup);
+
+        // The lyric video would be chosen first, but its owner blocks it outside YouTube.
+        var search = await service.SearchAsync("coldplay yellow");
+        Assert.Equal("v1111111111", search.VideoId);
+        Assert.Equal(2, search.Videos.Count);
+
+        lookup.Embeddable["v1111111111"] = true;
+        var song = await service.AddAsync(new LyricsMatch(2, "Yellow", "Coldplay", "Live", 267, Lrc), null);
+        Assert.Equal("v1111111111", song!.VideoId);
+    }
+
+    [Fact]
+    public async Task When_oembed_cant_be_reached_the_videos_are_not_filtered()
+    {
+        var lookup = new FakeLookup { EveryOtherEmbeddable = null };
+        var service = Songs(lookup);
+
+        Assert.Equal("v2222222222", (await service.SearchAsync("coldplay yellow")).VideoId);
+        Assert.Equal("v2222222222", (await service.AddAsync(new LyricsMatch(2, "Yellow", "Coldplay", "Live", 267, Lrc), null))!.VideoId);
+    }
+
+    [Fact]
+    public async Task Without_a_video_that_can_be_embedded_the_best_one_is_still_used()
+    {
+        var lookup = new FakeLookup { EveryOtherEmbeddable = false };
+        var service = Songs(lookup);
+
+        // Better than no song: the page then tries other uploads and offers to watch it on YouTube.
+        Assert.Equal("v2222222222", (await service.SearchAsync("coldplay yellow")).VideoId);
+        Assert.Equal("v2222222222", (await service.AddAsync(new LyricsMatch(2, "Yellow", "Coldplay", "Live", 267, Lrc), null))!.VideoId);
+    }
+
+    [Fact]
+    public async Task Other_videos_skip_those_that_cant_be_embedded_checking_at_most_five()
+    {
+        var lookup = new FakeLookup
+        {
+            EveryOtherEmbeddable = false,
+            Videos = Enumerable.Range(0, 8).Select(i => new VideoResult($"v{i}000000000", $"Yellow {i}", "Fan", 273)).ToList()
+        };
+        var service = Songs(lookup);
+        var song = await service.AddAsync(new LyricsMatch(1, "Yellow", "Coldplay", "Parachutes", 273, Lrc), "vXXXXXXXXXX");
+        lookup.EmbedChecks.Clear();
+
+        var others = await service.FindOtherVideosAsync(song!);
+
+        Assert.Equal(5, lookup.EmbedChecks.Count);
+        Assert.Equal(["v5000000000", "v6000000000", "v7000000000"], others);
+
+        // The first one that can be embedded stops the checks.
+        lookup.Embeddable["v1000000000"] = true;
+        lookup.EmbedChecks.Clear();
+        Assert.Equal(["v1000000000", "v2000000000", "v3000000000", "v4000000000", "v5000000000", "v6000000000", "v7000000000"],
+            await service.FindOtherVideosAsync(song!));
+        Assert.Equal(["v0000000000", "v1000000000"], lookup.EmbedChecks);
+    }
+
+    [Fact]
     public async Task Searching_by_name_finds_videos_and_the_chosen_one_ranks_the_lyrics()
     {
         var lookup = new FakeLookup();
@@ -478,9 +581,23 @@ public class SongTests
             return Task.FromResult<IReadOnlyList<string>>(["v1111111111"]);
         }
 
-        public Task<IReadOnlyList<VideoResult>> SearchYouTubeAsync(string query, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<VideoResult>>(
-                [new("v1111111111", "Coldplay - Yellow (Official Video)", "Coldplay", 273), new("v2222222222", "Yellow (Lyrics)", "Dan", 268)]);
+        public IReadOnlyList<VideoResult> Videos { get; set; } =
+            [new("v1111111111", "Coldplay - Yellow (Official Video)", "Coldplay", 273), new("v2222222222", "Yellow (Lyrics)", "Dan", 268)];
+
+        public Task<IReadOnlyList<VideoResult>> SearchYouTubeAsync(string query, CancellationToken ct = default) => Task.FromResult(Videos);
+
+        /// <summary>What oEmbed says of each video; the rest answer <see cref="EveryOtherEmbeddable"/> (null: oEmbed can't be reached).</summary>
+        public Dictionary<string, bool?> Embeddable { get; } = [];
+
+        public bool? EveryOtherEmbeddable { get; set; } = true;
+
+        public List<string> EmbedChecks { get; } = [];
+
+        public Task<bool?> IsEmbeddableAsync(string videoId, CancellationToken ct = default)
+        {
+            EmbedChecks.Add(videoId);
+            return Task.FromResult(Embeddable.TryGetValue(videoId, out var known) ? known : EveryOtherEmbeddable);
+        }
 
         public IReadOnlyList<CaptionWord> Captions { get; set; } = [];
 

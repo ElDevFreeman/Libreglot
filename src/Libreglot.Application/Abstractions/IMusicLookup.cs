@@ -42,6 +42,13 @@ public interface IMusicLookup
     /// <summary>Title and channel of a YouTube video, or null when it doesn't exist or can't be embedded.</summary>
     Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Whether YouTube lets the video play outside youtube.com (oEmbed refuses the ones whose owner blocks it, the usual
+    /// player errors 101/150). Null when it can't tell (YouTube couldn't be reached): the video may still play.
+    /// A lookup that can't check it (the web's, through the API) doesn't, and no video is left out.
+    /// </summary>
+    Task<bool?> IsEmbeddableAsync(string videoId, CancellationToken ct = default) => Task.FromResult<bool?>(null);
+
     /// <summary>"Title Artist" of a Spotify track, or null.</summary>
     Task<string?> GetSpotifyTrackAsync(string trackId, CancellationToken ct = default);
 

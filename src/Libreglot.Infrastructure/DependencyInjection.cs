@@ -38,7 +38,9 @@ public static class DependencyInjection
         {
             // Two tries of a lyrics search (SearchLyricsAsync) must fit in the web's one-minute wait for the API
             // (Web.Client/Program.cs).
-            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(28) };
+            // No cookie jar: MusicLookup sends YouTube's consent cookie itself (as the web's music.js does), and a
+            // handler that manages cookies may drop or replace a Cookie header set on the request (Android's).
+            var http = new HttpClient(new HttpClientHandler { UseCookies = false }) { Timeout = TimeSpan.FromSeconds(28) };
             // LRCLIB asks clients to identify themselves.
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Libreglot/1.0 (open-source language learning app)");
             http.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en");
