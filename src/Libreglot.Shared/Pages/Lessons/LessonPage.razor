@@ -270,6 +270,7 @@ else
     {
         _loading = true;
         _detail = await Lessons.GetLessonAsync(Slug);
+        if (_detail is not null) await Lessons.RememberOpenedAsync(Slug);
         _pictures = _detail is null ? new Dictionary<string, LessonPicture>() : await Practice.GetPicturesAsync(_detail.Document);
         _phraseCount = _detail?.Document.Sections.Sum(s => s.Phrases.Count) ?? 0;
         _practicing = null;

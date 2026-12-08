@@ -7,8 +7,27 @@ namespace Libreglot.Application.Lessons;
 
 public sealed record LessonDetail(Lesson Lesson, LessonDocument Document, Lesson? Previous = null, Lesson? Next = null);
 
-public sealed class LessonService(ILessonRepository repository, CourseService courses)
+public sealed class LessonService(ILessonRepository repository, CourseService courses, IPreferenceStore preferences)
 {
+    /// <summary>Preference that holds the slug of the last lesson opened in the course.</summary>
+    public static string LastLessonKey(string courseId) => $"last-lesson:{courseId}";
+
+    /// <summary>Remembers the lesson as the one to continue from (the home page's "Empezar lecciones").</summary>
+    public async Task RememberOpenedAsync(string slug, CancellationToken ct = default)
+    {
+        var course = await courses.GetCurrentAsync(ct);
+        await preferences.SetAsync(LastLessonKey(course.Id), slug, ct);
+    }
+
+    /// <summary>The last lesson opened in the current course, or its first lesson; null when it has none.</summary>
+    public async Task<Lesson?> GetResumeLessonAsync(CancellationToken ct = default)
+    {
+        var course = await courses.GetCurrentAsync(ct);
+        var lessons = await repository.GetAllAsync(course.Id, ct);
+        var last = await preferences.GetAsync(LastLessonKey(course.Id), ct);
+        return lessons.FirstOrDefault(l => l.Slug == last) ?? lessons.FirstOrDefault();
+    }
+
     public async Task<IReadOnlyList<Lesson>> GetCatalogAsync(CefrLevel? level = null, CancellationToken ct = default)
     {
         var course = await courses.GetCurrentAsync(ct);
