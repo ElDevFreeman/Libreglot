@@ -9,14 +9,45 @@ public sealed class MauiSpeechRecognizer : ISpeechRecognizer
 {
     private static ISpeechToText Engine => SpeechToText.Default;
 
-    public Task<SpeechRecognitionError?> CheckAvailabilityAsync(string locale, CancellationToken ct = default) =>
-        Task.FromResult<SpeechRecognitionError?>(null);
+    // Set once the app has asked for the microphone, so "denied" means the person said no (Android also reports
+    // "denied" for a permission never asked yet, which must not show the notice before the first tap).
+    private const string AskedKey = "libreglot.microphone.asked";
+
+    // Only checks: the permission dialog shows when the person taps the microphone (ListenAsync), not on page load.
+    public async Task<SpeechRecognitionError?> CheckAvailabilityAsync(string locale, CancellationToken ct = default)
+    {
+        try
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.Microphone>();
+            return status switch
+            {
+                PermissionStatus.Restricted => SpeechRecognitionError.PermissionDenied,
+                PermissionStatus.Denied when AskedBefore() => SpeechRecognitionError.PermissionDenied,
+                _ => null
+            };
+        }
+        catch (Exception ex) when (ex is FeatureNotSupportedException or PermissionException or NotImplementedException)
+        {
+            return null;
+        }
+    }
+
+    private static bool AskedBefore()
+    {
+#if ANDROID
+        // Also when it was refused before this check existed: Android then offers a rationale.
+        return Preferences.Default.Get(AskedKey, false) || Permissions.ShouldShowRationale<Permissions.Microphone>();
+#else
+        return true;
+#endif
+    }
 
     public async Task<IReadOnlyList<string>> ListenAsync(string locale, IProgress<string>? partial = null, CancellationToken ct = default)
     {
         bool granted;
         try
         {
+            Preferences.Default.Set(AskedKey, true);
             granted = await Engine.RequestPermissions(ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

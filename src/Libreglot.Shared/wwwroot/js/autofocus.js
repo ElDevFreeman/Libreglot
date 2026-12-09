@@ -2,16 +2,39 @@
 // field, then "Siguiente" once answered, so Enter checks and Enter moves on). When the focused element goes away
 // (the next exercise), the focus returns to the first [data-autofocus] that can be typed in.
 // A textarea marked [data-enter-check] checks with Enter (Shift+Enter is a new line) by clicking button[data-check].
+// Touch-only devices (phones, tablets): focusing a text field opens the on-screen keyboard, so text fields are not
+// focused until the person has typed in one; [data-autofocus="desktop"] is never focused there. Buttons still are.
 let observer = null;
 // The Enter that checked an answer must not also press "Siguiente", which takes the focus while that key is down.
 let enterDown = false;
 let guarded = null;
+
+/** Whether the only pointer is a finger (no mouse or touchpad): focusing a text field there pops up the keyboard. */
+export const touchOnly = () => matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+
+/**
+ * The games' answer field on each new word. Not on touch-only devices: there the field keeps the focus (and the
+ * keyboard stays open) only while the person is typing in it, instead of popping the keyboard up on every word.
+ */
+export function focusAnswer(el) {
+  if (!el?.isConnected || touchOnly()) return;
+  el.focus();
+}
+
+const isTextField = el => el.matches("input, textarea, [contenteditable]");
+
+// The person typed in a text field (the on-screen keyboard is in use), so the exercises may focus the next one.
+let typed = false;
+document.addEventListener("input", e => {
+  if (e.isTrusted && e.target?.matches?.("input, textarea")) typed = true;
+}, true);
 
 const usable = el =>
   el.isConnected && !el.disabled && !el.readOnly && el.offsetParent !== null && !el.closest("[inert], .drawer-side");
 
 function focus(el) {
   if (document.activeElement === el) return;
+  if (touchOnly() && (el.dataset.autofocus === "desktop" || (!typed && isTextField(el)))) return;
   if (enterDown && el.matches("button")) guarded = el;
   el.focus({ preventScroll: true });
 }

@@ -1,6 +1,6 @@
 @* On large screens the sidebar can be minimized to an icon rail (SidebarToggle, <html data-sidebar="collapsed">).
    The panel keeps its width and is clipped by the drawer column; app.css fades out the .sidebar-fade parts. *@
-<aside class="sidebar flex min-h-full w-72 flex-col bg-base-100">
+<aside class="sidebar flex min-h-full w-72 max-w-[85vw] flex-col bg-base-100">
     <div class="px-6 py-5">
         <div class="flex items-center justify-between">
             <a href="" @onclick="OnNavigate" data-tip="Libreglot"><Logo Class="text-2xl" /></a>

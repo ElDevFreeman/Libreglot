@@ -2,6 +2,7 @@
 @inject SpellingBeeGame Game
 @inject ReviewService Review
 @inject ISpeechService Speech
+@inject IJSRuntime JS
 
 
 <PageTitle>Spelling Bee · Libreglot</PageTitle>
@@ -152,9 +153,11 @@ else
         if (_focus)
         {
             _focus = false;
+            // Not on touch-only devices: it would pop up the on-screen keyboard on every word (js/autofocus.js).
             try
             {
-                await _input.FocusAsync();
+                await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/autofocus.js");
+                await module.InvokeVoidAsync("focusAnswer", _input);
             }
             catch (Exception) { }
         }

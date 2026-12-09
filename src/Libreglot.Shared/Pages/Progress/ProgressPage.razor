@@ -62,9 +62,8 @@ else
                         var height = MaxDailyXp == 0 ? 0 : Math.Max(4, day.Xp * 100 / MaxDailyXp);
                         <div class="flex flex-1 flex-col items-center gap-1">
                             <span class="font-numeric text-xs opacity-60">@(day.Xp > 0 ? day.Xp : "")</span>
-                            <div class="tooltip w-full" data-tip="@day.Xp XP">
-                                <div class="w-full rounded-t-md @(day.Xp > 0 ? "bg-primary" : "bg-base-300")" style="height:@(day.Xp > 0 ? height : 4)px; max-height:7rem;"></div>
-                            </div>
+                            <div class="w-full rounded-t-md @(day.Xp > 0 ? "bg-primary" : "bg-base-300")" style="height:@(day.Xp > 0 ? height : 4)px; max-height:7rem;"
+                                 aria-label="@($"{day.Xp} XP")"></div>
                             <span class="text-xs capitalize opacity-60">@day.Day.ToString("ddd", Spanish)</span>
                         </div>
                     }

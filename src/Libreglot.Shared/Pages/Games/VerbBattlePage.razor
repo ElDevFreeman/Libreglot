@@ -1,5 +1,6 @@
 @page "/games/verb-battle"
 @inject VerbBattleGame Game
+@inject IJSRuntime JS
 
 <PageTitle>Verb Battle · Libreglot</PageTitle>
 
@@ -45,7 +46,7 @@ else
                 <label class="input input-lg w-full @InputCss">
                     <span class="font-semibold text-primary">@question.Pronoun</span>
                     <input @ref="_input" class="grow" @bind="_answer" @bind:event="oninput" readonly="@(_result is not null)"
-                           placeholder="..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Forma del verbo" />
+                           placeholder="..." autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Forma del verbo" />
                 </label>
 
                 @if (_result is null)
@@ -90,11 +91,13 @@ else
     {
         if (!_focus) return;
         _focus = false;
+        // Not on touch-only devices: it would pop up the on-screen keyboard on every verb (js/autofocus.js).
         try
         {
-            await _input.FocusAsync();
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/autofocus.js");
+            await module.InvokeVoidAsync("focusAnswer", _input);
         }
-        catch (InvalidOperationException) { }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException) { }
     }
 
     private async Task StartAsync(PracticeFilter upTo)

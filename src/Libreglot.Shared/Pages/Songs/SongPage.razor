@@ -195,7 +195,7 @@ else if (_song is not null)
                     <form @onsubmit="ChangeVideoAsync" @onsubmit:preventDefault>
                         <span class="mb-1 block font-light opacity-70">¿El video no se reproduce o es otra versión? Pega otro enlace de YouTube.</span>
                         <div class="join w-full">
-                            <input class="input input-sm join-item w-full" placeholder="https://youtu.be/…" @bind="_newVideo" @bind:event="oninput" />
+                            <input class="input input-sm join-item w-full" type="url" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/…" @bind="_newVideo" @bind:event="oninput" />
                             <button type="submit" class="btn btn-sm join-item" disabled="@string.IsNullOrWhiteSpace(_newVideo)">Cambiar</button>
                         </div>
                         @if (_videoProblem is not null)
@@ -231,7 +231,7 @@ else if (_song is not null)
                         </div>
                         <p class="text-sm font-light opacity-60">Escucha la canción completa y canta. Toca una línea para ir a ella.</p>
 
-                        <div @ref="_karaokeBox" class="karaoke-box relative flex max-h-[60vh] flex-col gap-3 overflow-y-auto pt-6 pb-[20vh] pr-2" lang="@Course.Target.Code">
+                        <div @ref="_karaokeBox" class="karaoke-box relative flex max-h-[60dvh] flex-col gap-3 overflow-y-auto pt-6 pb-[20dvh] pr-2" lang="@Course.Target.Code">
                             @foreach (var line in _lines)
                             {
                                 var i = line.Index;
@@ -465,7 +465,7 @@ else if (_song is not null)
                                     }
                                     @foreach (var tile in _ordered)
                                     {
-                                        <button class="btn btn-primary btn-sm md:btn-md" data-tile="@tile" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
+                                        <button class="btn btn-primary btn-sm min-h-10 md:btn-md" data-tile="@tile" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
                                     }
                                 </div>
                                 <div class="flex flex-wrap justify-center gap-2" lang="@Course.Target.Code">
@@ -473,7 +473,7 @@ else if (_song is not null)
                                     {
                                         var tile = t;
                                         var used = _ordered.Contains(tile);
-                                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")" data-tile="@(used ? null : tile)" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
+                                        <button class="btn btn-outline btn-sm min-h-10 md:btn-md @(used ? "invisible" : "")" data-tile="@(used ? null : tile)" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
                                     }
                                 </div>
                                 </div>

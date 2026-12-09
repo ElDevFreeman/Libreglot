@@ -14,7 +14,7 @@
     <label class="input input-lg w-full">
         <MagnifyingGlassIcon class="size-5 opacity-60" />
         <input type="search" class="grow" placeholder="Escribe una palabra en @Course.Target.Name.ToLowerInvariant() o en @Course.Native.Name.ToLowerInvariant()"
-               aria-label="Buscar en el diccionario" autocomplete="off" spellcheck="false" data-autofocus
+               aria-label="Buscar en el diccionario" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search" data-autofocus="desktop"
                @bind="_query" @bind:event="oninput" @bind:after="QueryChanged" />
     </label>
 </form>

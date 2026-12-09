@@ -63,7 +63,7 @@ else
                 <fieldset class="fieldset">
                     <legend class="fieldset-legend">Past Simple</legend>
                     <input class="input input-lg w-full @InputCss(_result?.PastSimpleCorrect)" @bind="_pastSimple"
-                           readonly="@(_result is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                           readonly="@(_result is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" />
                     @if (_result is { PastSimpleCorrect: false })
                     {
                         <p class="label text-success"><CheckIcon class="size-4" /> @verb.PastSimple</p>
@@ -72,7 +72,7 @@ else
                 <fieldset class="fieldset">
                     <legend class="fieldset-legend">Past Participle</legend>
                     <input @ref="_participleInput" class="input input-lg w-full @InputCss(_result?.PastParticipleCorrect)" @bind="_pastParticiple"
-                           readonly="@(_result is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                           readonly="@(_result is not null)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" />
                     @if (_result is { PastParticipleCorrect: false })
                     {
                         <p class="label text-success"><CheckIcon class="size-4" /> @verb.PastParticiple</p>

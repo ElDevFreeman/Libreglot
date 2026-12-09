@@ -2,6 +2,7 @@
 @inject TimeAttackGame Game
 @inject ReviewService Review
 @inject SoundEffects Sounds
+@inject IJSRuntime JS
 @implements IAsyncDisposable
 
 <PageTitle>Contrarreloj · Libreglot</PageTitle>
@@ -170,9 +171,11 @@ else
     {
         if (!_focus || _words is null || _finished) return;
         _focus = false;
+        // Not on touch-only devices (js/autofocus.js): a field that already has the focus keeps it between words.
         try
         {
-            await _input.FocusAsync();
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/autofocus.js");
+            await module.InvokeVoidAsync("focusAnswer", _input);
         }
         catch (Exception) { }
     }

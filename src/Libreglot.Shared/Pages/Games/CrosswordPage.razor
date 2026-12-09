@@ -52,7 +52,9 @@ else
                 </div>
             }
 
-            <div class="grid select-none gap-0.5" style="grid-template-columns: repeat(@_puzzle.Cols, minmax(0, 1fr));">
+            @* Cells keep at least 2rem on narrow phones: a wide puzzle scrolls sideways instead of shrinking further. *@
+            <div class="overflow-x-auto" data-crossword-scroll>
+            <div class="grid min-w-fit select-none gap-0.5" style="grid-template-columns: repeat(@_puzzle.Cols, minmax(2rem, 1fr));">
                 @for (var r = 0; r < _puzzle.Rows; r++)
                 {
                     for (var c = 0; c < _puzzle.Cols; c++)
@@ -77,6 +79,7 @@ else
                         </div>
                     }
                 }
+            </div>
             </div>
 
             <div class="mt-4 flex flex-wrap justify-center gap-2">
@@ -186,7 +189,7 @@ else
 
     private string CellCss(GridCell cell, CrosswordEntry? active)
     {
-        var css = "h-full w-full rounded-sm border border-base-content/30 p-0 text-center font-numeric text-base font-semibold uppercase caret-transparent outline-none sm:text-xl ";
+        var css = "h-full w-full touch-manipulation scroll-my-24 rounded-sm border border-base-content/30 p-0 text-center font-numeric text-base font-semibold uppercase caret-transparent outline-none sm:text-xl ";
         css += cell == _active ? "ring-2 ring-primary z-10 " : "";
         // Revealed letters stay blue even in a solved word: only the learner's own letters turn green.
         if (_revealed.Contains(cell)) return css + "bg-info/20 text-info";
