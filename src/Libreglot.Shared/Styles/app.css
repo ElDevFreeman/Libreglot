@@ -560,18 +560,30 @@ main:has(.song-page) {
   }
 }
 
-/* Author links (SocialLinks): in the icon rail the folder tab keeps only the GitHub mark and the panel stacks its
-   icons in a column. */
+/* Author links (SocialLinks): in the icon rail the folder tab and its panel dissolve into plain menu items (3rem wide,
+   like the sections above), the repository as a star. */
 @media (min-width: 64rem) {
-  /* The panel is wider than the rail and would sit in its clipped part: keep the links in the 4.5rem column. */
   [data-sidebar="collapsed"] .social-links {
     width: 4.5rem;
+    padding-inline: 0.75rem;
+    gap: 0.25rem;
   }
-  [data-sidebar="collapsed"] .social-star {
-    width: 2.5rem;
+  [data-sidebar="collapsed"] .social-star,
+  [data-sidebar="collapsed"] .social-panel a {
+    width: 3rem;
     max-width: none;
+    margin: 0;
     padding-inline: 0;
     gap: 0;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: transparent;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+  }
+  [data-sidebar="collapsed"] .social-star:hover {
+    background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
   }
   [data-sidebar="collapsed"] .social-star .social-label {
     display: none;
@@ -579,6 +591,10 @@ main:has(.song-page) {
   [data-sidebar="collapsed"] .social-panel {
     width: auto;
     flex-direction: column;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 }
 
