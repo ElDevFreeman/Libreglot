@@ -526,7 +526,7 @@ main:has(.song-page) {
   }
   /* Rail layout: logo icon and menu icons centered in the 4.5rem column. */
   [data-sidebar="collapsed"] .sidebar > div:first-child {
-    padding-inline: 1.5rem;
+    padding-inline: 0.75rem;
   }
   [data-sidebar="collapsed"] .sidebar-menu {
     padding-inline: 0.75rem;
@@ -547,6 +547,20 @@ main:has(.song-page) {
   }
   [data-sidebar="collapsed"] .sidebar > div:first-child a > span > span {
     opacity: 0;
+    width: 0;
+    overflow: hidden;
+  }
+  /* ...and sits in a 3rem box like the menu items, so its hover tooltip and focus ring hug the icon. */
+  [data-sidebar="collapsed"] .sidebar > div:first-child a {
+    display: flex;
+    width: 3rem;
+    height: 2.0625rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-field);
+  }
+  [data-sidebar="collapsed"] .sidebar > div:first-child a > span {
+    gap: 0;
   }
   /* Subtitle and course picker fold away so the menu moves up under the logo. */
   .sidebar .sidebar-fold {

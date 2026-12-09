@@ -3,7 +3,7 @@
 <aside class="sidebar flex min-h-full w-72 max-w-[85vw] flex-col bg-base-100">
     <div class="px-6 py-5">
         <div class="flex items-center justify-between">
-            <a href="" @onclick="OnNavigate" data-tip="Libreglot"><Logo Class="text-2xl" /></a>
+            <a href="" @onclick="LogoClickedAsync" data-tip="Libreglot" class="rounded-field focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Logo Class="text-2xl" /></a>
             <StreakBadge Class="sidebar-fade hidden lg:flex" OnNavigate="OnNavigate" />
         </div>
         <p class="sidebar-fade sidebar-fold text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
@@ -77,11 +77,20 @@
             </NavLink>
         </li>
         <AccountMenu OnNavigate="OnNavigate" />
-        <li class="hidden lg:flex"><SidebarToggle /></li>
+        <li class="hidden lg:flex"><SidebarToggle @ref="_toggle" /></li>
     </ul>
 </aside>
 
 @code {
     [Parameter] public Course? Course { get; set; }
     [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private SidebarToggle? _toggle;
+
+    // The logo goes home and, from the icon rail, also opens the full sidebar.
+    private async Task LogoClickedAsync()
+    {
+        if (_toggle is not null) await _toggle.ExpandAsync();
+        await OnNavigate.InvokeAsync();
+    }
 }
