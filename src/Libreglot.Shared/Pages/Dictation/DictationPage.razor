@@ -106,18 +106,20 @@ else
             </div>
 
             @* One slot per word, sized to it, wrapping on narrow screens. The letters are colored in a copy behind each
-               input, whose text is transparent. *@
+               input, whose text is transparent: blue the ones revealed by a hint, all green (and read-only, like the
+               crossword) once the word is complete. *@
             <div class="flex flex-wrap justify-center gap-x-3 gap-y-4 py-2">
                 @for (var i = 0; i < _words.Count; i++)
                 {
                     var slot = i;
                     <div @key="(_attempt, slot)" class="relative max-w-full font-mono text-xl" style="width: @(Math.Max(3, _words[slot].Length) + 1)ch">
-                        <div class="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1" aria-hidden="true">@foreach (var c in LiveFeedback.Compare(_words[slot], _slots[slot]))
-                            {<span class="@CharClass(c.Status)">@c.Value</span>}</div>
-                        <input class="@($"block min-h-11 w-full rounded-none border-0 border-b-2 bg-transparent px-1 text-transparent caret-base-content outline-none focus:border-primary {SlotBorder(slot)}")"
-                               data-slot="@slot" data-autofocus="@(slot == 0 ? "" : null)" aria-label="@($"Palabra {slot + 1} de {_words.Count}, empieza con {_initials[slot]}")"
+                        <div class="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1" aria-hidden="true">@foreach (var (c, at) in LiveFeedback.Compare(_words[slot], _slots[slot]).Select((c, at) => (c, at)))
+                            {<span class="@CharClass(slot, at, c.Status)">@c.Value</span>}</div>
+                        <input class="@($"block min-h-11 w-full rounded-none border-0 border-b-2 bg-transparent px-1 text-transparent caret-base-content outline-none {SlotBorder(slot)}")"
+                               data-slot="@slot" data-autofocus="@(slot == 0 ? "" : null)" aria-label="@($"Palabra {slot + 1} de {_words.Count}, empieza con {_initials[slot]}{(_locked[slot] ? ", completa" : "")}")"
                                type="text" inputmode="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="done"
-                               value="@_slots[slot]" @oninput="e => OnSlotInput(slot, e)" @onfocus="() => _current = slot" disabled="@(_result is not null)" />
+                               value="@_slots[slot]" @oninput="e => OnSlotInput(slot, e)" @onfocus="() => _current = slot"
+                               readonly="@_locked[slot]" disabled="@(_result is not null)" />
                     </div>
                 }
             </div>
@@ -125,10 +127,10 @@ else
             @if (_result is null)
             {
                 <p class="hidden text-center text-xs font-light opacity-70 pointer-fine:md:block">
-                    <kbd class="kbd kbd-xs">Espacio</kbd> pasa a la siguiente palabra y <kbd class="kbd kbd-xs">⌫</kbd> en una casilla vacía vuelve a la anterior · La puntuación es opcional
+                    <kbd class="kbd kbd-xs">Espacio</kbd> pasa a la siguiente palabra y <kbd class="kbd kbd-xs">⌫</kbd> en una casilla vacía vuelve a la anterior · Las palabras completas quedan en verde · La puntuación es opcional
                 </p>
                 <p class="text-center text-xs font-light opacity-70 pointer-fine:md:hidden">
-                    El espacio pasa a la siguiente palabra y borrar en una casilla vacía vuelve a la anterior · La puntuación es opcional
+                    El espacio pasa a la siguiente palabra y borrar en una casilla vacía vuelve a la anterior · Las palabras completas quedan en verde · La puntuación es opcional
                 </p>
                 <button class="btn btn-secondary hidden pointer-fine:md:inline-flex" @onclick="() => Check(phrase)" disabled="@(!CanCheck)"><CheckIcon class="size-5" /> Comprobar <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Enter</kbd></button>
             }
@@ -271,10 +273,16 @@ else
     private IReadOnlyList<string> _words = [];
     private IReadOnlyList<string> _initials = [];
     private string[] _slots = [];
+    // Words already complete: green and read-only (DictationService.IsWordComplete).
+    private bool[] _locked = [];
+    // Positions of each slot revealed by a hint: blue while they stay right.
+    private HashSet<int>[] _hinted = [];
     private int _current;
     // Changes on every phrase and retry, so the slots are new elements and the first one takes the focus.
     private int _attempt;
     private int? _focusSlot;
+    // The focus moved on by itself after a word was completed (js/dictation-keys.js then ignores one Space).
+    private bool _focusAdvanced;
     private bool _answerShown;
     private bool _speaking;
     private string? _speechError;
@@ -293,8 +301,10 @@ else
         ? (_slow ? "Lento…" : "Reproduciendo…")
         : _audioProgress >= 1 ? "Escuchado" : "Sin reproducir";
 
-    private static string CharClass(CharStatus status) => status switch
+    private string CharClass(int slot, int at, CharStatus status) => status switch
     {
+        CharStatus.Correct when _locked[slot] => "text-success",
+        CharStatus.Correct when _hinted[slot].Contains(at) => "text-info",
         CharStatus.Correct => "typed-ok",
         CharStatus.Wrong => "typed-bad underline decoration-wavy decoration-1 underline-offset-4",
         _ => ""
@@ -302,8 +312,9 @@ else
 
     private static string TouchButton(string color) => $"btn {color} h-auto min-h-11 flex-col gap-0.5 px-1 py-1 text-xs leading-tight";
 
-    /// <summary>Underline of a slot: neutral while typing, then the result of its word.</summary>
-    private string SlotBorder(int slot) => _result is null || slot >= _result.Words.Count ? "border-base-content/30"
+    /// <summary>Underline of a slot: neutral while typing (green once complete), then the result of its word.</summary>
+    private string SlotBorder(int slot) => _result is null && _locked[slot] ? "border-success"
+        : _result is null || slot >= _result.Words.Count ? "border-base-content/30 focus:border-primary"
         : _result.Words.Where(w => w.Expected is not null).ElementAtOrDefault(slot)?.Status switch
         {
             WordStatus.Correct => "border-success",
@@ -343,7 +354,24 @@ else
     private void OnSlotInput(int slot, ChangeEventArgs e)
     {
         // Spaces move to the next slot (js/dictation-keys.js); a pasted space never stays inside one.
+        if (_locked[slot]) return;
         _slots[slot] = new string((e.Value?.ToString() ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
+        // A revealed letter erased and typed again is the learner's own.
+        _hinted[slot].RemoveWhere(at => at >= _slots[slot].Length);
+        LockIfComplete(slot);
+    }
+
+    /// <summary>A complete word turns green and read-only, and the focus moves on to the next word still open.</summary>
+    private void LockIfComplete(int slot)
+    {
+        if (!DictationService.IsWordComplete(_words[slot], _slots[slot])) return;
+        _locked[slot] = true;
+        if (DictationService.NextOpenSlot(_locked, slot + 1) is { } next)
+        {
+            _current = next;
+            _focusSlot = next;
+            _focusAdvanced = true;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -359,8 +387,10 @@ else
 
             if (_focusSlot is { } slot && _keys is not null)
             {
+                var advanced = _focusAdvanced;
                 _focusSlot = null;
-                await _keys.InvokeVoidAsync("focusSlot", slot);
+                _focusAdvanced = false;
+                await _keys.InvokeVoidAsync("focusSlot", slot, advanced);
             }
         }
         catch (JSDisconnectedException) { }
@@ -460,12 +490,18 @@ else
         }
     }
 
-    /// <summary>Reveals the next letter of the word being typed.</summary>
+    /// <summary>Reveals the next letter of the word being typed (the next one still open when it is complete), in blue.</summary>
     private void Hint()
     {
-        if (_current >= _words.Count) return;
-        _slots[_current] = DictationService.RevealNextLetter(_words[_current], _slots[_current]);
-        _focusSlot = _current;
+        if (DictationService.NextOpenSlot(_locked, _current) is not { } slot) return;
+        _current = slot;
+        var revealed = DictationService.RevealNextLetter(_words[slot], _slots[slot]);
+        _hinted[slot].RemoveWhere(at => at >= revealed.Length);
+        _hinted[slot].Add(revealed.Length - 1);
+        _slots[slot] = revealed;
+        _focusSlot = slot;
+        _focusAdvanced = false;
+        LockIfComplete(slot);
     }
 
     private async Task Check(DictationPhrase phrase)
@@ -508,6 +544,8 @@ else
         _words = phrase is null ? [] : DictationService.Words(phrase);
         _initials = phrase is null ? [] : DictationService.Initials(phrase);
         _slots = _words.Select(_ => "").ToArray();
+        _locked = new bool[_words.Count];
+        _hinted = _words.Select(_ => new HashSet<int>()).ToArray();
         _current = 0;
         _answerShown = false;
         _grammar = [];

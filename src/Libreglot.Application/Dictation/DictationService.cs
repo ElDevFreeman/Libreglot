@@ -63,6 +63,26 @@ public sealed class DictationService(
         return word[..Math.Min(word.Length, right + 1)];
     }
 
+    /// <summary>
+    /// Whether the slot holds the whole word, compared like <see cref="CheckSlots"/> (case, quote style and punctuation
+    /// ignored), so the slot can be locked as solved. An empty slot is never complete.
+    /// </summary>
+    public static bool IsWordComplete(string word, string? typed) =>
+        !string.IsNullOrWhiteSpace(typed) && DictationText.NormalizeLetters(word) == DictationText.NormalizeLetters(typed.Trim());
+
+    /// <summary>
+    /// The first slot from <paramref name="from"/> on that is not locked, wrapping around to the earlier ones;
+    /// <c>null</c> when every slot is locked.
+    /// </summary>
+    public static int? NextOpenSlot(IReadOnlyList<bool> locked, int from)
+    {
+        for (var i = Math.Max(0, from); i < locked.Count; i++)
+            if (!locked[i]) return i;
+        for (var i = 0; i < Math.Min(from, locked.Count); i++)
+            if (!locked[i]) return i;
+        return null;
+    }
+
     /// <summary>First letter (or digit) of each word, as shown above the slots: "The brain is in the head." → T b i i t h.</summary>
     public static IReadOnlyList<string> Initials(DictationPhrase phrase) =>
         Words(phrase).Select(w => w.FirstOrDefault(char.IsLetterOrDigit) is var c and not default(char) ? c.ToString() : w[..1]).ToList();

@@ -7,17 +7,36 @@
 // Once checked (no slot focused): Enter or Space go to the next phrase (also on the focused "Siguiente",
 // button[data-next]) and R tries the same one again. On other focused buttons Enter and Space keep their native click. Every action is sent to the page's OnKey; it ignores what doesn't
 // apply to its state. js/autofocus.js keeps guarding the Enter that checked so it doesn't also press "Siguiente".
+// A complete word is read-only (the page locks it, like the crossword): moving between slots skips it, and the first
+// Space right after the page jumped past it is swallowed, so finishing a word with a habitual Space doesn't skip one.
 let callbacks = null;
 let ctrlAlone = false;
 let ctrlShift = false;
 // A Space that checked the answer must not also click "Siguiente", which takes the focus while it is down
 // (buttons click on the keyup of Space).
 let spaceChecked = false;
+// The slot the page moved to by itself after locking a complete word, until something is typed.
+let advancedTo = null;
 
 const send = action => callbacks?.invokeMethodAsync("OnKey", action);
 
 function slot(i) {
   return document.querySelector(`input[data-slot="${i}"]`);
+}
+
+/** The nearest slot after (step 1) or before (step -1) slot i that is still open (not a locked word). */
+function openSlot(i, step) {
+  for (let j = i + step, s = slot(j); s; j += step, s = slot(j)) {
+    if (!s.readOnly && !s.disabled) return s;
+  }
+  return null;
+}
+
+/** Whether this Space only confirms the automatic move to the slot (once). */
+function justAdvanced(input) {
+  const swallow = advancedTo === input && input.value.trim() === "";
+  advancedTo = null;
+  return swallow;
 }
 
 function moveTo(input) {
@@ -50,15 +69,16 @@ function onKeyDown(e) {
     const i = Number(input.dataset.slot);
     if (e.key === " ") {
       e.preventDefault();
-      const next = slot(i + 1);
+      if (justAdvanced(input)) return;
+      const next = openSlot(i, 1);
       if (next) moveTo(next);
       else if (!e.repeat) { spaceChecked = true; send("check"); }
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (!e.repeat) send("check");
-    } else if (e.key === "Backspace" && input.value === "" && i > 0) {
+    } else if (e.key === "Backspace" && (input.value === "" || input.readOnly)) {
       e.preventDefault();
-      moveTo(slot(i - 1));
+      moveTo(openSlot(i, -1));
     }
     return;
   }
@@ -75,12 +95,15 @@ function onKeyDown(e) {
 /** Soft keyboards: a space typed (or a word autocompleted with its space) moves to the next slot or checks. */
 function onInput(e) {
   const input = e.target?.closest?.("input[data-slot]");
-  if (!callbacks || !input || !/\s/.test(input.value)) return;
+  if (!callbacks || !input) return;
+  if (!/\s/.test(input.value)) { if (advancedTo === input) advancedTo = null; return; }
   const [first, ...rest] = input.value.split(/\s+/);
+  const skipped = !first && !rest.join("") && justAdvanced(input);
   // Runs in the capture phase, before Blazor reads the value: the slot keeps only the word before the space.
   input.value = first;
+  if (skipped) return;
   const i = Number(input.dataset.slot);
-  const next = slot(i + 1);
+  const next = openSlot(i, 1);
   const carried = rest.join("");
   if (next) {
     moveTo(next);
@@ -96,11 +119,10 @@ function onInput(e) {
 /** Soft keyboards: Backspace in an empty slot (no usable keydown) goes back to the previous one. */
 function onBeforeInput(e) {
   const input = e.target?.closest?.("input[data-slot]");
-  if (!callbacks || !input || e.inputType !== "deleteContentBackward" || input.value !== "") return;
+  if (!callbacks || !input || e.inputType !== "deleteContentBackward" || (input.value !== "" && !input.readOnly)) return;
   const i = Number(input.dataset.slot);
-  if (i === 0) return;
   e.preventDefault();
-  moveTo(slot(i - 1));
+  moveTo(openSlot(i, -1));
 }
 
 function onKeyUp(e) {
@@ -130,9 +152,11 @@ export function listen(dotnet) {
   callbacks = dotnet;
 }
 
-/** Puts the caret at the end of a slot (after a hint filled it in). */
-export function focusSlot(i) {
-  moveTo(slot(i));
+/** Puts the caret at the end of a slot (after a hint filled it in, or after the word before it was completed). */
+export function focusSlot(i, advanced = false) {
+  const input = slot(i);
+  moveTo(input);
+  advancedTo = advanced ? input : null;
 }
 
 export function dispose() {
