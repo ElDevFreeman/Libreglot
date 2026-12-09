@@ -62,7 +62,7 @@ else
                 </p>
             }
 
-            <form class="flex w-full max-w-md flex-col gap-3" @onsubmit="() => SubmitAsync(word)">
+            <form class="flex w-full max-w-md xl:max-w-xl flex-col gap-3" @onsubmit="() => SubmitAsync(word)">
                 <input @ref="_input" class="input input-lg w-full text-center font-numeric text-2xl @InputCss" value="@_answer"
                        @oninput="e => _answer = e.Value?.ToString() ?? string.Empty" readonly="@(_result is not null)"
                        placeholder="Escribe la palabra..." aria-label="Tu respuesta"
@@ -88,7 +88,7 @@ else
                         }
                     </div>
                 }
-                <div class="w-full max-w-md space-y-4">
+                <div class="w-full max-w-md xl:max-w-xl space-y-4">
                     <AnswerFeedback Correct="_result.IsCorrect" CorrectAnswer="@word.Term" OnNext="NextAsync" />
                 </div>
             }

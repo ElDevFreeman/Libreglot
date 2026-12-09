@@ -61,7 +61,7 @@ else
             }
             <p class="font-display text-3xl text-primary md:text-4xl">@word.Translation</p>
 
-            <form class="flex w-full max-w-md flex-col gap-2 sm:flex-row" @onsubmit="SubmitAsync">
+            <form class="flex w-full max-w-md xl:max-w-xl flex-col gap-2 sm:flex-row" @onsubmit="SubmitAsync">
                 <input @ref="_input" class="input input-lg w-full" value="@_answer" @oninput="e => _answer = e.Value?.ToString() ?? string.Empty"
                        placeholder="@($"En {Course.Target.Name.ToLowerInvariant()}...")" aria-label="Tu respuesta"
                        autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" />
@@ -69,7 +69,7 @@ else
             </form>
             <button class="btn btn-ghost btn-sm" @onclick="SkipAsync"><ForwardIcon class="size-4" /> Saltar</button>
 
-            <div class="min-h-12 w-full max-w-md" aria-live="polite">
+            <div class="min-h-12 w-full max-w-md xl:max-w-xl" aria-live="polite">
                 @if (_flash is { } flash)
                 {
                     <div role="alert" class="alert @(flash.Correct ? "alert-success" : "alert-error") py-2">

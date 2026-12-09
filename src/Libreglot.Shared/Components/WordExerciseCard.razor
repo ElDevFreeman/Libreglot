@@ -30,7 +30,7 @@
 
     @if (Exercise.Options.Count > 0)
     {
-        <div class="grid w-full max-w-lg gap-2 sm:grid-cols-2">
+        <div class="grid w-full max-w-lg xl:max-w-2xl gap-2 sm:grid-cols-2">
             @foreach (var option in Exercise.Options)
             {
                 <button data-letter="choice" class="btn btn-lg h-auto min-h-14 py-2 @OptionCss(option)" aria-disabled="@(_correct is not null)" @onclick="() => AnswerAsync(option)"
@@ -59,7 +59,7 @@
                 </button>
             }
         </div>
-        <div class="flex min-h-14 w-full max-w-lg flex-wrap justify-center gap-1 rounded-box border-2 border-dashed p-3 @AnswerCss">
+        <div class="flex min-h-14 w-full max-w-lg xl:max-w-2xl flex-wrap justify-center gap-1 rounded-box border-2 border-dashed p-3 @AnswerCss">
             @foreach (var pos in _picked)
             {
                 <span class="badge badge-primary badge-lg h-9 w-9 font-numeric text-lg">@Exercise.Letters[pos]</span>
@@ -78,7 +78,7 @@
     }
     else
     {
-        <form class="w-full max-w-md" @onsubmit="() => AnswerAsync(_text)">
+        <form class="w-full max-w-md xl:max-w-xl" @onsubmit="() => AnswerAsync(_text)">
             <input class="input input-lg w-full text-center" data-autofocus @bind="_text" @bind:event="oninput" readonly="@(_correct is not null)"
                    placeholder="Escribe la palabra" autocomplete="off" autocapitalize="off" spellcheck="false" lang="@Course.Target.Code" aria-label="Tu respuesta" />
         </form>
@@ -96,7 +96,7 @@
 
     @if (_correct is not null)
     {
-        <div class="w-full max-w-lg space-y-3">
+        <div class="w-full max-w-lg xl:max-w-2xl space-y-3">
             <div class="flex items-center justify-center gap-2">
                 <span class="text-sm font-light opacity-70">@Exercise.Word.Term · @Exercise.Word.Translation</span>
                 <SpeakButton Text="@Exercise.Word.Term" />
