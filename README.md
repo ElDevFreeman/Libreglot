@@ -229,6 +229,6 @@ Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con vo
 
 Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
 
-Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuentes Space Grotesk, Outfit, Exo 2, Noto Sans, Noto Sans JP y Vazirmatn (SIL OFL 1.1, de [Google Fonts](https://fonts.google.com/)), componentes de [daisyUI](https://daisyui.com/) (MIT) e interruptor de tema de [Uiverse.io](https://uiverse.io/Galahhad/strong-squid-82) por Galahhad (MIT).
+Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT) y [Lucide](https://lucide.dev/) (ISC), fuentes Space Grotesk, Outfit, Exo 2, Noto Sans, Noto Sans JP y Vazirmatn (SIL OFL 1.1, de [Google Fonts](https://fonts.google.com/)), componentes de [daisyUI](https://daisyui.com/) (MIT) e interruptor de tema de [Uiverse.io](https://uiverse.io/Galahhad/strong-squid-82) por Galahhad (MIT).
 
 ¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).
