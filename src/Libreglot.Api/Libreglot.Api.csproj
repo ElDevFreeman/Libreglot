@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Local connection string (with the password) lives in user secrets: dotnet user-secrets set ConnectionStrings:Libreglot "..." -->
+    <UserSecretsId>615032be-03aa-4ac4-a679-08deef18c4dc</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,5 +28,10 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Libreglot.Application.Tests" />
   </ItemGroup>
+
+  <!-- Debug on Windows: start the local PostgreSQL (tools/start-postgres.ps1) so F5 / dotnet run finds the database. -->
+  <Target Name="StartLocalPostgres" BeforeTargets="Build" Condition="'$(Configuration)' == 'Debug' And '$(OS)' == 'Windows_NT' And '$(CI)' != 'true'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\start-postgres.ps1&quot;" ContinueOnError="true" />
+  </Target>
 
 </Project>

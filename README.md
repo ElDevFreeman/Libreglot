@@ -64,7 +64,9 @@ tests/
 ## Cómo ejecutar
 
 ```bash
-# API (necesita una base PostgreSQL; ver src/Libreglot.Api/appsettings.Development.json)
+# API (necesita una base PostgreSQL; ver src/Libreglot.Api/appsettings.Development.json). En Debug en Windows arranca sola
+# la de %LOCALAPPDATA%\pgsql-17 (tools/start-postgres.ps1); la contraseña va en los secretos de usuario:
+#   dotnet user-secrets set ConnectionStrings:Libreglot "Host=localhost;Port=54329;Username=postgres;Password=...;Database=libreglot" --project src/Libreglot.Api
 dotnet run --project src/Libreglot.Api --launch-profile https
 
 # Web (usa la API de https://localhost:7300/, ver wwwroot/appsettings.Development.json)
