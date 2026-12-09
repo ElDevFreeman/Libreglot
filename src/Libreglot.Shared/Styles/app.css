@@ -502,8 +502,14 @@ main:has(.song-page) {
     grid-template-columns: 18rem 1fr;
     transition: grid-template-columns 0.3s ease;
   }
+  /* The sidebar still scrolls on short windows, but with a thin bar; the icon rail hides it, since a classic
+     Windows scrollbar takes most of its 4.5rem and shows up for a pixel of rounding. */
   .drawer.lg\:drawer-open > .drawer-side {
     overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  [data-sidebar="collapsed"] .drawer.lg\:drawer-open > .drawer-side {
+    scrollbar-width: none;
   }
   .sidebar .sidebar-fade {
     transition: opacity 0.2s ease;
@@ -551,6 +557,28 @@ main:has(.song-page) {
   [data-sidebar="collapsed"] .sidebar .sidebar-fold {
     max-height: 0;
     padding-block: 0;
+  }
+}
+
+/* Author links (SocialLinks): in the icon rail the folder tab keeps only the GitHub mark and the panel stacks its
+   icons in a column. */
+@media (min-width: 64rem) {
+  /* The panel is wider than the rail and would sit in its clipped part: keep the links in the 4.5rem column. */
+  [data-sidebar="collapsed"] .social-links {
+    width: 4.5rem;
+  }
+  [data-sidebar="collapsed"] .social-star {
+    width: 2.5rem;
+    max-width: none;
+    padding-inline: 0;
+    gap: 0;
+  }
+  [data-sidebar="collapsed"] .social-star .social-label {
+    display: none;
+  }
+  [data-sidebar="collapsed"] .social-panel {
+    width: auto;
+    flex-direction: column;
   }
 }
 
