@@ -20,5 +20,12 @@
       { "Path": "src\\Libreglot.Web.Client\\Libreglot.Web.Client.csproj", "Action": "Start", "DebugTarget": "https" },
       { "Path": "src\\Libreglot\\Libreglot.csproj", "Action": "Start", "DebugTarget": "Windows · API local" }
     ]
+  },
+  {
+    "Name": "Web + App (Windows) · sin API",
+    "Projects": [
+      { "Path": "src\\Libreglot.Web.Client\\Libreglot.Web.Client.csproj", "Action": "Start", "DebugTarget": "https" },
+      { "Path": "src\\Libreglot\\Libreglot.csproj", "Action": "Start", "DebugTarget": "Windows · sin API" }
+    ]
   }
 ]
