@@ -442,9 +442,11 @@ else
 
         try
         {
-            var phrase = _phrases![_index].Phrase;
+            var item = _phrases![_index];
+            var phrase = item.Phrase;
             var url = $"_content/Libreglot.Shared/audio/{Course.Id}/{DictationAudio.FileName(phrase)}";
-            if (!await Audio.TryPlayAsync(url, rate, progress))
+            // Sentences have no recorded audio: straight to the system voice, so iOS still counts it as part of the tap.
+            if (item.FromSentences || !await Audio.TryPlayAsync(url, rate, progress))
                 await Speech.SpeakAsync(phrase.Text, Course.Target.SpeechLocale, rate, progress);
         }
         catch (Exception ex)

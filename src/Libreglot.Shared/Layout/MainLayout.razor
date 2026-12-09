@@ -73,6 +73,9 @@
         {
             await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/autofocus.js");
             await module.InvokeVoidAsync("init");
+            // iOS only allows sound started by a tap: the first tap unlocks the audio player and the system voice.
+            await using var audio = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/audio.js");
+            await audio.InvokeVoidAsync("init");
         }
         catch (JSDisconnectedException) { }
     }
