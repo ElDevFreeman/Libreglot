@@ -12,7 +12,7 @@ Hoy el contenido es para hispanohablantes que aprenden inglés; la meta es sumar
 ## Funciones
 
 - **Dictado:** escucha una frase (audio grabado o voz del sistema, velocidad normal o lenta) y escríbela palabra por palabra guiándote por sus iniciales (la puntuación es opcional); la corrección marca cada palabra y muestra cómo se forma la oración (sujeto, verbo, frase preposicional…) con la pronunciación (IPA) y la categoría de cada palabra. Se hace entera con el teclado, y en el celular con botones táctiles.
-- **Lecciones:** gramática explicada en español con ejemplos en inglés (Markdown). El curso de inglés sigue una historia continua, "Maple Street": 40 unidades A1 en Monterrey y 40 unidades A2 en Portland, cada una con lección, dictado, vocabulario, oraciones y verbos irregulares.
+- **Lecciones:** gramática explicada en español con ejemplos en inglés (Markdown). El curso de inglés sigue una historia continua, "Maple Street": 40 unidades A1 en Monterrey y 40 unidades A2 en Portland; luego 80 unidades B1 con dos historias nuevas, "Lakeshore" (Chicago) y "Harbourside" (Bristol), cada una con lección, dictado, vocabulario, oraciones y verbos irregulares.
 - **Diccionario:** busca palabras del curso (sin conexión) por término o traducción, con oraciones de ejemplo; en inglés también consulta en línea definiciones, categoría gramatical y fonética ([Free Dictionary API](https://dictionaryapi.dev)), traduce al momento y guarda tus palabras favoritas.
 - **Minijuegos:** Irregular Verbs, Word Scramble, Sentence Builder y Memory Match.
 - **Progreso:** cada ronda se guarda en el dispositivo y suma XP, nivel y racha diaria. Con una cuenta se sincroniza con el servidor.
