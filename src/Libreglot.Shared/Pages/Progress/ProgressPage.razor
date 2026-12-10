@@ -52,47 +52,116 @@ else
 
     <div class="mb-6"><StreakCard /></div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
-        <div class="card bg-base-100 shadow">
-            <div class="card-body">
-                <h2 class="card-title"><CalendarDaysIcon class="size-5" /> Últimos 7 días</h2>
-                <div class="flex h-40 items-end gap-2">
+    <section class="card mb-6 bg-base-100 shadow" aria-labelledby="week-title">
+        <div class="card-body gap-4">
+            <h2 id="week-title" class="card-title"><CalendarDaysIcon class="size-5" /> Últimos 7 días</h2>
+            <div class="flex flex-col gap-6 lg:flex-row lg:items-end">
+                <dl class="grid grid-cols-3 gap-2 lg:w-96 lg:shrink-0">
+                    <div class="rounded-box bg-base-200 p-3">
+                        <dt class="text-xs font-light opacity-70">XP esta semana</dt>
+                        <dd class="font-numeric text-2xl font-bold text-primary">@_summary.WeekXp</dd>
+                    </div>
+                    <div class="rounded-box bg-base-200 p-3">
+                        <dt class="text-xs font-light opacity-70">Días activos</dt>
+                        <dd class="font-numeric text-2xl font-bold">@_summary.ActiveDaysThisWeek<span class="text-base font-light opacity-60">/7</span></dd>
+                    </div>
+                    <div class="rounded-box bg-base-200 p-3">
+                        <dt class="text-xs font-light opacity-70">Mejor día</dt>
+                        @if (_summary.BestDay is { } best)
+                        {
+                            <dd class="text-2xl font-bold capitalize">@best.Day.ToString("ddd", Spanish)</dd>
+                            <dd class="font-numeric text-xs opacity-60">@best.Xp XP</dd>
+                        }
+                        else
+                        {
+                            <dd class="text-2xl font-bold opacity-40">—</dd>
+                        }
+                    </div>
+                </dl>
+
+                <div class="flex min-w-0 flex-1 items-end gap-2" role="img" aria-label="XP de los últimos 7 días">
                     @foreach (var day in _summary.LastSevenDays)
                     {
-                        var height = MaxDailyXp == 0 ? 0 : Math.Max(4, day.Xp * 100 / MaxDailyXp);
-                        <div class="flex flex-1 flex-col items-center gap-1">
-                            <span class="font-numeric text-xs opacity-60">@(day.Xp > 0 ? day.Xp : "")</span>
-                            <div class="w-full rounded-t-md @(day.Xp > 0 ? "bg-primary" : "bg-base-300")" style="height:@(day.Xp > 0 ? height : 4)px; max-height:7rem;"
-                                 aria-label="@($"{day.Xp} XP")"></div>
-                            <span class="text-xs capitalize opacity-60">@day.Day.ToString("ddd", Spanish)</span>
+                        var percent = MaxDailyXp == 0 || day.Xp == 0 ? 0 : Math.Max(6, day.Xp * 100 / MaxDailyXp);
+                        var isToday = day == _summary.LastSevenDays[^1];
+                        <div class="flex min-w-0 flex-1 flex-col items-center gap-1" title="@($"{day.Xp} XP")">
+                            <span class="font-numeric h-4 text-xs opacity-60">@(day.Xp > 0 ? day.Xp : "")</span>
+                            <div class="flex h-24 w-full max-w-16 items-end">
+                                <div class="w-full rounded-t-md @(day.Xp > 0 ? "bg-primary" : "bg-base-300")" style="height:@(day.Xp > 0 ? $"{percent}%" : "4px");"></div>
+                            </div>
+                            <span class="text-xs capitalize @(isToday ? "font-bold text-primary" : "opacity-60")">@(isToday ? "Hoy" : day.Day.ToString("ddd", Spanish))</span>
                         </div>
                     }
                 </div>
             </div>
         </div>
+    </section>
 
-        <div class="card bg-base-100 shadow">
-            <div class="card-body">
-                <h2 class="card-title"><PuzzlePieceIcon class="size-5" /> Por actividad</h2>
-                <ul class="divide-y divide-base-200">
-                    @foreach (var a in _summary.ByActivity)
+    <section class="card bg-base-100 shadow" aria-labelledby="activities-title">
+        <div class="card-body gap-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="activities-title" class="card-title"><PuzzlePieceIcon class="size-5" /> Por actividad</h2>
+                <span class="text-sm font-light opacity-70">
+                    <span class="font-numeric">@_summary.PlayedActivities</span> de <span class="font-numeric">@_summary.ByActivity.Count</span> jugadas
+                </span>
+            </div>
+
+            @if (_summary.PlayedActivities == 0)
+            {
+                <p class="rounded-box bg-base-200 p-4 text-sm opacity-80">Todavía no has jugado ninguna actividad. ¡Elige una y empieza a sumar XP!</p>
+            }
+            else
+            {
+                <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    @foreach (var a in Played)
                     {
-                        <li class="flex items-center gap-3 py-2">
-                            <span class="text-primary">@ActivityIcon(a.Activity)</span>
-                            <div class="flex-1">
-                                <p class="font-semibold">@ActivityName(a.Activity)</p>
-                                <progress class="progress progress-success h-1.5 w-full" value="@((int)(a.Accuracy * 100))" max="100"></progress>
-                            </div>
-                            <div class="text-right">
-                                <p class="font-numeric font-bold">@Percent(a.Accuracy)</p>
+                        <li class="flex min-w-0 items-center gap-3 rounded-box bg-base-200 p-3">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-primary">@ActivityIcon(a.Activity)</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-baseline justify-between gap-2">
+                                    @* spans, not <p>: daisyUI's .card-body p grows and would push the percent to the middle *@
+                                    <span class="truncate font-semibold">@ActivityName(a.Activity)</span>
+                                    <span class="font-numeric shrink-0 font-bold text-success">@Percent(a.Accuracy)</span>
+                                </div>
+                                <progress class="progress progress-success h-1.5 w-full" value="@((int)(a.Accuracy * 100))" max="100" aria-label="@($"Precisión {Percent(a.Accuracy)}")"></progress>
                                 <p class="font-numeric text-xs opacity-60">@a.Sessions @(a.Sessions == 1 ? "ronda" : "rondas") · @a.Xp XP</p>
                             </div>
                         </li>
                     }
                 </ul>
-            </div>
+            }
+
+            @if (UnplayedCount > 0)
+            {
+                <div>
+                    <button type="button" class="btn btn-ghost btn-sm" aria-expanded="@(_showUnplayed ? "true" : "false")" aria-controls="unplayed-activities"
+                            @onclick="() => _showUnplayed = !_showUnplayed">
+                        @if (_showUnplayed)
+                        {
+                            <ChevronUpIcon class="size-4" /> <span>Ocultar las actividades sin jugar</span>
+                        }
+                        else
+                        {
+                            <ChevronDownIcon class="size-4" /> <span>Mostrar @(UnplayedCount == 1 ? "la actividad sin jugar" : $"las {UnplayedCount} actividades sin jugar")</span>
+                        }
+                    </button>
+                    @if (_showUnplayed)
+                    {
+                        <ul id="unplayed-activities" class="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                            @foreach (var a in Unplayed)
+                            {
+                                <li class="flex min-w-0 items-center gap-3 rounded-box border border-base-300 px-3 py-2">
+                                    <span class="shrink-0 opacity-50">@ActivityIcon(a.Activity)</span>
+                                    <span class="min-w-0 flex-1 truncate">@ActivityName(a.Activity)</span>
+                                    <span class="shrink-0 text-xs opacity-60">Sin jugar</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
         </div>
-    </div>
+    </section>
 }
 
 @code {
@@ -100,7 +169,15 @@ else
 
     private ProgressSummary? _summary;
 
+    private bool _showUnplayed;
+
     private int MaxDailyXp => _summary?.LastSevenDays.Max(d => d.Xp) ?? 0;
+
+    private IEnumerable<ActivityStats> Played => _summary?.ByActivity.Where(a => a.Sessions > 0) ?? [];
+
+    private IEnumerable<ActivityStats> Unplayed => _summary?.ByActivity.Where(a => a.Sessions == 0) ?? [];
+
+    private int UnplayedCount => _summary is null ? 0 : _summary.ByActivity.Count - _summary.PlayedActivities;
 
     protected override async Task OnInitializedAsync() => _summary = await Progress.GetSummaryAsync();
 

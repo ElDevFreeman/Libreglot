@@ -32,7 +32,20 @@ public sealed record ProgressSummary(
     int Sessions,
     double Accuracy,
     IReadOnlyList<ActivityStats> ByActivity,
-    IReadOnlyList<DailyXp> LastSevenDays);
+    IReadOnlyList<DailyXp> LastSevenDays)
+{
+    /// <summary>XP earned over the last seven days, today included.</summary>
+    public int WeekXp => LastSevenDays.Sum(d => d.Xp);
+
+    /// <summary>Days of the last seven with at least some XP.</summary>
+    public int ActiveDaysThisWeek => LastSevenDays.Count(d => d.Xp > 0);
+
+    /// <summary>The day of the last seven with the most XP (earliest on ties), or null if nothing was earned.</summary>
+    public DailyXp? BestDay => LastSevenDays.Where(d => d.Xp > 0).OrderByDescending(d => d.Xp).FirstOrDefault();
+
+    /// <summary>Activities with at least one round; they come first in <see cref="ByActivity"/>.</summary>
+    public int PlayedActivities => ByActivity.Count(a => a.Sessions > 0);
+}
 
 public sealed class ProgressService(IPracticeSessionRepository repository, CourseService courses, TimeProvider time)
 {
@@ -88,6 +101,10 @@ public sealed class ProgressService(IPracticeSessionRepository repository, Cours
                     questions == 0 ? 0 : (double)items.Sum(s => s.CorrectAnswers) / questions,
                     items.Sum(s => s.XpEarned));
             })
+            // Played activities first (most XP, then most rounds); unplayed keep catalog order.
+            .OrderByDescending(a => a.Sessions > 0)
+            .ThenByDescending(a => a.Xp)
+            .ThenByDescending(a => a.Sessions)
             .ToList();
 
         var lastSevenDays = Enumerable.Range(0, 7)
