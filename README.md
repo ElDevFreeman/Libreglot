@@ -220,6 +220,8 @@ Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrat
 
 Las imágenes de las palabras son emojis de [OpenMoji](https://openmoji.org/) (CC BY-SA 4.0), el proyecto de emojis libres de la HfG Schwäbisch Gmünd, y pictogramas de [Mulberry Symbols](https://mulberrysymbols.org/) (CC BY-SA 4.0, © Steve Lee) para acciones, partes del cuerpo y otras ideas que un emoji no muestra bien. Van incluidas en la app, en `src/Libreglot.Shared/wwwroot/img/words/`, para que funcione sin conexión.
 
+Algunas frases del curso de inglés vienen de [Tatoeba](https://tatoeba.org/) (CC BY 2.0 FR). Sus autores y los enlaces a cada frase están en [src/Libreglot.Content/Courses/en-es/CREDITS.md](src/Libreglot.Content/Courses/en-es/CREDITS.md).
+
 Las letras sincronizadas de las canciones vienen de [LRCLIB](https://lrclib.net/), una base de datos libre de letras; los videos se reproducen desde YouTube con su reproductor oficial. Las canciones pertenecen a sus autores. Libreglot no las redistribuye: la letra se descarga de LRCLIB y se guarda solo en tu dispositivo, para practicar sin conexión. El servidor (y sus copias de seguridad) solo guarda el número de la letra en LRCLIB, el título, el artista, el video y tu progreso; otro dispositivo vuelve a descargar la letra de LRCLIB.
 
 Si eres titular de derechos de alguna canción o contenido y quieres que lo retiremos, escribe a [freemanc.dev@gmail.com](mailto:freemanc.dev@gmail.com?subject=Derechos%20de%20autor). La app incluye la [política de privacidad](src/Libreglot.Shared/Pages/Legal/PrivacyPage.razor) (`/privacy`) y los [términos de uso](src/Libreglot.Shared/Pages/Legal/TermsPage.razor) (`/terms`).

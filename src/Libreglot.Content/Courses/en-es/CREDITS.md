@@ -1,0 +1,38 @@
+# Créditos del curso en-es
+
+Algunas frases de `sentences.json` vienen de [Tatoeba](https://tatoeba.org/), una colección libre de frases y traducciones. Se publican bajo la licencia [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/): cada frase importada lleva un campo `source` con el enlace a la frase en inglés, y esta lista nombra a sus autores. Las frases se usan tal como están en Tatoeba; solo se corrigieron erratas evidentes de la traducción, marcadas con *.
+
+## Tatoeba
+
+| Unidad | Frase en inglés | Inglés (ID · autor) | Español (ID · autor) | Licencia |
+|---|---|---|---|---|
+| B2 1 | I'll take over your duties. | [246719](https://tatoeba.org/en/sentences/show/246719) · CK | [6026276](https://tatoeba.org/en/sentences/show/6026276) · albrusgher | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 1 | Tom is a nervous wreck. | [1093499](https://tatoeba.org/en/sentences/show/1093499) · CK | [1223998](https://tatoeba.org/en/sentences/show/1223998) · wallebot | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 1 | Tom wishes he could make a fresh start. | [1092259](https://tatoeba.org/en/sentences/show/1092259) · CK | [1458390](https://tatoeba.org/en/sentences/show/1458390) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 1 | Tom will take over my job while I'm away. | [10283489](https://tatoeba.org/en/sentences/show/10283489) · CK | [10284256](https://tatoeba.org/en/sentences/show/10284256) · manufrutos | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 2 | He was completely worn out. | [290288](https://tatoeba.org/en/sentences/show/290288) · papabear | [1859869](https://tatoeba.org/en/sentences/show/1859869) · Shishir | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 2 | We'll have to pull an all-nighter. | [1656245](https://tatoeba.org/en/sentences/show/1656245) · Spamster | [5218581](https://tatoeba.org/en/sentences/show/5218581) · cueyayotl | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 2 | Tom was all worn out. | [37273](https://tatoeba.org/en/sentences/show/37273) · CK | [1297992](https://tatoeba.org/en/sentences/show/1297992) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 3 | We didn't have TV in those days. | [50379](https://tatoeba.org/en/sentences/show/50379) · Zifre | [1639015](https://tatoeba.org/en/sentences/show/1639015) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 3 | In those days, I was still a student. | [44721](https://tatoeba.org/en/sentences/show/44721) · CM | [1030886](https://tatoeba.org/en/sentences/show/1030886) · hayastan | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 3 | I feel so nostalgic today. | [13760861](https://tatoeba.org/en/sentences/show/13760861) · araneo | [1783140](https://tatoeba.org/en/sentences/show/1783140) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 4 | It's been drizzling all morning. | [9814536](https://tatoeba.org/en/sentences/show/9814536) · DJ_Saidez | [8314765](https://tatoeba.org/en/sentences/show/8314765) · arh | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 4 | He quickly adjusted to the new situation. | [703595](https://tatoeba.org/en/sentences/show/703595) · Eldad | [748507](https://tatoeba.org/en/sentences/show/748507) · darinmex | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 4 | I didn't think Tom would get so homesick. | [6666838](https://tatoeba.org/en/sentences/show/6666838) · CK | [12853839](https://tatoeba.org/en/sentences/show/12853839) · mexicanhere | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 5 | We learn by trial and error. | [264966](https://tatoeba.org/en/sentences/show/264966) · CK | [1253707](https://tatoeba.org/en/sentences/show/1253707) · wallebot | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 5 | That was a huge breakthrough. | [5098200](https://tatoeba.org/en/sentences/show/5098200) · CK | [5924102](https://tatoeba.org/en/sentences/show/5924102) · albrusgher | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 5 | Despite all his setbacks, he remains an optimist. | [676320](https://tatoeba.org/en/sentences/show/676320) · darinmex | [4721370](https://tatoeba.org/en/sentences/show/4721370) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 6 | It's a blessing in disguise. | [2171660](https://tatoeba.org/en/sentences/show/2171660) · ismaximum | [5015012](https://tatoeba.org/en/sentences/show/5015012) · albrusgher | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 6 | It was a really awkward situation. | [10094538](https://tatoeba.org/en/sentences/show/10094538) · ddnktr | [10095045](https://tatoeba.org/en/sentences/show/10095045) · manufrutos | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 6 | There was an awkward silence when he appeared. | [283587](https://tatoeba.org/en/sentences/show/283587) · CM | [1581888](https://tatoeba.org/en/sentences/show/1581888) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 7 | He's thrilled with his new job. | [299885](https://tatoeba.org/en/sentences/show/299885) · CK | [1111895](https://tatoeba.org/en/sentences/show/1111895) · darinmex | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 7 | I'm thrilled to meet you. | [2545271](https://tatoeba.org/en/sentences/show/2545271) · CK | [1206328](https://tatoeba.org/en/sentences/show/1206328) · myngshu | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 7 | Yesterday I saw a man crying bitterly. | [1559788](https://tatoeba.org/en/sentences/show/1559788) · sam_m | [1134267](https://tatoeba.org/en/sentences/show/1134267) · Shishir | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 8 | Life is meaningless without you. | [9506116](https://tatoeba.org/en/sentences/show/9506116) · DJ_Saidez | [9505320](https://tatoeba.org/en/sentences/show/9505320) · gianich73 | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 8 | A look of contentment appeared on his face. | [322642](https://tatoeba.org/en/sentences/show/322642) · CK | [1659728](https://tatoeba.org/en/sentences/show/1659728) · marcelostockle | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 8 | I'll never give him the satisfaction of seeing me cry. | [10570300](https://tatoeba.org/en/sentences/show/10570300) · felidad | [10570304](https://tatoeba.org/en/sentences/show/10570304) · Seael | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 9 | I thought it was hilarious. | [1671767](https://tatoeba.org/en/sentences/show/1671767) · Spamster | [5793528](https://tatoeba.org/en/sentences/show/5793528) · albrusgher | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 9 | Do you remember the anecdote the captain told yesterday afternoon? | [9870381](https://tatoeba.org/en/sentences/show/9870381) · DJ_Saidez | [2759832](https://tatoeba.org/en/sentences/show/2759832) · Shishir | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| B2 9 | It might sound far-fetched, but this is a real problem. | [2071](https://tatoeba.org/en/sentences/show/2071) · Swift | [10184487](https://tatoeba.org/en/sentences/show/10184487) · manufrutos * | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+
+\* B2 9 (Tatoeba 10184487): se corrigió "por lo pelos" → "por los pelos".

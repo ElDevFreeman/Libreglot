@@ -25,7 +25,8 @@
     "tom": "Tom",
     "aisha": "Aisha",
     "maggie": "Maggie",
-    "jack": "Jack"
+    "jack": "Jack",
+    "kenji": "Kenji"
   },
   "genders": {
     "sofia": "female",
@@ -49,6 +50,7 @@
     "aisha": "female",
     "maggie": "female",
     "jack": "male",
+    "kenji": "male",
     "narrator": "female",
     "agent": "female",
     "assistant": "female",
