@@ -295,6 +295,11 @@ else
     private double _audioProgress;
     private bool _slow;
     private CourseCast _cast = CourseCast.Empty;
+    // Every word was completed: the phrase is checked after the render that shows them all green.
+    private bool _autoCheck;
+    // Plays each new phrase by itself a moment after it shows; cancelled when the phrase changes or the page closes.
+    private CancellationTokenSource? _autoPlay;
+    private static readonly TimeSpan AutoPlayDelay = TimeSpan.FromSeconds(2);
 
     private bool CanCheck => _slots.Any(s => !string.IsNullOrWhiteSpace(s));
 
@@ -369,6 +374,11 @@ else
     {
         if (!DictationService.IsWordComplete(_words[slot], _slots[slot])) return;
         _locked[slot] = true;
+        if (_locked.All(locked => locked))
+        {
+            _autoCheck = true;
+            return;
+        }
         if (DictationService.NextOpenSlot(_locked, slot + 1) is { } next)
         {
             _current = next;
@@ -394,6 +404,17 @@ else
                 _focusSlot = null;
                 _focusAdvanced = false;
                 await _keys.InvokeVoidAsync("focusSlot", slot, advanced);
+            }
+
+            // Every letter is in: show the result as if Enter had been pressed.
+            if (_autoCheck)
+            {
+                _autoCheck = false;
+                if (_result is null && _phrases is { } phrases && _index < phrases.Count)
+                {
+                    await Check(phrases[_index].Phrase);
+                    StateHasChanged();
+                }
             }
         }
         catch (JSDisconnectedException) { }
@@ -446,6 +467,8 @@ else
             }
         }
         catch (JSDisconnectedException) { }
+        _autoPlay?.Cancel();
+        _autoPlay?.Dispose();
         _self?.Dispose();
     }
 
@@ -555,7 +578,42 @@ else
         _result = null;
         _speechError = null;
         _audioProgress = 0;
+        _autoCheck = false;
+        ScheduleAutoPlay(phrase is not null);
     }
 
-    private void Reset() => _phrases = null;
+    /// <summary>Plays the phrase by itself <see cref="AutoPlayDelay"/> after it shows, unless the learner already did.</summary>
+    private void ScheduleAutoPlay(bool hasPhrase)
+    {
+        _autoPlay?.Cancel();
+        _autoPlay?.Dispose();
+        _autoPlay = null;
+        if (!hasPhrase) return;
+
+        var cts = _autoPlay = new CancellationTokenSource();
+        var token = cts.Token;
+        var attempt = _attempt;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(AutoPlayDelay, token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+            if (attempt != _attempt || _phrases is null || _speaking || _audioProgress > 0 || _result is not null) return;
+            var play = PlayAsync(1.0);
+            StateHasChanged();
+            await play;
+            StateHasChanged();
+        });
+    }
+
+    private void Reset()
+    {
+        _autoPlay?.Cancel();
+        _phrases = null;
+    }
 }

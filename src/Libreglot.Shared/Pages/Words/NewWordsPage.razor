@@ -54,7 +54,7 @@ else
                         <WordPicture Word="word" Class="size-36 md:size-44" />
                         <div class="flex items-center gap-2">
                             <p class="font-display text-5xl text-primary" lang="@Course.Target.Code">@word.Term</p>
-                            <SpeakButton Text="@word.Term" Class="btn-lg" />
+                            <SpeakButton Text="@word.Term" Class="btn-lg" AutoPlayAfter="TimeSpan.FromSeconds(2)" />
                         </div>
                         <p class="text-xl">@word.Translation</p>
                         @if (word.Description is { } description)

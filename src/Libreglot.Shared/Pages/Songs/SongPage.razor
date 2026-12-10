@@ -304,7 +304,8 @@ else if (_song is not null)
             }
             else if (_exercise is { } exercise)
             {
-                <div class="card bg-base-100 shadow">
+                @* data-swipe-lines: on phones a swipe left or right moves to the next or previous line (js/song-keys.js). *@
+                <div class="card bg-base-100 shadow" data-swipe-lines>
                     <div class="card-body gap-3 p-4 md:gap-4 md:p-6">
                         @* Status in one row: the line (with skip buttons), the pass score and its progress, the trophy, the kind. *@
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -506,9 +507,61 @@ else if (_song is not null)
                                     }
                                 </div>
                                 <button class="btn btn-outline flex-1 sm:flex-none" @onclick="() => PlayLineAsync(1.0)"><ArrowPathIcon class="size-5" /> Oír otra vez</button>
-                                <button class="btn btn-primary flex-1 sm:flex-none" data-autofocus @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
+                                <button class="btn btn-primary flex-1 sm:flex-none" data-autofocus @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /> <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Enter</kbd></button>
                             </div>
                         }
+
+                        @* Phones and tablets: the actions at thumb's reach, stuck to the bottom of the screen. *@
+                        @if (!_checked)
+                        {
+                            <p class="text-center text-xs font-light opacity-60 pointer-fine:md:hidden">Desliza la tarjeta a los lados para cambiar de línea.</p>
+                            <div class="sticky bottom-0 z-10 -mx-4 -mb-4 md:-mx-6 md:-mb-6 order-last grid grid-cols-4 gap-2 rounded-b-box border-t border-base-300 bg-base-100 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pointer-fine:md:hidden" aria-label="Acciones">
+                                <button class="@TouchButton("btn-primary")" @onclick="() => _playing ? PauseAsync() : PlayLineAsync(1.0)" disabled="@(!_ready)">
+                                    @if (_playing)
+                                    {
+                                        <PauseIcon class="size-6" /> <span>Pausa</span>
+                                    }
+                                    else
+                                    {
+                                        <PlayIcon class="size-6" /> <span>Escuchar</span>
+                                    }
+                                </button>
+                                <button class="@TouchButton("btn-outline")" @onclick="() => PlayLineAsync(0.75)" disabled="@(!_ready)"><BackwardIcon class="size-6" /> <span>Lento</span></button>
+                                <button class="@TouchButton("btn-ghost")" @onclick="() => _hint = true" disabled="@(_hint || exercise.Kind != SongExerciseKind.WriteLine)"
+                                        @onpointerdown:preventDefault @onmousedown:preventDefault><LightBulbIcon class="size-6" /> <span>Pista</span></button>
+                                <button class="@TouchButton("btn-ghost")" @onclick="() => GoToAsync(_index + 1)" disabled="@(_index >= _lines.Count - 1)"><ForwardIcon class="size-6" /> <span>Saltar</span></button>
+                            </div>
+                        }
+
+                        @* Computers: the keyboard shortcuts of js/song-keys.js. *@
+                        <div class="hidden flex-wrap justify-center gap-x-5 gap-y-2 border-t border-base-300 pt-3 text-sm font-light pointer-fine:md:flex" aria-label="Atajos de teclado">
+                            <span><kbd class="kbd kbd-sm">Ctrl</kbd> Escuchar línea</span>
+                            <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Shift</kbd> Más lento</span>
+                            <span><kbd class="kbd kbd-sm">Esc</kbd> Pausa</span>
+                            <span><kbd class="kbd kbd-sm">Alt</kbd> + <kbd class="kbd kbd-sm">←</kbd> / <kbd class="kbd kbd-sm">→</kbd> Línea anterior / siguiente</span>
+                            @if (!_checked)
+                            {
+                                @switch (exercise.Kind)
+                                {
+                                    case SongExerciseKind.ChooseWord:
+                                        <span><kbd class="kbd kbd-sm">1</kbd>–<kbd class="kbd kbd-sm">@exercise.Options.Count</kbd> Elegir opción</span>
+                                        break;
+                                    case SongExerciseKind.WriteLine:
+                                        <span><kbd class="kbd kbd-sm">Enter</kbd> Comprobar</span>
+                                        <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Espacio</kbd> Pista</span>
+                                        break;
+                                    default:
+                                        <span><kbd class="kbd kbd-sm">Enter</kbd> Comprobar</span>
+                                        break;
+                                }
+                            }
+                            else
+                            {
+                                <span><kbd class="kbd kbd-sm">Enter</kbd> / <kbd class="kbd kbd-sm">Espacio</kbd> Siguiente</span>
+                                <span><kbd class="kbd kbd-sm">R</kbd> Oír otra vez</span>
+                            }
+                            <span><kbd class="kbd kbd-sm">V</kbd> @(_videoHidden ? "Mostrar" : "Ocultar") video</span>
+                        </div>
                     </div>
                 </div>
 
@@ -568,6 +621,7 @@ else if (_song is not null)
     private ElementReference? _firstInput;
     private IJSObjectReference? _module;
     private IJSObjectReference? _tiles;
+    private IJSObjectReference? _keys;
     private DotNetObjectReference<SongPage>? _callbacks;
     private string? _playerVideo;
     private string? _candidate;
@@ -631,6 +685,8 @@ else if (_song is not null)
                 _callbacks ??= DotNetObjectReference.Create(this);
                 _tiles = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/tiles.js");
                 await _tiles.InvokeVoidAsync("init", _callbacks);
+                _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/song-keys.js");
+                await _keys.InvokeVoidAsync("listen", _callbacks);
             }
             catch (JSException) { }
         }
@@ -1083,6 +1139,64 @@ else if (_song is not null)
         }
     };
 
+    private static string TouchButton(string color) =>
+        $"btn {color} h-auto min-h-11 flex-col gap-0.5 px-1 py-1 text-xs leading-tight";
+
+    /// <summary>Keyboard and touch shortcuts of js/song-keys.js; the ones that don't apply right now are ignored.</summary>
+    [JSInvokable]
+    public async Task OnKey(string action)
+    {
+        if (_song is null || _karaoke || _finished || _exercise is not { } exercise || _index >= _lines.Count) return;
+
+        switch (action)
+        {
+            case "play":
+                await (_playing ? PauseAsync() : PlayLineAsync(1.0));
+                return;
+            case "slow":
+                await PlayLineAsync(0.75);
+                return;
+            case "pause" when _playing:
+                await PauseAsync();
+                return;
+            case "video":
+                await ToggleVideoAsync();
+                break;
+            case "prev":
+                await GoToAsync(_index - 1);
+                break;
+            case "skip":
+                await GoToAsync(_index + 1);
+                break;
+            case "hint" when !_checked && exercise.Kind == SongExerciseKind.WriteLine:
+                _hint = true;
+                break;
+            case "again" when _checked:
+                await PlayLineAsync(1.0);
+                return;
+            case "enter" or "space" when _checked:
+                await NextAsync();
+                break;
+            case "enter" when exercise.Kind == SongExerciseKind.OrderWords && _ordered.Count == exercise.Options.Count:
+                await CheckOrderAsync(exercise);
+                break;
+            case "enter" when exercise.Kind == SongExerciseKind.FillGaps:
+                await CheckGapsAsync(exercise);
+                break;
+            case "enter" when exercise.Kind == SongExerciseKind.WriteLine && !string.IsNullOrWhiteSpace(_typed):
+                await CheckLineAsync(exercise);
+                break;
+            case ['o', 'p', 't', 'i', 'o', 'n', var digit] when !_checked && exercise.Kind == SongExerciseKind.ChooseWord
+                                                                && digit - '1' is var at && at >= 0 && at < exercise.Options.Count:
+                await ChooseAsync(exercise, exercise.Options[at]);
+                break;
+            default:
+                return;
+        }
+
+        StateHasChanged();
+    }
+
     private string OptionClass(SongExercise exercise, string option)
     {
         if (!_checked) return "btn-outline";
@@ -1116,6 +1230,11 @@ else if (_song is not null)
             {
                 await _tiles.InvokeVoidAsync("dispose");
                 await _tiles.DisposeAsync();
+            }
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
             }
             if (_module is not null)
             {
