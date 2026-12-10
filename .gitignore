@@ -26,3 +26,4 @@ src/Libreglot.Web.Client/wwwroot/content/
 
 # Cloudflare wrangler local state
 .wrangler/
+.lg-staging/

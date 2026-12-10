@@ -22,6 +22,9 @@
   "maggie": 8,
   "jack": 9,
   "kenji": 6,
+  "femi": 5,
+  "isla": 3,
+  "ms-costa": { "sid": 2, "speed": 0.96, "pitch": 0.97 },
   "narrator": 0,
 
   "//minor": "Minor roles of the lessons' dialogue.",

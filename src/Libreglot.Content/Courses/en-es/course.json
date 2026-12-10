@@ -26,7 +26,10 @@
     "aisha": "Aisha",
     "maggie": "Maggie",
     "jack": "Jack",
-    "kenji": "Kenji"
+    "kenji": "Kenji",
+    "femi": "Femi",
+    "isla": "Isla",
+    "ms-costa": "Ms Costa"
   },
   "genders": {
     "sofia": "female",
@@ -51,6 +54,9 @@
     "maggie": "female",
     "jack": "male",
     "kenji": "male",
+    "femi": "male",
+    "isla": "female",
+    "ms-costa": "female",
     "narrator": "female",
     "agent": "female",
     "assistant": "female",
