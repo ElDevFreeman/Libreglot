@@ -42,8 +42,12 @@ async function onInstall() {
     }));
 }
 
+// Music packs (wwwroot/js/music.js) keep their own cache: it survives updates and is filled only on request.
+const musicCacheName = 'libreglot-music';
+const music = /^_content\/Libreglot\.Shared\/music\/.*\.mp3$/;
+
 async function onActivate() {
-    const keep = new Set([shellCacheName, assetCacheName]);
+    const keep = new Set([shellCacheName, assetCacheName, musicCacheName]);
     await Promise.all((await caches.keys()).filter(k => k.startsWith('libreglot-') && !keep.has(k)).map(k => caches.delete(k)));
     await pruneAssets();
     await self.clients.claim();
@@ -94,6 +98,8 @@ function onFetch(event) {
 
     const asset = assets.get(request.url.split('?')[0].split('#')[0]);
     if (!asset) return null;
+    // Straight to the network: music.js stores the pack itself, so a second copy here would double the space.
+    if (music.test(asset.url)) return null;
     if (settings.test(asset.url)) {
         return (async () => {
             const cache = await caches.open(assetCacheName);

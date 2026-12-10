@@ -681,3 +681,73 @@ main:has(.song-page) {
 .quick-lookup input[type="search"]::-webkit-search-cancel-button {
   display: none;
 }
+
+/* Background music player of the sidebar (Components/MusicToggle.razor), after VengeanceUI's equalizer. */
+@keyframes music-eq {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+.music-eq-bar {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(0.28);
+  opacity: 0.5;
+}
+.music-eq-bar.is-playing {
+  animation: music-eq ease-in-out infinite;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-eq-bar.is-playing { animation: none; transform: scaleY(0.7); }
+}
+/* Minimized sidebar: only the play button, as a plain 3rem item like the sections above. */
+[data-sidebar="collapsed"] .music-panel {
+  width: 3rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  justify-content: center;
+}
+[data-sidebar="collapsed"] .music-eq,
+[data-sidebar="collapsed"] .music-player .sidebar-fade {
+  display: none;
+}
+/* Phone and narrow windows: the station menu opens below the player, as wide as it. Opening upwards (dropdown-top)
+   put the station list above the top of the scrolling drawer, where it can't be scrolled to. */
+@media (max-width: 63.99rem) {
+  .music-player { position: relative; }
+  .music-player .dropdown { position: static; }
+  .music-player .music-menu {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    transform-origin: top;
+  }
+}
+/* Desktop: the station menu opens beside the sidebar, over the page, so it doesn't blend into the menu above it.
+   Fixed, because the sidebar clips anything that sticks out of it (overflow-x: hidden). daisyUI gives the open
+   desktop sidebar will-change: transform and translate: 0%, which would anchor (and clip) fixed children to it. */
+@media (min-width: 64rem) {
+  .drawer.lg\:drawer-open > .drawer-toggle ~ .drawer-side > :not(.drawer-overlay) {
+    will-change: auto;
+    translate: none;
+  }
+  .music-player .music-menu {
+    position: fixed;
+    left: calc(18rem + 0.75rem);
+    right: auto;
+    top: auto;
+    bottom: 1rem;
+    margin: 0;
+    max-height: calc(var(--app-vh, 100vh) - 2rem);
+    overflow-y: auto;
+  }
+}

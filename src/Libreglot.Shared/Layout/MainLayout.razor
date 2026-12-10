@@ -27,8 +27,7 @@
                     <QuickLookupBar Course="_course" Class="mr-1 lg:ml-auto lg:mr-2" />
                 </CascadingValue>
             }
-            <SoundToggle Class="@(_course is null ? "mr-2 lg:ml-auto" : "mr-2")" />
-            <ThemePicker Class="mr-1 lg:mr-0" />
+            <ThemePicker Class="@(_course is null ? "mr-1 lg:ml-auto lg:mr-0" : "mr-1 lg:mr-0")" />
         </header>
 
         <main class="mx-auto w-full max-w-[112rem] flex-1 p-4 md:p-8 xl:px-12">
@@ -87,6 +86,9 @@
             // iOS only allows sound started by a tap: the first tap unlocks the audio player and the system voice.
             await using var audio = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/audio.js");
             await audio.InvokeVoidAsync("init");
+            // Background music left on resumes on the first tap (browsers block sound before one).
+            await using var music = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/music.js");
+            await music.InvokeVoidAsync("init");
         }
         catch (JSDisconnectedException) { }
     }

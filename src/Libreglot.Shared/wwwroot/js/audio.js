@@ -3,10 +3,36 @@
 // iOS (Safari and home-screen PWAs) only lets a page start sound inside a tap, and Blazor reaches play() a few awaits
 // after the tap. So one <audio> element is reused for every file and unlocked on the first tap (init), which keeps it
 // allowed to play later; the same tap unlocks the system voice (speechSynthesis) for speech.js.
+import { duck } from "./lofi.js";
+
 const player = typeof Audio === "undefined" ? null : new Audio();
 let current = null;
 let unlocked = false;
 const START_TIMEOUT_MS = 4000;
+const BUFFER_WAIT_MS = 1200;
+let keepAwake = null;
+
+// Windows (and Bluetooth headsets) put the audio output to sleep after a few silent seconds, and waking it swallows
+// the first part of the next sound: the phrase starts cut until a second or third play. A silent Web Audio stream
+// keeps the output awake while the page is visible.
+function startKeepAwake() {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context || keepAwake) return;
+  try {
+    keepAwake = new Context();
+    const gain = keepAwake.createGain();
+    gain.gain.value = 0;
+    const source = keepAwake.createConstantSource ? keepAwake.createConstantSource() : keepAwake.createOscillator();
+    source.connect(gain).connect(keepAwake.destination);
+    source.start();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) keepAwake.suspend().catch(() => { });
+      else keepAwake.resume().catch(() => { });
+    });
+  } catch {
+    keepAwake = null;
+  }
+}
 
 // A 0.05 s silent WAV, played once inside the first tap to unlock the element.
 function silence() {
@@ -23,6 +49,7 @@ function silence() {
 function unlock() {
   if (unlocked || !player) return;
   unlocked = true;
+  startKeepAwake();
   // iOS 17+: plays like a media app, even with the silent switch on (the course audio is the point of the app).
   if (navigator.audioSession) { try { navigator.audioSession.type = "playback"; } catch { } }
   if (!current) {
@@ -46,11 +73,13 @@ export function play(url, rate, progress) {
   stop();
   if (!player) return Promise.resolve(false);
   unlock();
+  if (keepAwake && keepAwake.state === "suspended" && !document.hidden) keepAwake.resume().catch(() => { });
 
   return new Promise(resolve => {
     const audio = player;
     const token = {};
     current = token;
+    const release = duck();
 
     let last = -1;
     let frame = 0;
@@ -72,8 +101,9 @@ export function play(url, rate, progress) {
       done = true;
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
-      audio.onplaying = audio.onended = audio.onerror = audio.onpause = audio.onloadedmetadata = null;
+      audio.onplaying = audio.onended = audio.onerror = audio.onpause = audio.onloadedmetadata = audio.oncanplaythrough = null;
       if (current === token) current = null;
+      release();
       if (ok) report(1);
       resolve(ok);
     };
@@ -92,7 +122,21 @@ export function play(url, rate, progress) {
     // A file that doesn't start in time (slow or lost connection, not downloaded yet) counts as unplayable, so the
     // caller falls back to the system voice instead of waiting forever.
     const timeout = setTimeout(() => { if (!started) { audio.pause(); finish(false); } }, START_TIMEOUT_MS);
-    audio.play().catch(() => finish(false));
+    // Starts once enough of the file is buffered, so a slow first load doesn't clip or stutter the beginning.
+    let starting = false;
+    const start = () => {
+      if (starting || done || current !== token) return;
+      starting = true;
+      audio.oncanplaythrough = null;
+      audio.currentTime = 0;
+      audio.play().catch(() => finish(false));
+    };
+    if (audio.readyState >= 4) start();
+    else {
+      audio.oncanplaythrough = start;
+      // iOS doesn't buffer before play(): don't wait for it there (or on a slow link) longer than a moment.
+      setTimeout(start, BUFFER_WAIT_MS);
+    }
     stop.finish = finish;
   });
 }

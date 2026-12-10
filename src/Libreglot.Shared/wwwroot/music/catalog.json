@@ -1,0 +1,47 @@
+[
+  {
+    "id": "chill",
+    "name": "Chill for real",
+    "author": "Loyalty Freak Music",
+    "license": "CC0",
+    "source": "https://archive.org/details/loyalty-freak-music-chill-for-real",
+    "sizeMb": 10.6,
+    "tracks": [
+      { "url": "./_content/Libreglot.Shared/music/chill/01-where-im-high.mp3", "title": "Where I'm High" },
+      { "url": "./_content/Libreglot.Shared/music/chill/02-happy-sadie.mp3", "title": "Happy Sadie" },
+      { "url": "./_content/Libreglot.Shared/music/chill/03-its-spooky.mp3", "title": "It's spooky" },
+      { "url": "./_content/Libreglot.Shared/music/chill/04-soft-as-a-dry-pillow.mp3", "title": "Soft as a dry pillow" },
+      { "url": "./_content/Libreglot.Shared/music/chill/05-looking-into-my-soul.mp3", "title": "They are looking into my soul" }
+    ]
+  },
+  {
+    "id": "bach",
+    "name": "Piano · Bach, El arte de la fuga",
+    "author": "Kimiko Ishizaka",
+    "license": "CC0",
+    "source": "https://archive.org/details/pandacd-715-js-bach-the-art-of-the-fugue-kunst-der-fuge-bwv-1080",
+    "sizeMb": 10.3,
+    "tracks": [
+      { "url": "./_content/Libreglot.Shared/music/bach/01-contrapunctus-1.mp3", "title": "Contrapunctus 1" },
+      { "url": "./_content/Libreglot.Shared/music/bach/02-contrapunctus-2.mp3", "title": "Contrapunctus 2" },
+      { "url": "./_content/Libreglot.Shared/music/bach/03-contrapunctus-3.mp3", "title": "Contrapunctus 3" },
+      { "url": "./_content/Libreglot.Shared/music/bach/04-contrapunctus-5.mp3", "title": "Contrapunctus 5" },
+      { "url": "./_content/Libreglot.Shared/music/bach/05-contrapunctus-9.mp3", "title": "Contrapunctus 9" }
+    ]
+  },
+  {
+    "id": "chopin",
+    "name": "Piano · Nocturnos de Chopin",
+    "author": "Musopen",
+    "license": "CC0",
+    "source": "https://archive.org/details/musopen-chopin-complete-works-flac",
+    "sizeMb": 14.6,
+    "tracks": [
+      { "url": "./_content/Libreglot.Shared/music/chopin/01-nocturne-op9-no2.mp3", "title": "Nocturne Op. 9 No. 2" },
+      { "url": "./_content/Libreglot.Shared/music/chopin/02-nocturne-op15-no2.mp3", "title": "Nocturne Op. 15 No. 2" },
+      { "url": "./_content/Libreglot.Shared/music/chopin/03-nocturne-op72.mp3", "title": "Nocturne Op. posth. 72" },
+      { "url": "./_content/Libreglot.Shared/music/chopin/04-nocturne-op15-no3.mp3", "title": "Nocturne Op. 15 No. 3" },
+      { "url": "./_content/Libreglot.Shared/music/chopin/05-nocturne-b108.mp3", "title": "Nocturne in C minor, B. 108" }
+    ]
+  }
+]

@@ -1,5 +1,4 @@
 // Short UI sounds synthesized with the Web Audio API (no audio files). Soft envelopes keep them gentle.
-const KEY = "libreglot.sounds";
 let ctx = null;
 let master = null;
 
@@ -20,16 +19,10 @@ function context() {
 
 // Browsers only allow audio after a user gesture: unlock on the first interaction.
 ["pointerdown", "keydown"].forEach(type =>
-  window.addEventListener(type, () => { if (isEnabled()) context(); }, { once: true, capture: true }));
+  window.addEventListener(type, () => context(), { once: true, capture: true }));
 
-export function isEnabled() {
-  return localStorage.getItem(KEY) !== "off";
-}
-
-export function setEnabled(on) {
-  localStorage.setItem(KEY, on ? "on" : "off");
-  if (on) play("tap");
-}
+// Sounds are always on; an "off" saved by the old toggle is dropped.
+try { localStorage.removeItem("libreglot.sounds"); } catch { }
 
 // One note: frequency glide from `freq` to `to`, quick attack, exponential release.
 function tone(ac, { freq, to = freq, start = 0, dur = 0.18, type = "sine", gain = 0.18, attack = 0.008 }) {
@@ -79,7 +72,7 @@ const SOUNDS = {
 };
 
 export function play(name) {
-  if (!isEnabled() || !SOUNDS[name]) return;
+  if (!SOUNDS[name]) return;
   const ac = context();
   if (ac) SOUNDS[name](ac);
 }

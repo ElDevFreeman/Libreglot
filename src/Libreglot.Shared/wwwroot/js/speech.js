@@ -1,3 +1,4 @@
+import { duck } from "./lofi.js";
 const synth = () => window.speechSynthesis;
 
 // Typical TTS speed at rate 1.0; keep in sync with SpeechTiming (Libreglot.Application).
@@ -94,9 +95,12 @@ export function speak(text, locale, rate, progress, gender) {
     if (gender && voiceGender !== gender) utterance.pitch = gender === "female" ? 1.25 : 0.8;
 
     const tracker = trackProgress(text, rate, progress);
+    // The background music (lofi.js) steps back while the voice speaks.
+    const release = duck();
     utterance.onboundary = e => tracker.boundary(e);
-    utterance.onend = () => { tracker.stop(true); resolve(); };
+    utterance.onend = () => { release(); tracker.stop(true); resolve(); };
     utterance.onerror = e => {
+      release();
       const interrupted = e.error === "interrupted" || e.error === "canceled";
       tracker.stop(false);
       interrupted ? resolve() : reject(new Error(e.error));

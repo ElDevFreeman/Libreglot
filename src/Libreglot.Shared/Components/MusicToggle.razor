@@ -1,0 +1,282 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Background music player of the sidebar (wwwroot/js/music.js), adapted from VengeanceUI's music player
+   (github.com/Ashutoshx7/VengeanceUI, MIT): an equalizer that moves while it plays, the station and its track, play and
+   skip, in a panel styled like the social links above it. The menu (chevron) picks the station, adds YouTube links and
+   downloads the optional packs (nothing is downloaded until the learner asks). Off until turned on. In the minimized
+   sidebar only the play button stays. *@
+<div class="music-player w-full @Class">
+    <div class="music-panel flex w-full items-center gap-2 rounded-box border border-base-content/10 bg-base-200 p-1 pl-3">
+        <div class="music-eq flex h-5 shrink-0 items-end gap-[3px] text-primary" aria-hidden="true">
+            @for (var bar = 0; bar < 4; bar++)
+            {
+                <span class="@($"music-eq-bar {(_enabled ? "is-playing" : "")}")" style="@($"animation-duration: {900 + bar * 180}ms")"></span>
+            }
+        </div>
+
+        <div class="music-info sidebar-fade min-w-0 flex-1 leading-tight">
+            <div class="truncate text-xs font-semibold uppercase tracking-wide">@CurrentName</div>
+            <div class="truncate text-[0.6rem] uppercase tracking-[0.18em] opacity-50">@(_enabled ? (_title ?? CurrentKind) : "En pausa")</div>
+        </div>
+
+        <div class="flex shrink-0 items-center">
+            <button type="button" class="music-play btn btn-ghost btn-sm btn-square @(_enabled ? "text-primary" : "")" @onclick="ToggleAsync"
+                    aria-pressed="@_enabled" aria-label="@(_enabled ? "Pausar música de fondo" : "Poner música de fondo")"
+                    data-tip="@(_enabled ? "Pausar música" : "Música para estudiar")">
+                @if (_enabled)
+                {
+                    <Blazor.Heroicons.Solid.PauseIcon class="size-5" />
+                }
+                else
+                {
+                    <Blazor.Heroicons.Solid.PlayIcon class="size-5" />
+                }
+            </button>
+            @if (_enabled && _canSkip)
+            {
+                <button type="button" class="sidebar-fade btn btn-ghost btn-sm btn-square" @onclick="SkipAsync" aria-label="Siguiente tema" data-tip="Siguiente tema">
+                    <Blazor.Heroicons.Solid.ForwardIcon class="size-4" />
+                </button>
+            }
+            @* Only the chevron opens the menu, beside the sidebar (to its right) so it doesn't blend into the menu above. *@
+            <div class="sidebar-fade dropdown dropdown-top dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-ghost btn-sm btn-square" aria-label="Elegir música" data-tip="Elegir música" @onclick="LoadAsync">
+                    <ChevronUpIcon class="size-4 opacity-60" />
+                </div>
+
+    <div tabindex="0" class="music-menu dropdown-content z-[60] w-72 max-w-[calc(100vw-2rem)] rounded-box border border-primary/30 bg-base-300 p-3 shadow-2xl">
+        <div class="mb-2 flex items-center justify-between">
+            <span class="font-semibold">Música para estudiar</span>
+            <input type="checkbox" class="toggle toggle-primary toggle-sm" checked="@_enabled" @onchange="ToggleAsync" aria-label="Música encendida" />
+        </div>
+
+        <ul class="max-h-72 space-y-1 overflow-y-auto" role="listbox" aria-label="Estaciones">
+            @foreach (var station in _stations)
+            {
+                var selected = station.Id == _station;
+                <li class="flex items-center gap-2 rounded-box p-1.5 @(selected ? "bg-primary/10" : "hover:bg-base-200")" role="option" aria-selected="@selected">
+                    <button type="button" class="flex min-w-0 flex-1 items-center gap-2 text-left disabled:opacity-50"
+                            disabled="@(!station.Downloaded)" @onclick="() => SelectAsync(station.Id)">
+                        @switch (station.Kind)
+                        {
+                            case "youtube": <PlayCircleIcon class="size-5 shrink-0 text-error" /> break;
+                            case "pack": <ArchiveBoxIcon class="size-5 shrink-0 text-info" /> break;
+                            default: <SparklesIcon class="size-5 shrink-0 text-primary" /> break;
+                        }
+                        <span class="min-w-0">
+                            <span class="block truncate text-sm @(selected ? "font-semibold" : "")">@station.Name</span>
+                            <span class="block truncate text-xs opacity-60">@station.Detail</span>
+                        </span>
+                    </button>
+                    @if (station.Kind == "pack" && !station.Downloaded)
+                    {
+                        @if (_downloading == station.Id)
+                        {
+                            <progress class="progress progress-primary w-12" value="@_progress" max="1"></progress>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-ghost btn-xs" title="Descargar" aria-label="Descargar @station.Name"
+                                    disabled="@(_downloading is not null)" @onclick="() => DownloadAsync(station.Id)"><ArrowDownTrayIcon class="size-4" /></button>
+                        }
+                    }
+                    else if (station.Kind == "pack" || station.Custom)
+                    {
+                        <button type="button" class="btn btn-ghost btn-xs" title="@(station.Custom ? "Quitar" : "Borrar descarga")"
+                                aria-label="@(station.Custom ? "Quitar" : "Borrar descarga de") @station.Name"
+                                @onclick="() => RemoveAsync(station)"><TrashIcon class="size-4 opacity-60" /></button>
+                    }
+                </li>
+            }
+        </ul>
+
+        @if (!_stations.Any(s => s.Kind == "pack") && _loaded)
+        {
+            <p class="mt-2 text-xs font-light opacity-60">Todavía no hay paquetes descargables.</p>
+        }
+
+        <form class="mt-3 space-y-2 border-t border-base-300 pt-3" @onsubmit="AddAsync" @onsubmit:preventDefault>
+            <span class="text-xs font-semibold opacity-70">Agregar de YouTube</span>
+            <input class="input input-sm w-full" placeholder="Enlace del video o lista" @bind="_link" aria-label="Enlace de YouTube" />
+            <div class="flex gap-2">
+                <input class="input input-sm min-w-0 flex-1" placeholder="Nombre (opcional)" @bind="_name" aria-label="Nombre de la estación" />
+                <button class="btn btn-primary btn-sm" disabled="@string.IsNullOrWhiteSpace(_link)"><PlusIcon class="size-4" /> Agregar</button>
+            </div>
+            @if (_error is not null)
+            {
+                <p class="text-xs text-error" role="alert">@_error</p>
+            }
+            <p class="text-xs font-light opacity-60">YouTube necesita internet; la música baja sola cuando habla una voz.</p>
+        </form>
+    </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+
+    private sealed record Station(string Id, string Kind, string Name, string Detail, bool Custom, bool Downloaded);
+    private sealed record MusicState(bool Enabled, string Station, string? Playing, string? Title, bool CanSkip);
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<MusicToggle>? _self;
+    private IReadOnlyList<Station> _stations = [];
+    private bool _enabled;
+    private bool _loaded;
+    private string _station = "lofi";
+    private string? _link;
+    private string? _name;
+    private string? _error;
+    private string? _downloading;
+    private string? _title;
+    private bool _canSkip;
+    private double _progress;
+
+    private string CurrentName => _stations.FirstOrDefault(s => s.Id == _station)?.Name ?? (_station == "lofi" ? "Lo-fi Libreglot" : "Música");
+
+    private string CurrentKind => _stations.FirstOrDefault(s => s.Id == _station)?.Kind switch
+    {
+        "youtube" => "YouTube",
+        "pack" => "Descargada",
+        _ => "Lo-fi en vivo"
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/music.js");
+            _self = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("listen", _self);
+            await RefreshStateAsync();
+            await LoadStationsAsync();
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private Task SkipAsync() => Safe(async () =>
+    {
+        await _module!.InvokeVoidAsync("skip");
+        await RefreshStateAsync();
+    });
+
+    /// <summary>music.js changed something by itself (a station fell back, the music resumed).</summary>
+    [JSInvokable]
+    public async Task Changed()
+    {
+        await RefreshStateAsync();
+        if (_loaded) await LoadStationsAsync();
+        StateHasChanged();
+    }
+
+    /// <summary>Download progress of a pack (0 to 1).</summary>
+    [JSInvokable]
+    public void Report(double value)
+    {
+        _progress = value;
+        StateHasChanged();
+    }
+
+    private async Task RefreshStateAsync()
+    {
+        if (_module is null) return;
+        var state = await _module.InvokeAsync<MusicState>("state");
+        _enabled = state.Enabled;
+        _station = state.Station;
+        _title = state.Title;
+        _canSkip = state.CanSkip;
+    }
+
+    private async Task LoadStationsAsync()
+    {
+        if (_module is null) return;
+        _stations = await _module.InvokeAsync<Station[]>("stations");
+        _loaded = true;
+    }
+
+    private Task LoadAsync() => Safe(LoadStationsAsync);
+
+    private Task ToggleAsync() => Safe(async () =>
+    {
+        _enabled = !_enabled;
+        await _module!.InvokeVoidAsync("setEnabled", _enabled);
+        await RefreshStateAsync();
+    });
+
+    private Task SelectAsync(string id) => Safe(async () =>
+    {
+        _station = id;
+        if (!_enabled)
+        {
+            _enabled = true;
+            await _module!.InvokeVoidAsync("setEnabled", true);
+        }
+        await _module!.InvokeVoidAsync("select", id);
+        await RefreshStateAsync();
+    });
+
+    private Task AddAsync() => Safe(async () =>
+    {
+        _error = await _module!.InvokeAsync<string?>("addYouTube", _name, _link);
+        if (_error is not null) return;
+        _link = _name = null;
+        await LoadStationsAsync();
+        var added = _stations.LastOrDefault(s => s.Custom);
+        if (added is not null) await SelectAsync(added.Id);
+    });
+
+    private Task DownloadAsync(string id) => Safe(async () =>
+    {
+        _downloading = id;
+        _progress = 0;
+        try
+        {
+            _error = await _module!.InvokeAsync<string?>("download", TimeSpan.FromMinutes(10), id, _self);
+        }
+        finally
+        {
+            _downloading = null;
+        }
+        await LoadStationsAsync();
+    });
+
+    private Task RemoveAsync(Station station) => Safe(async () =>
+    {
+        await _module!.InvokeVoidAsync(station.Custom ? "removeStation" : "deleteDownload", station.Id);
+        await RefreshStateAsync();
+        await LoadStationsAsync();
+    });
+
+    private async Task Safe(Func<Task> action)
+    {
+        if (_module is null) return;
+        try
+        {
+            await action();
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("unlisten");
+                await _module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+}
