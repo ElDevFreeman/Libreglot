@@ -23,8 +23,8 @@ Branch: feat/b2-content (from feat/dictionary); unrelated uncommitted edits (Dic
 - T9 [S6] Block 5 (41-50). route: worker (staging); 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 blocks 4 and 5" (merged together: shared JSON files)
 - T10 [S6] Block 6 (51-60). route: worker (staging); B1 protest/vote rows moved to B2 u56; 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 6"
 - T11 [S6] Block 7 (61-70). route: worker (staging); 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 7"
-- T12 [S6] Block 8 (71-80). route: worker. commit: pending
-- T13 [S6] Merge staging into content files, regenerate grammar.json, run tests. route: inline. commit: one per block
+- T12 [S6] Block 8 (71-80). route: worker (staging); 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 8"
+- T13 [S6] (done: merge.py, append-only; per-block commits ee818a1 91a3e6a 19d3854 0b13730 400d8a3 + block 8) Merge staging into content files, regenerate grammar.json, run tests. route: inline. commit: one per block
 - T14 [S7] Generate audio for B2 lines. route: inline (background). commit: pending
 
 ## Log
