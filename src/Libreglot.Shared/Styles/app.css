@@ -649,3 +649,35 @@ main:has(.song-page) {
 .lesson-prose h3 {
   @apply flex items-center gap-2 border-b border-base-300 pb-1;
 }
+
+/* Quick lookup of the top bar (Components/QuickLookupBar.razor): the magnifier stretches into the search field.
+   js/quick-lookup.js sets [data-open] in the tap itself, so the field is visible (and focusable) at once. */
+.quick-lookup .ql-field {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease, scale 0.2s ease, visibility 0s linear 0.2s;
+}
+.quick-lookup[data-open] .ql-field {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.15s ease, scale 0.2s ease, visibility 0s;
+}
+@media (min-width: 64rem) {
+  .quick-lookup .ql-field {
+    transform-origin: right center;
+    scale: 0.1 1;
+  }
+  .quick-lookup[data-open] .ql-field {
+    scale: 1 1;
+  }
+  .quick-lookup[data-open] .ql-trigger {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-lookup .ql-field, .quick-lookup[data-open] .ql-field { transition: none; scale: none; }
+}
+/* The field has its own clear button; the browser's one would show twice. */
+.quick-lookup input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}

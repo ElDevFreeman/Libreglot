@@ -229,19 +229,15 @@ else
 @code {
     private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(300);
 
-    private static readonly Dictionary<string, string> PartsOfSpeech = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["noun"] = "sustantivo",
-        ["verb"] = "verbo",
-        ["adjective"] = "adjetivo",
-        ["adverb"] = "adverbio",
-        ["pronoun"] = "pronombre",
-        ["preposition"] = "preposición",
-        ["conjunction"] = "conjunción",
-        ["interjection"] = "interjección"
-    };
-
     [CascadingParameter] public Course Course { get; set; } = default!;
+
+    /// <summary>A word to look up right away (the quick lookup's "Ver en el diccionario").</summary>
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
+    [CascadingParameter] public QuickLookupFavorites? FavoritesChanges { get; set; }
+
+    private QuickLookupFavorites? _subscribed;
+    private string? _appliedQ;
 
     private string _query = "";
     private DictionaryResult? _result;
@@ -258,8 +254,19 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        if (!ReferenceEquals(_subscribed, FavoritesChanges))
+        {
+            if (_subscribed is not null) _subscribed.Changed -= OnFavoritesChanged;
+            _subscribed = FavoritesChanges;
+            if (_subscribed is not null) _subscribed.Changed += OnFavoritesChanged;
+        }
+
         // The course can change from the sidebar while this page is open.
-        if (_loadedFor == Course.Id) return;
+        if (_loadedFor == Course.Id)
+        {
+            await ApplyQueryAsync();
+            return;
+        }
         _loadedFor = Course.Id;
         _pending?.Cancel();
         _version++;
@@ -267,10 +274,35 @@ else
         _result = null;
         ClearOnline();
         _favorites = null;
+        _appliedQ = null;
         await LoadFavoritesAsync();
+        await ApplyQueryAsync();
     }
 
-    private static string PartOfSpeech(string value) => PartsOfSpeech.GetValueOrDefault(value.Trim(), value);
+    /// <summary>Searches the ?q= word once when the page opens with it (or when the link changes it).</summary>
+    private async Task ApplyQueryAsync()
+    {
+        var q = Q?.Trim() ?? "";
+        if (q == _appliedQ) return;
+        _appliedQ = q;
+        if (q.Length == 0) return;
+        _query = q;
+        ClearOnline();
+        await SearchNowAsync();
+    }
+
+    // A star toggled in the quick lookup of the top bar.
+    private void OnFavoritesChanged(object sender, string courseId)
+    {
+        if (ReferenceEquals(sender, this) || courseId != Course.Id) return;
+        _ = InvokeAsync(async () =>
+        {
+            await LoadFavoritesAsync();
+            StateHasChanged();
+        });
+    }
+
+    private static string PartOfSpeech(string value) => QuickLookup.PartOfSpeech(value);
 
     private async Task LoadFavoritesAsync()
     {
@@ -370,9 +402,14 @@ else
         if (now) _favoriteTerms.Add(term);
         else _favoriteTerms.Remove(term);
         await LoadFavoritesAsync();
+        FavoritesChanges?.Notify(this, courseId);
     }
 
-    public void Dispose() => _pending?.Cancel();
+    public void Dispose()
+    {
+        _pending?.Cancel();
+        if (_subscribed is not null) _subscribed.Changed -= OnFavoritesChanged;
+    }
 
     private RenderFragment FavoriteButton(string term) => __builder =>
     {

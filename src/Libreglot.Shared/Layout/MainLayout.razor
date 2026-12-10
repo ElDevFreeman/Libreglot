@@ -20,7 +20,14 @@
             </label>
             <a href="" class="ml-2 flex-1 lg:hidden"><Logo Class="text-lg" /></a>
             <StreakBadge Class="mr-3 lg:hidden" />
-            <SoundToggle Class="mr-2 lg:ml-auto" />
+            @if (_course is not null)
+            {
+                @* Quick lookup of a word from any page; on phones its field covers the whole bar while open. *@
+                <CascadingValue Value="_favorites" IsFixed="true">
+                    <QuickLookupBar Course="_course" Class="mr-1 lg:ml-auto lg:mr-2" />
+                </CascadingValue>
+            }
+            <SoundToggle Class="@(_course is null ? "mr-2 lg:ml-auto" : "mr-2")" />
             <ThemePicker Class="mr-1 lg:mr-0" />
         </header>
 
@@ -33,8 +40,10 @@
             else
             {
                 <CascadingValue Value="_course" IsFixed="false">
-                    @* The key re-creates the page when the course changes, so it reloads its content. *@
-                    <div @key="_course.Id">@Body</div>
+                    <CascadingValue Value="_favorites" IsFixed="true">
+                        @* The key re-creates the page when the course changes, so it reloads its content. *@
+                        <div @key="_course.Id">@Body</div>
+                    </CascadingValue>
                 </CascadingValue>
             }
         </main>
@@ -55,6 +64,8 @@
 @code {
     private bool _drawerOpen;
     private Course? _course;
+    // Keeps the stars of the quick lookup and the dictionary page in step.
+    private readonly QuickLookupFavorites _favorites = new();
     private AccountSession? _session;
 
     protected override async Task OnInitializedAsync()
