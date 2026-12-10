@@ -1,5 +1,13 @@
 namespace Libreglot.Application.Abstractions;
 
+/// <summary>Gender of a voice, so the system voice can match the character who speaks.</summary>
+public enum VoiceGender
+{
+    Unknown,
+    Female,
+    Male
+}
+
 /// <summary>
 /// Text-to-speech. Each host provides its own implementation
 /// (native TTS on MAUI, Web Speech API on the browser).
@@ -12,7 +20,9 @@ public interface ISpeechService
     /// Receives the spoken fraction (0 to 1). TTS engines don't report a duration, so it comes from word
     /// boundaries when available and from an estimate otherwise; 1 is reported when speech ends.
     /// </param>
-    Task SpeakAsync(string text, string locale, double rate = 1.0, IProgress<double>? progress = null, CancellationToken ct = default);
+    /// <param name="gender">Preferred voice gender (best effort: used when a voice of that gender is installed).</param>
+    Task SpeakAsync(string text, string locale, double rate = 1.0, IProgress<double>? progress = null,
+        VoiceGender gender = VoiceGender.Unknown, CancellationToken ct = default);
 }
 
 /// <summary>Estimates speech duration when the engine doesn't report progress.</summary>

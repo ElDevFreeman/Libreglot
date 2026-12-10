@@ -1,6 +1,8 @@
+@using Libreglot.Application.Audio
 @inject ISpeechService Speech
+@inject IAudioPlayer Audio
 
-@* Says a word or phrase in the course's language (device TTS). *@
+@* Says a word or phrase in the course's language: the pregenerated file of the line when given (Line), the device TTS otherwise. *@
 <button type="button" class="@($"btn btn-circle btn-ghost {Class}")" disabled="@_speaking" @onclick="SpeakAsync" aria-label="Escuchar" title="Escuchar">
     @if (_speaking)
     {
@@ -18,6 +20,9 @@
     [Parameter, EditorRequired] public string Text { get; set; } = "";
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>A line with its own voice (lesson dialogue): its MP3 plays first, then the TTS with the speaker's gender.</summary>
+    [Parameter] public LineAudio? Line { get; set; }
+
     private bool _speaking;
 
     private async Task SpeakAsync()
@@ -25,7 +30,10 @@
         _speaking = true;
         try
         {
-            await Speech.SpeakAsync(Text, Course.Target.SpeechLocale, 0.9);
+            if (Line is { } line)
+                await CourseAudio.PlayAsync(Audio, Speech, Course.Id, Course.Target.SpeechLocale, line, rate: 1.0, speechRate: 0.9);
+            else
+                await Speech.SpeakAsync(Text, Course.Target.SpeechLocale, 0.9);
         }
         catch (Exception)
         {

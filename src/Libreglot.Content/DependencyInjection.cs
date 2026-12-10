@@ -13,6 +13,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<ContentStore>();
         services.AddSingleton<ICourseCatalog, ContentCourseCatalog>();
+        services.AddSingleton<ICourseCastRepository, ContentCourseCastRepository>();
         services.AddSingleton<ILessonRepository, ContentLessonRepository>();
         services.AddSingleton<IIrregularVerbRepository, ContentIrregularVerbRepository>();
         services.AddSingleton<IVocabularyRepository, ContentVocabularyRepository>();

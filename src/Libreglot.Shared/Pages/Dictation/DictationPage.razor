@@ -1,8 +1,10 @@
 @page "/dictation"
+@using Libreglot.Application.Audio
 @inject DictationService Dictation
 @inject ReviewService Review
 @inject ISpeechService Speech
 @inject IAudioPlayer Audio
+@inject ICourseCastRepository Casts
 @inject SoundEffects Sounds
 @inject IJSRuntime JS
 @implements IAsyncDisposable
@@ -292,6 +294,7 @@ else
     private DotNetObjectReference<DictationPage>? _self;
     private double _audioProgress;
     private bool _slow;
+    private CourseCast _cast = CourseCast.Empty;
 
     private bool CanCheck => _slots.Any(s => !string.IsNullOrWhiteSpace(s));
 
@@ -451,6 +454,7 @@ else
     private async Task StartAsync(PracticeFilter filter)
     {
         _filter = filter;
+        _cast = await Casts.GetAsync(Course.Id);
         _phrases = await Dictation.CreateSessionAsync(filter);
         _scores.Clear();
         _index = 0;
@@ -473,11 +477,10 @@ else
         try
         {
             var item = _phrases![_index];
-            var phrase = item.Phrase;
-            var url = $"_content/Libreglot.Shared/audio/{Course.Id}/{DictationAudio.FileName(phrase)}";
-            // Sentences have no recorded audio: straight to the system voice, so iOS still counts it as part of the tap.
-            if (item.FromSentences || !await Audio.TryPlayAsync(url, rate, progress))
-                await Speech.SpeakAsync(phrase.Text, Course.Target.SpeechLocale, rate, progress);
+            // Phrases have their character's voice; course sentences, one of the characters' (or the narrator's). Without
+            // the file, the system voice reads it with the same gender (iOS: audio.js unlocked speech on the first tap).
+            var line = CourseAudio.ForDictation(item.Phrase, item.FromSentences, _cast);
+            await CourseAudio.PlayAsync(Audio, Speech, Course.Id, Course.Target.SpeechLocale, line, rate, progress: progress);
         }
         catch (Exception ex)
         {

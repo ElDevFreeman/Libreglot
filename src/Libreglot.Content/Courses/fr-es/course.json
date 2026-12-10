@@ -11,5 +11,31 @@
     "karim": "Karim",
     "lea": "Léa",
     "odile": "Madame Bernard"
+  },
+  "genders": {
+    "lucia": "female",
+    "camille": "female",
+    "hugo": "male",
+    "karim": "male",
+    "lea": "female",
+    "odile": "female",
+    "narrator": "male",
+    "anuncio": "female",
+    "controleur": "male",
+    "guichetier": "male",
+    "le-professeur": "male",
+    "le-serveur": "male",
+    "monsieur-petit": "male",
+    "moustache": "male",
+    "radio": "male",
+    "secretaire": "female",
+    "secretaria": "female",
+    "senora": "female",
+    "tomas": "male",
+    "un-monsieur": "male",
+    "vendedor": "male",
+    "vendedora": "female",
+    "vendeuse": "female",
+    "yuki": "female"
   }
 }

@@ -6,7 +6,10 @@ using Libreglot.Domain.Enums;
 namespace Libreglot.Application.Dictation;
 
 /// <summary>A phrase to transcribe, with the initials hint shown from the start.</summary>
-/// <param name="FromSentences">Comes from sentences.json (read by the system voice) rather than dictation.json.</param>
+/// <param name="FromSentences">
+/// Comes from sentences.json rather than dictation.json: no character of its own, so it is heard with one of the
+/// course's voices (<see cref="Audio.CourseAudio.SentenceSpeaker"/>).
+/// </param>
 public sealed record DictationItem(DictationPhrase Phrase, string Hint, bool FromSentences);
 
 /// <summary>A word of the grammar breakdown, labelled in Spanish (see <see cref="GrammarLabels"/>).</summary>
@@ -26,8 +29,8 @@ public sealed class DictationService(
     DictationChecker checker)
 {
     /// <summary>
-    /// Phrases of dictation.json (recorded audio) and sentences of sentences.json (system voice: no speaker, so
-    /// there is no pregenerated file and the TTS fallback reads them), filtered, without repeating a text.
+    /// Phrases of dictation.json and sentences of sentences.json (no speaker: their audio uses a rotating voice, see
+    /// <see cref="Audio.CourseAudio.ForDictation"/>), filtered, without repeating a text.
     /// </summary>
     public async Task<IReadOnlyList<DictationItem>> CreateSessionAsync(PracticeFilter filter, int count = 5, CancellationToken ct = default)
     {

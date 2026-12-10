@@ -1,8 +1,12 @@
-// Generates the dictation MP3s of a course with Kokoro or Piper (via sherpa-onnx) and ffmpeg. See README.md.
+// Generates the MP3s of a course (dictation phrases, course sentences and lesson dialogue) with Kokoro or Piper
+// (via sherpa-onnx) and ffmpeg. See README.md.
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
-using Libreglot.Application.Dictation;
+using Libreglot.Application.Abstractions;
+using Libreglot.Application.Audio;
+using Libreglot.Content;
+using Libreglot.Domain.Entities;
 
 var opts = ParseArgs(args);
 var repo = FindRepoRoot();
@@ -14,11 +18,23 @@ var model = opts.GetValueOrDefault("model") ?? Environment.GetEnvironmentVariabl
             ?? throw new ArgumentException("--model <model folder> (or KOKORO_DIR) is required");
 var ffmpeg = opts.GetValueOrDefault("ffmpeg", "ffmpeg");
 var jobs = int.Parse(opts.GetValueOrDefault("jobs", Math.Max(1, Environment.ProcessorCount / 3).ToString()));
+var threads = int.Parse(opts.GetValueOrDefault("threads", "2"));
 var force = opts.ContainsKey("force");
+var dryRun = opts.ContainsKey("dry-run");
 
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-var phrases = JsonSerializer.Deserialize<List<Phrase>>(
-    File.ReadAllText(Path.Combine(repo, "src", "Libreglot.Content", "Courses", course, "dictation.json")), json)!;
+// The course is read with the app's own repositories and lesson parser, so the lines and file names are the app's.
+var store = new ContentStore(new FolderContentSource(Path.Combine(repo, "src", "Libreglot.Content", "Courses")));
+var cast = await new ContentCourseCastRepository(store).GetAsync(course);
+var lines = new List<(string Source, LineAudio Line)>();
+foreach (var phrase in await new ContentDictationRepository(store).GetByLevelAsync(course, null))
+    lines.Add(("dictation", CourseAudio.ForDictation(phrase, fromSentences: false, cast)));
+foreach (var sentence in await new ContentSentenceRepository(store).GetByLevelAsync(course, null))
+    lines.Add(("sentences", CourseAudio.ForDictation(new DictationPhrase(sentence.Sentence, "", "", sentence.Level), fromSentences: true, cast)));
+var lessons = new ContentLessonRepository(store);
+foreach (var lesson in await lessons.GetAllAsync(course))
+foreach (var line in (await lessons.GetDocumentAsync(course, lesson.Slug))?.Sections.SelectMany(s => s.Dialogue) ?? [])
+    if (CourseAudio.ForDialogue(line, cast) is { } audio) lines.Add(("lessons", audio));
 // A voice is a Kokoro speaker id (number) or { "model": "vits-piper-…", "sid": 0, "speed": 1.0, "pitch": 1.0 }.
 var voices = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"voices.{course.Split('-')[0]}.json")), json)!
@@ -29,19 +45,29 @@ var voices = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(
 
 var outDir = Path.Combine(repo, "src", "Libreglot.Shared", "wwwroot", "audio", course);
 Directory.CreateDirectory(outDir);
-var tmp = Directory.CreateTempSubdirectory("libreglot-audio-").FullName;
 
-var work = phrases
-    .Select(p => (p.Text, Speaker: string.IsNullOrWhiteSpace(p.Speaker) ? DictationAudio.DefaultSpeaker : p.Speaker.Trim().ToLowerInvariant()))
-    .Select(p => (p.Text, p.Speaker, File: DictationAudio.FileName(p.Text, p.Speaker)))
+var work = lines
+    .Select(l => (l.Line.Text, l.Line.Speaker, File: l.Line.FileName, l.Line.Gender))
     .DistinctBy(p => p.File)
     .ToList();
 
 var unknown = work.Select(w => w.Speaker).Distinct().Where(s => !voices.ContainsKey(s)).ToList();
-if (unknown.Count > 0) throw new InvalidDataException($"No voice for: {string.Join(", ", unknown)} (add them to voices.*.json)");
+if (unknown.Count > 0) throw new InvalidDataException($"No voice for: {string.Join(", ", unknown)} (add them to voices.*.json and course.json \"genders\")");
+var genderless = work.Where(w => w.Gender == VoiceGender.Unknown).Select(w => w.Speaker).Distinct().ToList();
+if (genderless.Count > 0) throw new InvalidDataException($"No gender for: {string.Join(", ", genderless)} (add them to course.json \"genders\")");
 
 var todo = work.Where(w => force || !File.Exists(Path.Combine(outDir, w.File))).ToList();
-Console.WriteLine($"{course}: {work.Count} phrases, {todo.Count} to generate, {jobs} jobs");
+foreach (var source in lines.GroupBy(l => l.Source))
+    Console.WriteLine($"{course} {source.First().Source}: {source.Select(l => l.Line.FileName).Distinct().Count()} lines");
+Console.WriteLine($"{course}: {work.Count} files, {todo.Count} to generate, {jobs} jobs");
+if (dryRun)
+{
+    var missing = todo.Select(w => w.File).ToHashSet();
+    foreach (var speaker in work.GroupBy(w => w.Speaker).OrderBy(s => s.First().Speaker))
+        Console.WriteLine($"  {speaker.First().Speaker,-16} {speaker.First().Gender,-6} {voices[speaker.First().Speaker]} {speaker.Count()} files, {speaker.Count(w => missing.Contains(w.File))} missing");
+    return 0;
+}
+var tmp = Directory.CreateTempSubdirectory("libreglot-audio-").FullName;
 
 var errors = new ConcurrentBag<string>();
 var done = 0;
@@ -54,9 +80,10 @@ await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism =
         var voice = voices[w.Speaker];
         string[] engine = voice.Model is null
             ? [$"--kokoro-model={model}/model.int8.onnx", $"--kokoro-voices={model}/voices.bin",
-               $"--kokoro-tokens={model}/tokens.txt", $"--kokoro-data-dir={model}/espeak-ng-data"]
+               $"--kokoro-tokens={model}/tokens.txt", $"--kokoro-data-dir={model}/espeak-ng-data",
+               FormattableString.Invariant($"--kokoro-length-scale={1 / (voice.Speed > 0 ? voice.Speed : 1)}")]
             : PiperArgs(Path.Combine(model, voice.Model), voice.Speed > 0 ? voice.Speed : 1);
-        await RunAsync(tts, [.. engine, "--num-threads=2", $"--sid={voice.Sid}", $"--output-filename={wav}", w.Text], ct);
+        await RunAsync(tts, [.. engine, $"--num-threads={threads}", $"--sid={voice.Sid}", $"--output-filename={wav}", w.Text], ct);
         // Mono MP3 ~48 kbps; a short fade avoids clicks; trailing silence is trimmed. Pitch shifts one model into
         // several characters (rubberband keeps the tempo).
         var pitch = voice.Pitch is > 0 and not 1 ? FormattableString.Invariant($"rubberband=pitch={voice.Pitch},") : "";
@@ -124,6 +151,18 @@ static string[] PiperArgs(string dir, double speed)
             FormattableString.Invariant($"--vits-length-scale={1 / speed}")];
 }
 
-internal sealed record Phrase(string Text, string? Speaker);
-
 internal sealed record Voice(string? Model, int Sid, double Speed, double Pitch);
+
+/// <summary>Reads the course files from src/Libreglot.Content/Courses.</summary>
+internal sealed class FolderContentSource(string root) : IContentSource
+{
+    public Task<IReadOnlyList<string>> GetCourseIdsAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<string>>(Directory.EnumerateDirectories(root)
+            .Where(d => File.Exists(Path.Combine(d, "course.json"))).Select(Path.GetFileName).OfType<string>().Order().ToList());
+
+    public async Task<string?> ReadTextAsync(string courseId, string file, CancellationToken ct = default)
+    {
+        var path = Path.Combine(root, courseId, file);
+        return File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
+    }
+}
