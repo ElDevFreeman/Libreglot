@@ -18,7 +18,7 @@ Branch: feat/b2-content (from feat/dictionary); unrelated uncommitted edits (Dic
 - T4 [S4] Thin units: add exclusive vocabulary to units 3,8,11,18,19,28,33,36,47,53,56,67,78; default --max-words 16. route: inline; 327 items 0 repeats; 927 pairs, every content unit >=5 (18/19/33/36/47/53/56/78 now 15,15,7,15,15,7,15,15). commit: b8883ac
 - T5 [S5] Block 1 (units 1-10): lessons.json entries + lesson markdown + sentences/dictation/vocabulary with curated Tatoeba pairs credited; new speakers in course.json and voices. route: worker. ; 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 1 lessons" (slice: ~1.9k lines of content data for one block)
 - T6 [S6] Block 2 (units 11-20). route: worker (parallel, staging); 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 2 lessons"
-- T7 [S6] Block 3 (21-30). route: worker. commit: pending
+- T7 [S6] Block 3 (21-30). route: worker (staging); B1 'spread' row moved to B2 u28; 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 3"
 - T8 [S6] Block 4 (31-40). route: worker (staging); 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 blocks 4 and 5" (merged together: shared JSON files)
 - T9 [S6] Block 5 (41-50). route: worker (staging); 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 blocks 4 and 5" (merged together: shared JSON files)
 - T10 [S6] Block 6 (51-60). route: worker. commit: pending
