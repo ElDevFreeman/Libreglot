@@ -11,12 +11,24 @@ namespace Libreglot.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    /// <param name="libreTranslate">Optional LibreTranslate instance; the public one needs <paramref name="libreTranslateKey"/>.</param>
+    public static IServiceCollection AddApplication(this IServiceCollection services, Uri? libreTranslate = null, string? libreTranslateKey = null)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<Abstractions.IRandomizer, Abstractions.DefaultRandomizer>();
-        services.TryAddSingleton<Abstractions.ITranslator>(_ =>
-            new Abstractions.MyMemoryTranslator(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }));
+        services.TryAddSingleton<Abstractions.ITranslator>(sp =>
+        {
+            // Every free translator, in order: when one is down or out of quota the next one answers.
+            var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var translators = new List<Abstractions.ITranslator>
+            {
+                new Abstractions.MyMemoryTranslator(http, sp.GetRequiredService<TimeProvider>()),
+                new Abstractions.GoogleFreeTranslator(http),
+                new Abstractions.ApertiumTranslator(http),
+            };
+            if (libreTranslate is not null) translators.Add(new Abstractions.LibreTranslateTranslator(http, libreTranslate, libreTranslateKey));
+            return new Abstractions.TranslatorChain(translators);
+        });
         services.TryAddSingleton<Abstractions.IOnlineDictionary>(_ =>
             new Abstractions.FreeDictionaryApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }));
         services.AddSingleton<DictationChecker>();

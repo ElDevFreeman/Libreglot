@@ -19,7 +19,11 @@ var api = Uri.TryCreate(builder.Configuration["Api"], UriKind.Absolute, out var 
     ? new Uri(address.AbsoluteUri.TrimEnd('/') + "/")
     : null;
 
-builder.Services.AddApplication();
+// Optional LibreTranslate fallback ("LibreTranslate": { "Url": "https://...", "Key": "..." } in appsettings.json).
+var libreTranslate = Uri.TryCreate(builder.Configuration["LibreTranslate:Url"], UriKind.Absolute, out var libre)
+    ? new Uri(libre.AbsoluteUri.TrimEnd('/') + "/")
+    : null;
+builder.Services.AddApplication(libreTranslate, builder.Configuration["LibreTranslate:Key"]);
 
 // Course content: static files next to the app, downloaded as they're needed and in the background.
 var files = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
