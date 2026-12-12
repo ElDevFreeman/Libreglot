@@ -716,19 +716,21 @@ main:has(.song-page) {
 [data-sidebar="collapsed"] .music-player .sidebar-fade {
   display: none;
 }
-/* Phone and narrow windows: the station menu opens below the player, as wide as it. Opening upwards (dropdown-top)
-   put the station list above the top of the scrolling drawer, where it can't be scrolled to. */
+/* Phone and narrow windows: the station menu unfolds inside the player panel, below its row, in the normal flow of
+   the sidebar. Opening upwards (dropdown-top) put the list above the top of the scrolling drawer, and an absolute
+   menu below the player spilled out of the sidebar over the page. The wrappers between the panel and the menu are
+   display: contents so the menu becomes a full-width row of the panel (focus-within still opens it). */
 @media (max-width: 63.99rem) {
-  .music-player { position: relative; }
-  .music-player .dropdown { position: static; }
+  .music-player .music-panel { flex-wrap: wrap; }
+  .music-player .music-panel > .shrink-0:last-child,
+  .music-player .dropdown { display: contents; }
   .music-player .music-menu {
-    top: calc(100% + 0.5rem);
-    bottom: auto;
-    left: 0;
-    right: 0;
+    position: static;
+    order: 99;
+    flex-basis: calc(100% + 0.5rem);
     width: auto;
     max-width: none;
-    margin: 0;
+    margin: 0.25rem 0.25rem 0.25rem -0.5rem;
     transform-origin: top;
   }
 }

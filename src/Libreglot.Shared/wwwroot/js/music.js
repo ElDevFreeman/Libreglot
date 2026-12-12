@@ -23,6 +23,27 @@ const BUILT_IN = [
   { id: "yt-4xDzrJKXOOY", kind: "youtube", name: "Synthwave radio", detail: "Lofi Girl · YouTube", videoId: "4xDzrJKXOOY" }
 ];
 
+// iOS (Safari and home-screen PWAs) ignores the volume of media elements (it always reads 1) and YouTube's
+// setVolume, so a station there can't step back: it pauses while a voice plays instead, which also leaves the audio
+// session to the voice (otherwise it isn't heard at all), and comes back a moment after the voice ends.
+const VOLUME_FIXED = (() => {
+  try { const probe = new Audio(); probe.volume = 0.5; return probe.volume !== 0.5; } catch { return false; }
+})();
+const RESUME_MS = 700;
+
+/** Pauses a station while ducked and resumes it a moment after (several phrases in a row don't make it stutter). */
+function pauser(pause, resume) {
+  let held = false;
+  let timer = 0;
+  const duck = on => {
+    clearTimeout(timer);
+    if (on && !held) { held = true; pause(); }
+    else if (!on && held) timer = setTimeout(() => { held = false; resume(); }, RESUME_MS);
+  };
+  duck.cancel = () => clearTimeout(timer);
+  return duck;
+}
+
 let catalog = null;
 let current = null; // { id, stop(), duck(on) }
 let armed = false;
@@ -283,17 +304,22 @@ async function youtube(station) {
     });
   });
 
+  let hold = null;
   const dispose = () => {
     unsubscribe();
+    hold?.cancel();
     try { player?.destroy(); } catch { }
     box.remove();
   };
   if (!ok) { dispose(); return null; }
 
-  const duck = on => {
+  hold = VOLUME_FIXED
+    ? pauser(() => { try { player.pauseVideo(); } catch { } }, () => { try { player.playVideo(); } catch { } })
+    : null;
+  const duck = hold ?? (on => {
     ducked = on;
     try { player.setVolume(level()); } catch { }
-  };
+  });
   unsubscribe = lofi.onDuck(duck);
   return {
     id: station.id,
@@ -340,12 +366,16 @@ async function pack(id) {
   audio.onended = () => next();
   await next();
 
-  const duck = on => { ducked = on; audio.volume = level(); };
+  const hold = VOLUME_FIXED
+    ? pauser(() => audio.pause(), () => { if (!stopped && audio.src) audio.play().catch(() => { }); })
+    : null;
+  const duck = hold ?? (on => { ducked = on; audio.volume = level(); });
   const unsubscribe = lofi.onDuck(duck);
   return {
     id,
     stop: () => {
       stopped = true;
+      hold?.cancel();
       unsubscribe();
       audio.pause();
       audio.removeAttribute("src");

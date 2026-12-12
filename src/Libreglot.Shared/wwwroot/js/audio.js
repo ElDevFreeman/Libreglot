@@ -85,6 +85,7 @@ export function play(url, rate, progress) {
     let frame = 0;
     let done = false;
     let started = false;
+    let webSource = null;
     const report = value => {
       const rounded = Math.round(value * 100) / 100;
       if (progress && rounded > last) {
@@ -102,6 +103,11 @@ export function play(url, rate, progress) {
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
       audio.onplaying = audio.onended = audio.onerror = audio.onpause = audio.onloadedmetadata = audio.oncanplaythrough = null;
+      if (webSource) {
+        webSource.onended = null;
+        try { webSource.stop(); } catch { }
+        webSource = null;
+      }
       if (current === token) current = null;
       release();
       if (ok) report(1);
@@ -122,6 +128,41 @@ export function play(url, rate, progress) {
     // A file that doesn't start in time (slow or lost connection, not downloaded yet) counts as unplayable, so the
     // caller falls back to the system voice instead of waiting forever.
     const timeout = setTimeout(() => { if (!started) { audio.pause(); finish(false); } }, START_TIMEOUT_MS);
+    // iOS still refuses play() without a tap now and then (a phrase that starts by itself, often while the music
+    // plays), even on the unlocked element. The Web Audio context unlocked by the first tap keeps playing without
+    // one, so the file is decoded and played there instead. Its speed changes the pitch (no preservesPitch), which
+    // only matters for the slow replay.
+    const viaWebAudio = async () => {
+      try {
+        const ctx = keepAwake;
+        if (!ctx) return finish(false);
+        if (ctx.state !== "running") await ctx.resume();
+        if (ctx.state !== "running") return finish(false);
+        const response = await fetch(url);
+        if (!response.ok) return finish(false);
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        if (done || current !== token) return;
+        audio.onpause = null;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = rate;
+        source.connect(ctx.destination);
+        source.onended = () => finish(true);
+        webSource = source;
+        started = true;
+        const startedAt = ctx.currentTime;
+        const length = buffer.duration / rate;
+        source.start();
+        const webTick = () => {
+          report(Math.min((ctx.currentTime - startedAt) / length, 0.99));
+          frame = requestAnimationFrame(webTick);
+        };
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(webTick);
+      } catch {
+        finish(false);
+      }
+    };
     // Starts once enough of the file is buffered, so a slow first load doesn't clip or stutter the beginning.
     let starting = false;
     const start = () => {
@@ -129,7 +170,7 @@ export function play(url, rate, progress) {
       starting = true;
       audio.oncanplaythrough = null;
       audio.currentTime = 0;
-      audio.play().catch(() => finish(false));
+      audio.play().catch(error => error?.name === "NotAllowedError" ? viaWebAudio() : finish(false));
     };
     if (audio.readyState >= 4) start();
     else {
