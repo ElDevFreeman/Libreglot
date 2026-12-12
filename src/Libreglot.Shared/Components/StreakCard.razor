@@ -23,7 +23,26 @@
                             <span class="@($"flex size-8 items-center justify-center rounded-full {(day.Practiced ? "bg-orange-500 text-white" : "bg-base-200")} {(isToday ? "ring-2 ring-orange-500" : "")}")">
                                 @if (day.Practiced)
                                 {
-                                    <Blazor.Heroicons.Solid.FireIcon class="size-4" />
+                                    @* Celebrate only the newly earned streak day. *@
+                                    @if (isToday && _celebrationDay == day.Day)
+                                    {
+                                        <span class="streak-celebration">
+                                            <Blazor.Heroicons.Solid.FireIcon class="size-4 streak-flame-celebrate" />
+
+                                            @* Generate the radial celebration particles. *@
+                                            @for (int i = 0; i < 12; i++)
+                                            {
+                                                <span class="streak-spark"
+                                                      style="--angle: @(i * 30)deg;"
+                                                      aria-hidden="true">
+                                                </span>
+                                            }
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <Blazor.Heroicons.Solid.FireIcon class="size-4" />
+                                    }
                                 }
                             </span>
                             <span class="text-xs opacity-60">@Streaks.Weekday(day.Day)</span>
@@ -43,6 +62,9 @@
 @code {
     private StreakStatus? _streak;
 
+    // Identifies the newly earned streak day to animate.
+    private DateOnly? _celebrationDay;
+
     private string Message => _streak switch
     {
         { PracticedToday: true } => "¡Ya practicaste hoy! Vuelve mañana para seguir sumando.",
@@ -55,13 +77,29 @@
     {
         Progress.StreakChanged += OnStreakChanged;
         _streak = await Progress.GetStreakAsync();
+        CheckCelebration();
     }
 
     private void OnStreakChanged(StreakStatus streak) => InvokeAsync(() =>
     {
         _streak = streak;
+        CheckCelebration();
         StateHasChanged();
     });
+
+    /// <summary>
+    /// Consumes the pending celebration for today's streak.
+    /// </summary>
+    private void CheckCelebration()
+    {
+        if (_streak is not { PracticedToday: true })
+            return;
+
+        var today = _streak.Week[^1].Day;
+
+        if (Progress.ConsumeStreakCelebration(today))
+            _celebrationDay = today;
+    }
 
     public void Dispose() => Progress.StreakChanged -= OnStreakChanged;
 }
