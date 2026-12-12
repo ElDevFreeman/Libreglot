@@ -29,23 +29,64 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
 
         var matches = new List<LyricsMatch>();
         foreach (var e in doc.RootElement.EnumerateArray())
-        {
-            if (Text(e, "syncedLyrics") is not { Length: > 0 } synced) continue;
-            matches.Add(new LyricsMatch(
-                e.TryGetProperty("id", out var id) && id.TryGetInt64(out var n) ? n : 0,
-                Text(e, "trackName") ?? "", Text(e, "artistName") ?? "", Text(e, "albumName") ?? "",
-                e.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0,
-                synced));
-        }
+            if (ToMatch(e) is { } match) matches.Add(match);
         // The same recording is often uploaded several times; keep one per title, artist and length.
         return matches.DistinctBy(m => (m.Title.ToLowerInvariant(), m.Artist.ToLowerInvariant(), Math.Round(m.DurationSeconds))).Take(8).ToList();
     }
 
+    public async Task<LyricsMatch?> GetLyricsAsync(long id, CancellationToken ct = default)
+    {
+        if (id <= 0) return null;
+        var url = $"https://lrclib.net/api/get/{id}";
+        string text;
+        try
+        {
+            text = await GetLyricsTextAsync(url, ct);
+        }
+        catch (MusicUnavailableException e) when (!e.Offline)
+        {
+            text = await GetLyricsTextAsync(url, ct);
+        }
+        using var doc = Parse(text);
+        return doc?.RootElement.ValueKind == JsonValueKind.Object ? ToMatch(doc.RootElement) : null;
+    }
+
+    private static LyricsMatch? ToMatch(JsonElement e) =>
+        Text(e, "syncedLyrics") is { Length: > 0 } synced
+            ? new LyricsMatch(
+                e.TryGetProperty("id", out var id) && id.TryGetInt64(out var n) ? n : 0,
+                Text(e, "trackName") ?? "", Text(e, "artistName") ?? "", Text(e, "albumName") ?? "",
+                e.TryGetProperty("duration", out var d) && d.TryGetDouble(out var s) ? s : 0,
+                synced)
+            : null;
+
+    private static string OEmbed(string videoId) =>
+        $"https://www.youtube.com/oembed?format=json&url={Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId)}";
+
     public async Task<VideoInfo?> GetYouTubeVideoAsync(string videoId, CancellationToken ct = default)
     {
-        var url = $"https://www.youtube.com/oembed?format=json&url={Uri.EscapeDataString("https://www.youtube.com/watch?v=" + videoId)}";
-        using var doc = await GetJsonAsync(url, ct);
+        using var doc = await GetJsonAsync(OEmbed(videoId), ct);
         return doc is null ? null : new VideoInfo(Text(doc.RootElement, "title") ?? "", Text(doc.RootElement, "author_name") ?? "");
+    }
+
+    public async Task<bool?> IsEmbeddableAsync(string videoId, CancellationToken ct = default)
+    {
+        try
+        {
+            using var request = YouTubeRequest(OEmbed(videoId));
+            using var response = await http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode) return true;
+            // 401/403: the owner blocks embedding; 404: gone or private.
+            return response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound ? false : null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return null; // timeout
+        }
     }
 
     public async Task<string?> GetSpotifyTrackAsync(string trackId, CancellationToken ct = default)
@@ -251,11 +292,25 @@ internal sealed partial class MusicLookup(HttpClient http) : IMusicLookup
         }
     }
 
+    // Saying no to YouTube's cookie consent page (shown to European visitors instead of the results), like music.js.
+    private const string YouTubeConsent = "SOCS=CAI; CONSENT=PENDING+987";
+
+    /// <summary>A GET that carries the consent cookie when it goes to youtube.com, and only then.</summary>
+    private static HttpRequestMessage YouTubeRequest(string url)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, url);
+        var host = request.RequestUri!.Host;
+        if (host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase))
+            request.Headers.TryAddWithoutValidation("Cookie", YouTubeConsent);
+        return request;
+    }
+
     private async Task<string?> GetTextAsync(string url, CancellationToken ct)
     {
         try
         {
-            using var response = await http.GetAsync(url, ct);
+            using var request = YouTubeRequest(url);
+            using var response = await http.SendAsync(request, ct);
             return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct) : null;
         }
         catch (HttpRequestException)

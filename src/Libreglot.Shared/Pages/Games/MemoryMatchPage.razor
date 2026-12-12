@@ -58,7 +58,9 @@ else
         </div>
     }
 
-    <div class="grid grid-cols-3 gap-3 md:grid-cols-4">
+    @* From md up the board is capped so every row fits the viewport without scrolling. *@
+    <div class="mx-auto grid grid-cols-3 gap-3 md:grid-cols-4 md:max-w-[max(32rem,calc((100dvh_-_22rem)*var(--board-ratio)))]"
+         style="--board-ratio: @BoardRatio">
         @foreach (var card in _board.Cards)
         {
             <button class="card aspect-[4/3] select-none shadow transition-all duration-300 @CardCss(card)"
@@ -125,6 +127,10 @@ else
         }
         _board.HideMismatch();
     }
+
+    // Board width per unit of available height: 4 columns of 4:3 cards over the row count.
+    private string BoardRatio => (16.0 / (3 * Math.Ceiling(_board!.Cards.Count / 4.0)))
+        .ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 
     private string CardCss(MemoryCard card) => card switch
     {

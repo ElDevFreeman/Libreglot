@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Libreglot.Application.Api;
+using Libreglot.Infrastructure.Persistence.Sqlite.Sync;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
@@ -41,6 +42,16 @@ public static class AccountEndpoints
         group.MapGet("/me", (ClaimsPrincipal user) =>
                 new MeResponse(user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "", user.FindFirstValue(ClaimTypes.Name) ?? ""))
             .RequireAuthorization();
+
+        // Deletes the account and all the progress the server keeps for it. The devices keep their own copy.
+        group.MapDelete("", async (ClaimsPrincipal principal, UserManager<IdentityUser> users, ServerSync sync,
+            CancellationToken ct) =>
+        {
+            if (await users.GetUserAsync(principal) is not { } user) return Results.Unauthorized();
+            await sync.DeleteAsync(ApiEndpoints.Owner(principal), ct);
+            var deleted = await users.DeleteAsync(user);
+            return deleted.Succeeded ? Results.NoContent() : Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
+        }).RequireAuthorization();
 
         group.MapGet("/google", (string returnUrl, SignInManager<IdentityUser> signIn, IOptions<ClientOptions> clients,
             IAuthenticationSchemeProvider schemes) =>

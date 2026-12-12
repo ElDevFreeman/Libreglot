@@ -1,0 +1,571 @@
+@implements IAsyncDisposable
+@inject DictionaryService Dictionary
+@inject IOnlineDictionary OnlineDictionary
+@inject ITranslator Translator
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* Quick lookup of the top bar (design/quick-lookup/02-dropdown.html): the magnifier stretches into a search field
+   with a dropdown of results and a preview of the selected one. On phones the field takes the whole bar.
+   Opening, Ctrl+K, "/" and Escape: js/quick-lookup.js. Layout and the expand animation: .quick-lookup in app.css. *@
+<div @ref="_root" class="@($"quick-lookup lg:relative {Class}")" data-open="@(_open ? "" : null)">
+    <button type="button" data-ql-trigger class="ql-trigger btn btn-square btn-ghost btn-sm text-primary" @onclick="Open"
+            aria-label="Buscar una palabra" title="Buscar una palabra (Ctrl K)" aria-haspopup="listbox"
+            aria-expanded="@(_open ? "true" : "false")" aria-controls="ql-input">
+        <MagnifyingGlassIcon class="size-5" />
+    </button>
+
+    <div id="ql-field" class="ql-field absolute inset-0 z-40 flex items-center gap-2 bg-base-100 px-3 lg:inset-auto lg:right-0 lg:top-1/2 lg:w-[26rem] lg:-translate-y-1/2 lg:bg-transparent lg:px-0">
+        <button type="button" class="btn btn-square btn-ghost btn-sm text-primary lg:hidden" aria-label="Cerrar búsqueda" @onclick="() => CloseAsync(false)">
+            <ArrowLeftIcon class="size-5" />
+        </button>
+        <label class="input input-primary min-w-0 flex-1 rounded-full bg-base-200">
+            <MagnifyingGlassIcon class="size-5 shrink-0 text-primary" />
+            <input id="ql-input" data-ql-input type="search" class="grow" role="combobox" autocomplete="off" spellcheck="false"
+                   inputmode="search" enterkeyhint="search" aria-autocomplete="list" aria-controls="ql-list"
+                   aria-expanded="@(_open && _items.Count > 0 ? "true" : "false")" aria-activedescendant="@ActiveId"
+                   aria-label="Buscar una palabra" placeholder="Busca una palabra"
+                   @bind="_query" @bind:event="oninput" @bind:after="QueryChanged" />
+            <span class="hidden shrink-0 text-xs opacity-60 lg:inline">@Course.Target.Code.ToUpperInvariant() → @Course.Native.Code.ToUpperInvariant()</span>
+            <button type="button" class="btn btn-circle btn-ghost btn-xs shrink-0" @onclick="ClearAsync"
+                    aria-label="@(_query.Length > 0 ? "Borrar la búsqueda" : "Cerrar búsqueda")" title="@(_query.Length > 0 ? "Borrar" : "Cerrar")">
+                <XMarkIcon class="size-4" />
+            </button>
+        </label>
+    </div>
+
+    @if (_open)
+    {
+        @* Dims the page; a tap on it (or anywhere outside, js/quick-lookup.js) closes the lookup. *@
+        <div class="fixed inset-0 z-30 bg-black/25" aria-hidden="true" @onclick="() => CloseAsync(false)"></div>
+
+        <CascadingValue Value="Course">
+            <div class="absolute inset-x-3 top-full z-40 mt-2 flex max-h-[calc(100dvh-5rem)] flex-col overflow-y-auto rounded-box bg-base-100 shadow-2xl ring-1 ring-base-content/10 lg:inset-x-auto lg:right-0 lg:mt-3 lg:w-[min(40rem,calc(100vw-22rem))] lg:flex-row lg:overflow-hidden">
+                <div class="py-2 text-sm lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-base-content/10">
+                    <p class="sr-only" role="status" aria-live="polite">@StatusText</p>
+                    @if (string.IsNullOrWhiteSpace(_query) && _items.Count > 0)
+                    {
+                        <p class="px-5 pb-1 text-xs font-light uppercase tracking-wide opacity-60">Tus favoritas</p>
+                    }
+                    @if (_items.Count == 0)
+                    {
+                        <p class="px-5 py-2 text-sm opacity-70">
+                            @if (string.IsNullOrWhiteSpace(_query))
+                            {
+                                @($"Escribe una palabra en {Course.Target.Name.ToLowerInvariant()} o en {Course.Native.Name.ToLowerInvariant()}.")
+                            }
+                            else if (_searching)
+                            {
+                                <span class="loading loading-dots loading-sm"></span>
+                            }
+                            else
+                            {
+                                @($"No encontramos «{_query.Trim()}» en el curso.")
+                            }
+                        </p>
+                    }
+                    <ul id="ql-list" role="listbox" aria-label="Resultados" class="space-y-1">
+                        @for (var i = 0; i < _items.Count; i++)
+                        {
+                            var index = i;
+                            var item = _items[i];
+                            var selected = index == _index;
+                            var favorite = IsFavorite(item);
+                            <li id="@OptionId(index)" role="option" aria-selected="@(selected ? "true" : "false")"
+                                class="@($"mx-2 flex cursor-pointer items-center gap-2 rounded-field px-3 py-2 {(selected ? "bg-primary/15 ring-1 ring-primary/40" : "hover:bg-base-200")}")"
+                                @onclick="() => Select(index)" @onmousedown:preventDefault>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1">
+                                        <b class="flex-1 truncate" lang="@Course.Target.Code">@item.Term</b>
+                                        @if (item.Source == QuickLookupSource.Course)
+                                        {
+                                            <span class="badge badge-xs badge-soft badge-secondary">curso</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-xs badge-ghost">en línea</span>
+                                        }
+                                    </div>
+                                    <p class="truncate text-xs opacity-70">@(TranslationOf(item) ?? "Buscar en línea")</p>
+                                </div>
+                                @if (item.Word is not null)
+                                {
+                                    <button type="button" tabindex="-1" class="btn btn-circle btn-ghost btn-xs shrink-0"
+                                            aria-pressed="@(favorite ? "true" : "false")" aria-label="@FavoriteLabel(item.Term, favorite)" title="@FavoriteTitle(favorite)"
+                                            @onclick="() => ToggleFavoriteAsync(item)" @onclick:stopPropagation>
+                                        @FavoriteIcon(favorite, "size-4")
+                                    </button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (!string.IsNullOrWhiteSpace(_query))
+                    {
+                        <a href="@DictionaryLink(_query)" class="link-hover mt-2 block border-t border-base-content/10 px-5 pt-2 text-xs text-primary" @onclick="() => CloseAsync(false)">
+                            Ver en el diccionario →
+                        </a>
+                    }
+                </div>
+
+                @if (Selected is { } current)
+                {
+                    @Preview(current)
+                }
+            </div>
+        </CascadingValue>
+    }
+</div>
+
+@code {
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan OnlineDelay = TimeSpan.FromMilliseconds(300);
+
+    [Parameter, EditorRequired] public Course Course { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+    [CascadingParameter] public QuickLookupFavorites? Favorites { get; set; }
+
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<QuickLookupBar>? _self;
+    private QuickLookupFavorites? _subscribed;
+
+    private bool _open, _searching, _onlineBusy;
+    private string _query = "";
+    private string? _itemsFor;
+    private IReadOnlyList<QuickLookupItem> _items = [];
+    private int _index = -1;
+    private HashSet<string> _favorites = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, OnlineDictionaryLookup> _lookups = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _translations = new(StringComparer.OrdinalIgnoreCase);
+    private CancellationTokenSource? _search, _online;
+    private int _version;
+    private string? _loadedFor;
+    private (string Term, bool Saved)? _notice;
+
+    private QuickLookupItem? Selected => _index >= 0 && _index < _items.Count ? _items[_index] : null;
+    private string? ActiveId => _open && Selected is not null ? OptionId(_index) : null;
+    private bool SupportsOnlineDictionary => Course.Target.Code == "en";
+
+    private string StatusText => _items.Count switch
+    {
+        0 => "",
+        1 => "1 resultado",
+        var n => $"{n} resultados"
+    };
+
+    private static string OptionId(int index) => $"ql-opt-{index}";
+    private static string DictionaryLink(string query) => $"dictionary?q={Uri.EscapeDataString(query.Trim())}";
+    private static string FavoriteLabel(string term, bool on) => on ? $"Quitar «{term}» de favoritas" : $"Guardar «{term}» en favoritas";
+    private static string FavoriteTitle(bool on) => on ? "Quitar de favoritas" : "Guardar en favoritas";
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_subscribed, Favorites))
+        {
+            if (_subscribed is not null) _subscribed.Changed -= OnFavoritesChanged;
+            _subscribed = Favorites;
+            if (_subscribed is not null) _subscribed.Changed += OnFavoritesChanged;
+        }
+
+        // The course can change from the sidebar: start again with its words.
+        if (_loadedFor == Course.Id) return;
+        _loadedFor = Course.Id;
+        Cancel();
+        _version++;
+        _open = false;
+        _query = "";
+        _items = [];
+        _itemsFor = null;
+        _index = -1;
+        _notice = null;
+        _favorites.Clear();
+        _lookups.Clear();
+        _translations.Clear();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/quick-lookup.js");
+            _self = DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("init", _root, _self);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task Open()
+    {
+        if (_open) return;
+        _open = true;
+        await LoadFavoritesAsync();
+        if (string.IsNullOrWhiteSpace(_query)) await ShowFavoritesAsync();
+    }
+
+    [JSInvokable]
+    public void Close()
+    {
+        if (!_open) return;
+        _open = false;
+        _notice = null;
+        _online?.Cancel();
+        _onlineBusy = false;
+        StateHasChanged();
+    }
+
+    private async Task CloseAsync(bool refocus)
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("close", refocus);
+                return;
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+        Close();
+    }
+
+    private async Task ClearAsync()
+    {
+        if (_query.Length == 0)
+        {
+            await CloseAsync(true);
+            return;
+        }
+        _query = "";
+        await QueryChanged();
+        if (_module is not null) await _module.InvokeVoidAsync("focusField");
+    }
+
+    [JSInvokable]
+    public async Task OnKey(string key)
+    {
+        if (!_open) return;
+        switch (key)
+        {
+            case "ArrowDown":
+            case "ArrowUp":
+                var next = QuickLookup.Move(_index, key == "ArrowDown" ? 1 : -1, _items.Count);
+                if (next != _index) Select(next);
+                break;
+            case "Enter":
+                // Results still on their way for what was typed: the dictionary page searches it instead.
+                var term = _itemsFor == _query && Selected is { } item ? item.Term : _query;
+                if (string.IsNullOrWhiteSpace(term)) return;
+                await CloseAsync(false);
+                Navigation.NavigateTo(DictionaryLink(term));
+                return;
+        }
+        StateHasChanged();
+    }
+
+    private void Select(int index)
+    {
+        if (index < 0 || index >= _items.Count) return;
+        if (index != _index) _notice = null;
+        _index = index;
+        ScheduleOnline();
+    }
+
+    private async Task QueryChanged()
+    {
+        _search?.Cancel();
+        _online?.Cancel();
+        _onlineBusy = false;
+        _notice = null;
+        var version = ++_version;
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            _searching = false;
+            await ShowFavoritesAsync();
+            return;
+        }
+
+        _searching = true;
+        var cts = _search = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(SearchDelay, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        var query = _query;
+        var result = await Dictionary.SearchAsync(Course.Id, query);
+        // A newer keystroke or a course change wins over this answer.
+        if (version != _version) return;
+        _searching = false;
+        SetItems(QuickLookup.Items(result, query, includeOnline: true), query);
+    }
+
+    private async Task ShowFavoritesAsync()
+    {
+        var courseId = Course.Id;
+        var version = _version;
+        var favorites = await Dictionary.GetFavoritesAsync(courseId);
+        if (version != _version || courseId != Course.Id) return;
+        SetItems(favorites.Take(QuickLookup.MaxItems)
+            .Select(w => new QuickLookupItem(w.Term, w.Translation, QuickLookupSource.Course, w, []))
+            .ToList(), "");
+    }
+
+    private void SetItems(IReadOnlyList<QuickLookupItem> items, string query)
+    {
+        _items = items;
+        _itemsFor = query;
+        _index = items.Count > 0 ? 0 : -1;
+        ScheduleOnline();
+    }
+
+    private async Task LoadFavoritesAsync()
+    {
+        var courseId = Course.Id;
+        var favorites = await Dictionary.GetFavoritesAsync(courseId);
+        if (courseId != Course.Id) return;
+        _favorites = new HashSet<string>(favorites.Select(w => w.Term), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private bool IsFavorite(QuickLookupItem item) => item.Word is not null && _favorites.Contains(item.Term);
+
+    private string? TranslationOf(QuickLookupItem item) =>
+        item.Translation is { Length: > 0 } t ? t : _translations.GetValueOrDefault(item.Term);
+
+    /// <summary>Online details only for the selected row, once the selection rests for a moment.</summary>
+    private void ScheduleOnline()
+    {
+        _online?.Cancel();
+        _onlineBusy = false;
+        if (Selected is not { } item) return;
+        var needsLookup = SupportsOnlineDictionary && !_lookups.ContainsKey(item.Term);
+        var needsTranslation = item.Source == QuickLookupSource.Online && !_translations.ContainsKey(item.Term);
+        if (!needsLookup && !needsTranslation) return;
+        var cts = _online = new CancellationTokenSource();
+        _ = LoadOnlineAsync(item, needsLookup, needsTranslation, cts.Token);
+    }
+
+    private async Task LoadOnlineAsync(QuickLookupItem item, bool lookup, bool translate, CancellationToken ct)
+    {
+        var course = Course;
+        try
+        {
+            await Task.Delay(OnlineDelay, ct);
+            _onlineBusy = true;
+            await InvokeAsync(StateHasChanged);
+
+            var lookupTask = lookup ? OnlineDictionary.LookupAsync(item.Term, course.Target.Code, ct) : null;
+            var translateTask = translate ? Translator.TranslateAsync(item.Term, course.Target.Code, course.Native.Code, ct) : null;
+            if (lookupTask is not null)
+            {
+                var found = await lookupTask;
+                // Failures are asked again next time (the connection may come back).
+                if (found.Status == OnlineLookupStatus.Unavailable) _lastUnavailable = item.Term;
+                else if (course.Id == Course.Id) _lookups[item.Term] = found;
+            }
+            if (translateTask is not null)
+            {
+                var translation = await translateTask;
+                if (course.Id == Course.Id && !string.IsNullOrWhiteSpace(translation)) _translations[item.Term] = translation;
+                else _lastUnavailable = item.Term;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (ct.IsCancellationRequested) return;
+        _onlineBusy = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    // The term whose online lookup last failed (no connection or quota): its preview says so.
+    private string? _lastUnavailable;
+
+    private async Task ToggleFavoriteAsync(QuickLookupItem item)
+    {
+        if (item.Word is null) return;
+        var courseId = Course.Id;
+        var now = await Dictionary.ToggleFavoriteAsync(courseId, item.Term);
+        if (courseId != Course.Id) return;
+        if (now) _favorites.Add(item.Term);
+        else _favorites.Remove(item.Term);
+        _notice = (item.Term, now);
+        Favorites?.Notify(this, courseId);
+    }
+
+    private async Task UndoAsync()
+    {
+        if (_notice is not { } notice) return;
+        var courseId = Course.Id;
+        var now = await Dictionary.ToggleFavoriteAsync(courseId, notice.Term);
+        if (courseId != Course.Id) return;
+        if (now) _favorites.Add(notice.Term);
+        else _favorites.Remove(notice.Term);
+        _notice = null;
+        Favorites?.Notify(this, courseId);
+    }
+
+    private void OnFavoritesChanged(object sender, string courseId)
+    {
+        if (ReferenceEquals(sender, this) || courseId != Course.Id) return;
+        _ = InvokeAsync(async () =>
+        {
+            await LoadFavoritesAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (_open) _ = InvokeAsync(() => CloseAsync(false));
+    }
+
+    private void Cancel()
+    {
+        _search?.Cancel();
+        _online?.Cancel();
+        _onlineBusy = false;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        if (_subscribed is not null) _subscribed.Changed -= OnFavoritesChanged;
+        Cancel();
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("dispose");
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+        _self?.Dispose();
+    }
+
+    private static RenderFragment FavoriteIcon(bool on, string size) => __builder =>
+    {
+        if (on)
+        {
+            <Blazor.Heroicons.Solid.StarIcon class="@($"{size} text-warning")" />
+        }
+        else
+        {
+            <StarIcon class="@size" />
+        }
+    };
+
+    private RenderFragment Preview(QuickLookupItem item) => __builder =>
+    {
+        var lookup = _lookups.GetValueOrDefault(item.Term);
+        var online = QuickLookup.Preview(lookup, item.Term);
+        var translation = TranslationOf(item);
+        var example = item.Examples.FirstOrDefault();
+        var definition = online?.Definition ?? item.Word?.Description;
+        var favorite = IsFavorite(item);
+        var failed = !_onlineBusy && _lastUnavailable == item.Term && lookup is null;
+        <div class="min-w-0 flex-1 border-b border-base-content/10 p-4 max-lg:order-first lg:overflow-y-auto lg:border-b-0 lg:p-5" aria-live="polite">
+            <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1">
+                    <p class="break-words font-display text-2xl font-bold lg:text-3xl" lang="@Course.Target.Code">@item.Term</p>
+                    @if (online?.Phonetic is not null || online?.PartOfSpeech is not null)
+                    {
+                        <p class="text-xs opacity-70 lg:text-sm">
+                            @if (online.Phonetic is { } phonetic)
+                            {
+                                <span class="font-mono">@phonetic</span>
+                            }
+                            @if (online.Phonetic is not null && online.PartOfSpeech is not null)
+                            {
+                                <span> · </span>
+                            }
+                            @if (online.PartOfSpeech is { } pos)
+                            {
+                                <span class="text-secondary">@pos</span>
+                            }
+                        </p>
+                    }
+                </div>
+                @if (item.Word is not null)
+                {
+                    <button type="button" class="btn btn-square shrink-0 rounded-field bg-base-200 text-warning ring-1 ring-warning/40"
+                            aria-pressed="@(favorite ? "true" : "false")" aria-label="@FavoriteLabel(item.Term, favorite)" title="@FavoriteTitle(favorite)"
+                            @onclick="() => ToggleFavoriteAsync(item)">
+                        @FavoriteIcon(favorite, "size-6")
+                    </button>
+                }
+                <SpeakButton Text="@item.Term" Class="shrink-0" />
+            </div>
+
+            @if (translation is not null)
+            {
+                <p class="mt-2 text-lg font-semibold text-primary lg:mt-3 lg:text-xl">@translation</p>
+            }
+            else if (_onlineBusy)
+            {
+                <span class="loading loading-dots loading-sm mt-2" aria-label="Buscando en línea"></span>
+            }
+
+            @if (example is not null)
+            {
+                var (before, match, after) = QuickLookup.Highlight(example.Sentence, item.Term);
+                <div class="mt-3 rounded-field bg-base-200 p-3 text-sm lg:mt-4">
+                    <p lang="@Course.Target.Code">@before<b class="text-primary">@match</b>@after</p>
+                    <p class="opacity-70">@example.Translation</p>
+                </div>
+            }
+
+            @if (definition is not null)
+            {
+                <p class="mt-3 text-xs opacity-80" lang="@Course.Target.Code">@definition</p>
+            }
+            else if (_onlineBusy && translation is not null)
+            {
+                <span class="loading loading-dots loading-xs mt-3" aria-label="Buscando la definición"></span>
+            }
+
+            @if (failed)
+            {
+                <p role="status" class="mt-3 flex items-center gap-2 text-xs opacity-70">
+                    <SignalSlashIcon class="size-4 shrink-0" /> No pudimos buscarla en línea. Revisa tu conexión; lo del curso sigue disponible.
+                </p>
+            }
+            else if (item.Source == QuickLookupSource.Online && translation is null && !_onlineBusy && lookup?.Status == OnlineLookupStatus.NotFound)
+            {
+                <p role="status" class="mt-3 text-xs opacity-70">No la encontramos en línea.</p>
+            }
+
+            @if (item.Word is null)
+            {
+                <p class="mt-3 text-xs opacity-60">Solo puedes guardar en favoritas las palabras del curso.</p>
+            }
+
+            @if (_notice is { } notice)
+            {
+                <div role="status" class="mt-4 flex items-center gap-2 rounded-field bg-success/10 px-3 py-2 text-xs text-success">
+                    <CheckIcon class="size-4 shrink-0" />
+                    <span>@(notice.Saved ? $"«{notice.Term}» guardada en favoritas" : $"«{notice.Term}» quitada de favoritas")</span>
+                    <span aria-hidden="true">·</span>
+                    <button type="button" class="link font-semibold" @onclick="UndoAsync" @onmousedown:preventDefault>Deshacer</button>
+                </div>
+            }
+        </div>
+    };
+}

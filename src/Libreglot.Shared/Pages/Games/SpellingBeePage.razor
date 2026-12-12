@@ -2,6 +2,7 @@
 @inject SpellingBeeGame Game
 @inject ReviewService Review
 @inject ISpeechService Speech
+@inject IJSRuntime JS
 
 
 <PageTitle>Spelling Bee · Libreglot</PageTitle>
@@ -61,7 +62,7 @@ else
                 </p>
             }
 
-            <form class="flex w-full max-w-md flex-col gap-3" @onsubmit="() => SubmitAsync(word)">
+            <form class="flex w-full max-w-md xl:max-w-xl flex-col gap-3" @onsubmit="() => SubmitAsync(word)">
                 <input @ref="_input" class="input input-lg w-full text-center font-numeric text-2xl @InputCss" value="@_answer"
                        @oninput="e => _answer = e.Value?.ToString() ?? string.Empty" readonly="@(_result is not null)"
                        placeholder="Escribe la palabra..." aria-label="Tu respuesta"
@@ -87,7 +88,7 @@ else
                         }
                     </div>
                 }
-                <div class="w-full max-w-md space-y-4">
+                <div class="w-full max-w-md xl:max-w-xl space-y-4">
                     <AnswerFeedback Correct="_result.IsCorrect" CorrectAnswer="@word.Term" OnNext="NextAsync" />
                 </div>
             }
@@ -152,9 +153,11 @@ else
         if (_focus)
         {
             _focus = false;
+            // Not on touch-only devices: it would pop up the on-screen keyboard on every word (js/autofocus.js).
             try
             {
-                await _input.FocusAsync();
+                await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/autofocus.js");
+                await module.InvokeVoidAsync("focusAnswer", _input);
             }
             catch (Exception) { }
         }

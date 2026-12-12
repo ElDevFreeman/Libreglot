@@ -176,6 +176,9 @@ namespace Libreglot.Infrastructure.Persistence.Sqlite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long>("LyricsId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<double>("OffsetSeconds")
                         .HasColumnType("REAL");
 

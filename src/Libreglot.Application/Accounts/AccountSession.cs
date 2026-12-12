@@ -105,6 +105,16 @@ public sealed class AccountSession : IDisposable
         Set(new AccountStatus(null, SyncState.Local, null));
     }
 
+    /// <summary>
+    /// Deletes the account and its progress on the server. What is on this device stays, as after signing out; a
+    /// new account would get it.
+    /// </summary>
+    public async Task DeleteAccountAsync(CancellationToken ct = default)
+    {
+        await _api.DeleteAccountAsync(ct);
+        await LogoutAsync();
+    }
+
     /// <summary>Exchanges changes with the server now. Never throws; the outcome is in <see cref="Status"/>.</summary>
     public async Task SyncAsync()
     {

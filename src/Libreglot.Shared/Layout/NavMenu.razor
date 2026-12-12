@@ -1,9 +1,9 @@
 @* On large screens the sidebar can be minimized to an icon rail (SidebarToggle, <html data-sidebar="collapsed">).
    The panel keeps its width and is clipped by the drawer column; app.css fades out the .sidebar-fade parts. *@
-<aside class="sidebar flex min-h-full w-72 flex-col bg-base-100">
+<aside class="sidebar flex min-h-full w-72 max-w-[85vw] flex-col bg-base-100">
     <div class="px-6 py-5">
         <div class="flex items-center justify-between">
-            <a href="" @onclick="OnNavigate" data-tip="Libreglot"><Logo Class="text-2xl" /></a>
+            <a href="" @onclick="LogoClickedAsync" data-tip="Libreglot" class="rounded-field focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Logo Class="text-2xl" /></a>
             <StreakBadge Class="sidebar-fade hidden lg:flex" OnNavigate="OnNavigate" />
         </div>
         <p class="sidebar-fade sidebar-fold text-sm font-light opacity-60">Conocimiento libre para todos los idiomas</p>
@@ -27,6 +27,11 @@
         <li>
             <NavLink href="words" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Palabras nuevas">
                 <PhotoIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.PhotoIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Palabras nuevas</span>
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="dictionary" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Diccionario">
+                <BookmarkSquareIcon class="size-5 shrink-0 in-[.menu-active]:hidden" /><Blazor.Heroicons.Solid.BookmarkSquareIcon class="hidden size-5 shrink-0 in-[.menu-active]:block" /> <span class="sidebar-fade">Diccionario</span>
             </NavLink>
         </li>
         <li>
@@ -61,18 +66,35 @@
         </li>
     </ul>
 
-    <ul class="sidebar-menu menu mt-auto w-full gap-1 px-4 pb-4">
+    <div class="mt-auto flex justify-center px-4 pb-3 pt-4 lg:in-data-[sidebar=collapsed]:justify-start lg:in-data-[sidebar=collapsed]:px-0">
+        <SocialLinks />
+    </div>
+
+    <div class="flex justify-center px-4 pb-1 lg:in-data-[sidebar=collapsed]:justify-start lg:in-data-[sidebar=collapsed]:px-3">
+        <MusicToggle />
+    </div>
+
+    <ul class="sidebar-menu menu w-full gap-1 px-4 pb-4">
         <li>
             <NavLink href="download" ActiveClass="menu-active" @onclick="OnNavigate" data-tip="Descargar">
                 <ArrowDownTrayIcon class="size-5 shrink-0" /> <span class="sidebar-fade">Descargar</span>
             </NavLink>
         </li>
         <AccountMenu OnNavigate="OnNavigate" />
-        <li class="hidden lg:flex"><SidebarToggle /></li>
+        <li class="hidden lg:flex"><SidebarToggle @ref="_toggle" /></li>
     </ul>
 </aside>
 
 @code {
     [Parameter] public Course? Course { get; set; }
     [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private SidebarToggle? _toggle;
+
+    // The logo goes home and, from the icon rail, also opens the full sidebar.
+    private async Task LogoClickedAsync()
+    {
+        if (_toggle is not null) await _toggle.ExpandAsync();
+        await OnNavigate.InvokeAsync();
+    }
 }

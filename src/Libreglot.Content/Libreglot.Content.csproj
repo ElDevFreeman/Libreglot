@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Libreglot.Application.Tests" />
+    <!-- tools/generate-audio reads the lessons' dialogue with the same parser as the app. -->
+    <InternalsVisibleTo Include="GenerateAudio" />
   </ItemGroup>
 
 </Project>

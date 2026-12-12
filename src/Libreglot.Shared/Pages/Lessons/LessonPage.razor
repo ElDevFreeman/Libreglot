@@ -1,7 +1,9 @@
 @page "/lessons/{Slug}"
+@using Libreglot.Application.Audio
 @implements IAsyncDisposable
 @inject LessonService Lessons
 @inject LessonPracticeService Practice
+@inject ICourseCastRepository Casts
 @inject IJSRuntime JS
 
 <PageTitle>@(_detail?.Lesson.Title ?? "Lección") · Libreglot</PageTitle>
@@ -137,7 +139,7 @@ else
                                                 <div class="chat-header text-xs opacity-60">@line.Speaker</div>
                                                 <div class="chat-bubble @(side % 2 == 0 ? "chat-bubble-primary" : "") flex items-center gap-1">
                                                     <span>@((MarkupString)line.Html)</span>
-                                                    <SpeakButton Text="@line.Text" Class="btn-xs -mr-1 shrink-0" />
+                                                    <SpeakButton Text="@line.Text" Line="CourseAudio.ForDialogue(line, _cast)" Class="btn-xs -mr-1 shrink-0" />
                                                 </div>
                                             </div>
                                         }
@@ -265,11 +267,15 @@ else
     private int _quizRound;
     private IJSObjectReference? _module;
     private DotNetObjectReference<LessonPage>? _self;
+    // Who says each dialogue line: its voice (pregenerated audio) and gender (system voice).
+    private CourseCast _cast = CourseCast.Empty;
 
     protected override async Task OnParametersSetAsync()
     {
         _loading = true;
         _detail = await Lessons.GetLessonAsync(Slug);
+        _cast = await Casts.GetAsync(Course.Id);
+        if (_detail is not null) await Lessons.RememberOpenedAsync(Slug);
         _pictures = _detail is null ? new Dictionary<string, LessonPicture>() : await Practice.GetPicturesAsync(_detail.Document);
         _phraseCount = _detail?.Document.Sections.Sum(s => s.Phrases.Count) ?? 0;
         _practicing = null;

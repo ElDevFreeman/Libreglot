@@ -2,17 +2,24 @@
 <html lang="es" data-theme="winter">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Libreglot</title>
     <base href="/" />
     <script>(function () { var d = localStorage.getItem("libreglot.theme.dark"), dark = d === null ? matchMedia("(prefers-color-scheme: dark)").matches : d === "true"; document.documentElement.dataset.theme = dark ? "dracula" : "winter"; if (localStorage.getItem("libreglot.sidebar.collapsed") === "true") document.documentElement.dataset.sidebar = "collapsed"; })();
         // Windows app (Platforms/Windows/WindowsTitleBar.cs): the page also fills the title bar and paints it (.app-titlebar),
         // so the theme change wave covers it too. The window sets libreglotHost before loading and calls this when the height changes.
         window.libreglotTitleBar = function (px) { var r = document.documentElement; r.style.setProperty("--titlebar-h", px + "px"); r.toggleAttribute("data-titlebar", px > 0); };
-        if (window.libreglotHost) window.libreglotTitleBar(window.libreglotHost.titleBarHeight);</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;700&family=Outfit:wght@300;600&family=Space+Grotesk:wght@700&family=Noto+Sans+JP:wght@300;900&family=Noto+Sans:wght@300;900&family=Vazirmatn:wght@300;900&display=swap" rel="stylesheet" />
+        if (window.libreglotHost) window.libreglotTitleBar(window.libreglotHost.titleBarHeight);
+        // Links to other sites (target="_blank": YouTube, sources, legal pages, social links) open in the system browser or
+        // their app, not inside the app's WebView: the click becomes a normal navigation, which MainPage's UrlLoading
+        // handler opens externally. Android's own _blank handling depends on a hit test that misses some taps and Enter.
+        document.addEventListener("click", function (e) {
+            var a = e.target && e.target.closest && e.target.closest("a[target=_blank][href]");
+            if (!a || e.defaultPrevented || e.button !== 0 || !/^https?:$/.test(a.protocol) || a.origin === location.origin) return;
+            e.preventDefault();
+            location.href = a.href;
+        });</script>
+    <link rel="stylesheet" href="_content/Libreglot.Shared/fonts/fonts.css" />
     <link rel="stylesheet" href="_content/Libreglot.Shared/app.css" />
     <link rel="stylesheet" href="Libreglot.styles.css" />
     <link rel="icon" type="image/svg+xml" href="_content/Libreglot.Shared/favicon.svg" />
@@ -41,7 +48,7 @@
     </div>
 
     <style>
-        .app-boot { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; font: 700 1.5rem "Space Grotesk", sans-serif; color: var(--color-base-content, #333); background: var(--color-base-200, #f4f6fb); }
+        .app-boot { display: flex; min-height: 100vh; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; font: 700 1.5rem "Space Grotesk", sans-serif; color: var(--color-base-content, #333); background: var(--color-base-200, #f4f6fb); }
         .app-boot b { color: var(--color-primary, #0b5fff); }
         /* Letters of ten scripts circle the logo while Blazor starts (same as the web's index.html, without progress). */
         .app-boot-orbit { position: relative; width: 11rem; height: 11rem; display: flex; align-items: center; justify-content: center; }

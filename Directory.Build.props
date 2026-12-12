@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Cristopher Freeman</Authors>
+    <Company>Cristopher Freeman</Company>
+    <Product>Libreglot</Product>
+    <Copyright>Copyright (C) 2026 Cristopher Freeman</Copyright>
+    <RepositoryUrl>https://github.com/ElDevFreeman/Libreglot</RepositoryUrl>
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

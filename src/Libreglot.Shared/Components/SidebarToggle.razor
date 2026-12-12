@@ -22,6 +22,14 @@
         StateHasChanged();
     }
 
+    /// <summary>Opens the full sidebar when it is minimized (the logo does this).</summary>
+    public async Task ExpandAsync()
+    {
+        if (!_collapsed) return;
+        await ToggleAsync();
+        StateHasChanged();
+    }
+
     private async Task ToggleAsync()
     {
         _collapsed = !_collapsed;

@@ -40,6 +40,18 @@ public static class ApiEndpoints
             }
         });
 
+        group.MapGet("/lyrics/{id:long}", async (long id, IMusicLookup music, CancellationToken ct) =>
+        {
+            try
+            {
+                return await music.GetLyricsAsync(id, ct) is { } lyrics ? Results.Ok(lyrics) : Results.NotFound();
+            }
+            catch (MusicUnavailableException)
+            {
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+        });
+
         group.MapGet("/youtube/{videoId}", async (string videoId, IMusicLookup music, CancellationToken ct) =>
             IsId(videoId) && await music.GetYouTubeVideoAsync(videoId, ct) is { } video ? Results.Ok(video) : Results.NotFound());
 

@@ -57,7 +57,7 @@ else
 
             @if (_answer is null)
             {
-                <div class="grid w-full max-w-md grid-cols-2 gap-3">
+                <div class="grid w-full max-w-md xl:max-w-xl grid-cols-2 gap-3">
                     <button class="btn btn-success btn-lg" @onclick="() => AnswerAsync(current, true)">
                         <CheckIcon class="size-6" /> Verdadero
                     </button>
@@ -71,7 +71,7 @@ else
             }
             else
             {
-                <div class="w-full max-w-md space-y-4">
+                <div class="w-full max-w-md xl:max-w-xl space-y-4">
                     <AnswerFeedback Correct="TrueOrFalseGame.Check(current, _answer.Value)" CorrectAnswer="@Explanation(current)" OnNext="Next" />
                 </div>
             }

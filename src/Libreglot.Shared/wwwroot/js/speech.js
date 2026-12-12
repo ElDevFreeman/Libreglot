@@ -1,15 +1,44 @@
+import { duck } from "./lofi.js";
 const synth = () => window.speechSynthesis;
 
 // Typical TTS speed at rate 1.0; keep in sync with SpeechTiming (Libreglot.Application).
 const CHARS_PER_SECOND = 14;
 const MAX_ESTIMATE = 0.95;
 
-function pickVoice(locale) {
+// Voice names that tell the gender of the voice (Windows, macOS/iOS, Android, Chrome and Edge voices).
+// Keep in sync with VoiceNames (Libreglot.Application).
+const FEMALE = new Set(("female woman femme femenina mujer zira aria jenny michelle ana sara emma ava libby sonia maisie hazel " +
+  "susan linda heera neerja catherine natasha clara denise eloise julie hortense brigitte vivienne celeste coralie " +
+  "jacqueline josephine yvette amelie audrey aurelie marie samantha victoria karen moira tessa fiona serena allison kate " +
+  "susie veena monica paulina helena laura sabina dalia elvira elena salome jessica nancy amber ashley cora elizabeth flo " +
+  "sandy shelley grandma").split(" "));
+const MALE = new Set(("male man homme masculina hombre david mark guy eric christopher roger steffan brian andrew ryan thomas " +
+  "george james william liam daniel alex fred oliver arthur rishi aaron gordon henri paul claude remy jerome alain " +
+  "nicolas jorge diego raul pablo juan alvaro gerardo jacob davis tony jason brandon eddy reed rocko grandpa albert ralph " +
+  "maurice yves fabrice antoine").split(" "));
+
+export function genderOf(name) {
+  const words = (name ?? "").normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().split(/[^\p{L}]+/u);
+  if (words.some(w => FEMALE.has(w))) return "female";
+  if (words.some(w => MALE.has(w))) return "male";
+  return null;
+}
+
+// Best voice for the locale; with a gender ("female" / "male"), one whose name says it is of that gender, so two
+// characters don't sound the same when there is no recorded audio.
+function pickVoice(locale, gender) {
   const voices = synth().getVoices();
   const lang = locale.split("-")[0].toLowerCase();
-  return voices.find(v => v.lang === locale && v.localService)
-      ?? voices.find(v => v.lang === locale)
-      ?? voices.find(v => v.lang?.toLowerCase().startsWith(lang))
+  const exact = voices.filter(v => v.lang === locale || v.lang?.replace("_", "-") === locale);
+  const sameLanguage = voices.filter(v => v.lang?.toLowerCase().startsWith(lang));
+  if (gender) {
+    const byGender = list => list.find(v => v.localService && genderOf(v.name) === gender) ?? list.find(v => genderOf(v.name) === gender);
+    const match = byGender(exact) ?? byGender(sameLanguage);
+    if (match) return match;
+  }
+  return exact.find(v => v.localService)
+      ?? exact[0]
+      ?? sameLanguage[0]
       ?? null;
 }
 
@@ -48,7 +77,8 @@ function trackProgress(text, rate, progress) {
   };
 }
 
-export function speak(text, locale, rate, progress) {
+// gender: "female", "male" or null (see pickVoice). Without a voice of that gender, the pitch hints at it.
+export function speak(text, locale, rate, progress, gender) {
   if (!("speechSynthesis" in window)) {
     return Promise.reject(new Error("Speech synthesis is not supported in this browser."));
   }
@@ -59,13 +89,18 @@ export function speak(text, locale, rate, progress) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = locale;
     utterance.rate = rate;
-    const voice = pickVoice(locale);
+    const voice = pickVoice(locale, gender);
     if (voice) utterance.voice = voice;
+    const voiceGender = voice ? genderOf(voice.name) : null;
+    if (gender && voiceGender !== gender) utterance.pitch = gender === "female" ? 1.25 : 0.8;
 
     const tracker = trackProgress(text, rate, progress);
+    // The background music (lofi.js) steps back while the voice speaks.
+    const release = duck();
     utterance.onboundary = e => tracker.boundary(e);
-    utterance.onend = () => { tracker.stop(true); resolve(); };
+    utterance.onend = () => { release(); tracker.stop(true); resolve(); };
     utterance.onerror = e => {
+      release();
       const interrupted = e.error === "interrupted" || e.error === "canceled";
       tracker.stop(false);
       interrupted ? resolve() : reject(new Error(e.error));

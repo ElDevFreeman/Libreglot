@@ -78,6 +78,14 @@ public class DictationCheckerTests
     }
 
     [Fact]
+    public void Punctuation_can_be_made_optional_without_ignoring_apostrophes()
+    {
+        Assert.True(_checker.Check("Yes, I like eggs. Do you?", "yes I like eggs do you", ignorePunctuation: true).IsPerfect);
+        Assert.False(_checker.Check("I don't know.", "I dont know", ignorePunctuation: true).IsPerfect);
+        Assert.False(_checker.Check("Yes, I like eggs.", "yes I like eggs").IsPerfect);
+    }
+
+    [Fact]
     public void Empty_answer_scores_zero()
     {
         var result = _checker.Check("Hello there", "");

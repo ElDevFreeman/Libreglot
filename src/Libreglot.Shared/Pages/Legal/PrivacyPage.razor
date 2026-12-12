@@ -1,0 +1,97 @@
+@page "/privacy"
+
+<PageTitle>Privacidad · Libreglot</PageTitle>
+
+<PageHeader Title="Política de privacidad" Subtitle="Qué datos usa Libreglot, dónde se guardan y cómo borrarlos.">
+    <Icon><ShieldCheckIcon class="size-8" /></Icon>
+</PageHeader>
+
+<article class="prose max-w-3xl xl:max-w-5xl prose-headings:font-display">
+    <p><em>Última actualización: @LegalInfo.Updated</em></p>
+
+    <h2>Responsable</h2>
+    <p>
+        Libreglot es un proyecto personal y de código abierto de <strong>@LegalInfo.Owner</strong>. Para cualquier pregunta sobre
+        tus datos, o para ejercer tus derechos, escribe a <a href="mailto:@LegalInfo.Email">@LegalInfo.Email</a>.
+    </p>
+
+    <h2>En resumen</h2>
+    <ul>
+        <li>Libreglot no tiene anuncios, no vende datos y no usa cookies de seguimiento ni herramientas de analítica.</li>
+        <li>Tu progreso se guarda en tu dispositivo. Solo sale de él si creas una cuenta, para sincronizarlo entre tus dispositivos.</li>
+        <li>Algunas funciones usan servicios de terceros (YouTube, LRCLIB, traducción, reconocimiento de voz). Abajo explicamos cuáles y qué reciben.</li>
+    </ul>
+
+    <h2>Datos que se guardan en tu dispositivo</h2>
+    <p>
+        Las rondas que completas, las palabras que repasas, tus preferencias (curso, tema, velocidad de la voz) y tus canciones, con su
+        letra, se guardan en el almacenamiento del navegador (IndexedDB) o en la base de datos local de la app. Puedes borrarlos
+        borrando los datos del sitio en el navegador o desinstalando la app.
+    </p>
+
+    <h2>Datos de la cuenta (opcional)</h2>
+    <p>
+        Sin cuenta, Libreglot funciona por completo y nada de tu progreso sale del dispositivo. Si creas una cuenta, el servidor de
+        Libreglot guarda:
+    </p>
+    <ul>
+        <li>Tu correo electrónico y una versión cifrada (hash) de tu contraseña, o el identificador de tu cuenta de Google si entras con Google.</li>
+        <li>Tu progreso: rondas completadas, repasos, preferencias y la lista de tus canciones (título, artista, video de YouTube,
+            el número de la letra en LRCLIB y tu avance). <strong>Las letras de las canciones nunca se guardan en el servidor</strong>:
+            cada dispositivo las descarga de LRCLIB.</li>
+        <li>Por seguridad, el servidor ve tu dirección IP al conectarte y la usa para limitar los intentos repetidos. No la guarda en tu cuenta.</li>
+    </ul>
+    <p>
+        Usamos estos datos solo para darte el servicio que pediste (iniciar sesión y sincronizar tu progreso). La base legal es la
+        ejecución de ese servicio. Las copias de seguridad del servidor se conservan como máximo 30 días.
+    </p>
+
+    <h2>Borrar tu cuenta</h2>
+    <p>
+        En <a href="account">Cuenta</a>, inicia sesión y elige <strong>Borrar mi cuenta</strong>. Se borran al momento tu cuenta y
+        todo tu progreso del servidor; las copias de seguridad desaparecen en un máximo de 30 días. Lo que hay en tu dispositivo
+        se queda en él. Si no puedes entrar, escríbenos a <a href="mailto:@LegalInfo.Email">@LegalInfo.Email</a> desde el correo
+        de la cuenta y la borramos nosotros.
+    </p>
+
+    <h2>Servicios de terceros</h2>
+    <p>Estas funciones se conectan a otros servicios, que tienen sus propias políticas de privacidad:</p>
+    <ul>
+        <li><strong>YouTube (Google)</strong>: los videos de las canciones se reproducen con el reproductor oficial de YouTube, que
+            recibe tu dirección IP y puede usar cookies. Solo se carga cuando abres una canción.
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de Google</a>.</li>
+        <li><strong>LRCLIB</strong>: al buscar o abrir una canción se pide su letra a <a href="https://lrclib.net" target="_blank" rel="noopener">lrclib.net</a>.
+            Se envía el nombre o el número de la canción.</li>
+        <li><strong>Búsqueda de canciones</strong>: para encontrar videos y nombres de canciones, Libreglot consulta YouTube y
+            Spotify con lo que escribes. En la web, estas consultas pasan por el servidor de Libreglot, así que esos servicios no ven tu IP.</li>
+        <li><strong>MyMemory (Translated)</strong>: al pedir la traducción de una línea de una canción, el texto de esa línea se
+            envía a <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a>.</li>
+        <li><strong>Reconocimiento de voz</strong>: en los ejercicios de hablar, tu voz la procesa el reconocimiento de voz de tu
+            navegador o de tu sistema (por ejemplo Google en Chrome y Android, Apple en Safari, Microsoft en Windows), según sus
+            propias condiciones. Libreglot no graba ni guarda tu voz. Solo se usa el micrófono cuando pulsas el botón para hablar.</li>
+        <li><strong>GitHub</strong>: las apps de Android y Windows consultan GitHub para saber si hay una versión nueva.</li>
+        <li><strong>Cloudflare</strong>: aloja la versión web. Como todo servidor web, ve tu dirección IP al cargar las páginas.</li>
+        <li><strong>Google (inicio de sesión)</strong>: solo si eliges «Continuar con Google». Google nos da tu correo y un identificador.</li>
+    </ul>
+
+    <h2>Tus derechos</h2>
+    <p>
+        Puedes pedir una copia de tus datos, corregirlos, borrarlos u oponerte a su uso escribiendo a
+        <a href="mailto:@LegalInfo.Email">@LegalInfo.Email</a>. Respondemos en un plazo máximo de 30 días. Si crees que no
+        atendimos bien tu solicitud, puedes acudir a la autoridad de protección de datos de tu país.
+    </p>
+
+    <h2>Menores</h2>
+    <p>
+        Libreglot se puede usar sin cuenta a cualquier edad. Para crear una cuenta debes tener al menos 14 años o el permiso de tu
+        madre, padre o tutor.
+    </p>
+
+    <h2>Cambios</h2>
+    <p>
+        Si cambiamos esta política, actualizaremos la fecha de arriba. Si el cambio afecta a cómo usamos los datos de tu cuenta, lo
+        avisaremos en la app antes de aplicarlo.
+    </p>
+
+    <p><a href="terms">Términos de uso</a></p>
+</article>

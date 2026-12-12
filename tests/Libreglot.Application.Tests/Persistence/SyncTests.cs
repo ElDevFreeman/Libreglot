@@ -151,8 +151,47 @@ public abstract class SyncTests : IAsyncLifetime
         Assert.Null(SyncValidation.Validate(new SyncRequest(null, SyncChanges.Empty)));
     }
 
+    [SkippableFact]
+    public async Task The_lyrics_never_leave_the_device()
+    {
+        var song = Song(DateTime.UtcNow);
+        await _phone.Songs.SaveAsync(song);
+        await _phone.SyncAsync();
+        await _laptop.SyncAsync();
+
+        await using (var db = _server.CreateDbContext())
+            Assert.Equal("", Assert.Single(db.Songs).Lyrics);
+        Assert.Equal(song.Lyrics, (await _phone.Songs.GetAsync(song.Id))!.Lyrics);
+        var copy = (await _laptop.Songs.GetAsync(song.Id))!;
+        Assert.Equal("", copy.Lyrics);
+        Assert.Equal(42, copy.LyricsId);
+
+        // Downloaded again on the laptop, they stay there when the phone changes the song.
+        copy.UseLyrics(42, song.Lyrics, song.LineCount);
+        await _laptop.Songs.SaveAsync(copy);
+        song.Advance(1, DateTime.UtcNow);
+        await _phone.Songs.SaveAsync(song);
+        await _phone.SyncAsync();
+        await _laptop.SyncAsync();
+        copy = (await _laptop.Songs.GetAsync(song.Id))!;
+        Assert.Equal(song.Lyrics, copy.Lyrics);
+        Assert.Equal(1, copy.LinesDone);
+    }
+
+    [SkippableFact]
+    public async Task Older_apps_get_no_songs_without_lyrics()
+    {
+        await _phone.Songs.SaveAsync(Song(DateTime.UtcNow));
+        await _phone.SyncAsync();
+
+        var response = await SendAsync(new SyncRequest(null, SyncChanges.Empty), default);
+        Assert.Empty(response.Changes.Songs);
+        response = await SendAsync(new SyncRequest(null, SyncChanges.Empty, SyncRequest.CurrentVersion), default);
+        Assert.Single(response.Changes.Songs);
+    }
+
     private static Song Song(DateTime now) =>
-        new("en-es", "dQw4w9WgXcQ", "Song", "Artist", "[00:01.00] one\n[00:02.00] two", 5, 180, now);
+        new("en-es", "dQw4w9WgXcQ", "Song", "Artist", "[00:01.00] one\n[00:02.00] two", 5, 180, now, lyricsId: 42);
 
     private async Task<SyncResponse> SendAsync(SyncRequest request, CancellationToken ct)
     {

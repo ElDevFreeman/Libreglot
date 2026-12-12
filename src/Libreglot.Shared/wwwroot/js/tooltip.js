@@ -1,6 +1,6 @@
 // daisyUI tooltip for the sidebar icons ([data-tip] inside .sidebar) while it's minimized to an icon rail.
 // The sidebar clips whatever overflows it, so a single tooltip lives on <body> and moves next to the hovered or
-// keyboard-focused item.
+// keyboard-focused item. Items with data-tip-always (the author links) show it in the full sidebar too, above them.
 let tip = null;
 
 function element() {
@@ -18,10 +18,13 @@ const railShown = () =>
 
 function show(target) {
   const text = target.dataset.tip;
-  if (!text || !railShown()) return hide();
+  const rail = railShown();
+  if (!text || (!rail && !target.hasAttribute("data-tip-always"))) return hide();
   const r = target.getBoundingClientRect();
   const t = element();
   t.dataset.tip = text;
+  t.classList.toggle("tooltip-right", rail);
+  t.classList.toggle("tooltip-top", !rail);
   Object.assign(t.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   t.classList.add("tooltip-open");
 }

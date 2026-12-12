@@ -1,19 +1,24 @@
 using System.Collections.Concurrent;
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Audio;
 
 namespace Libreglot.Services;
 
 /// <summary>Native text-to-speech via .NET MAUI Essentials.</summary>
 public sealed class MauiSpeechService : ISpeechService
 {
-    private readonly ConcurrentDictionary<string, Locale?> _locales = new();
+    private readonly ConcurrentDictionary<(string, VoiceGender), Locale?> _locales = new();
     private IEnumerable<Locale>? _available;
 
-    public async Task SpeakAsync(string text, string locale, double rate = 1.0, IProgress<double>? progress = null, CancellationToken ct = default)
+    public async Task SpeakAsync(string text, string locale, double rate = 1.0, IProgress<double>? progress = null,
+        VoiceGender gender = VoiceGender.Unknown, CancellationToken ct = default)
     {
         // MAUI's SpeechOptions has no speech-rate setting, so "slow" mode speaks word by word.
         // Native TTS doesn't report progress either: it's estimated by time, and per word in slow mode.
-        var options = new SpeechOptions { Locale = await FindLocaleAsync(locale) };
+        var voice = await FindLocaleAsync(locale, gender);
+        var options = new SpeechOptions { Locale = voice };
+        // Best effort for the character's gender: a voice whose name says it (Windows, iOS); otherwise the pitch hints at it.
+        if (gender != VoiceGender.Unknown && GenderOf(voice) != gender) options.Pitch = gender == VoiceGender.Female ? 1.25f : 0.8f;
 
         if (rate >= 0.9)
         {
@@ -77,9 +82,14 @@ public sealed class MauiSpeechService : ISpeechService
         progress.Report(to);
     }
 
-    private async Task<Locale?> FindLocaleAsync(string locale)
+    private static VoiceGender GenderOf(Locale? voice) =>
+        voice is null ? VoiceGender.Unknown
+        : VoiceNames.GenderOf(voice.Name) is var byName and not VoiceGender.Unknown ? byName
+        : VoiceNames.GenderOf(voice.Id);
+
+    private async Task<Locale?> FindLocaleAsync(string locale, VoiceGender gender)
     {
-        if (_locales.TryGetValue(locale, out var cached)) return cached;
+        if (_locales.TryGetValue((locale, gender), out var cached)) return cached;
 
         _available ??= (await TextToSpeech.Default.GetLocalesAsync()).ToList();
 
@@ -89,9 +99,14 @@ public sealed class MauiSpeechService : ISpeechService
 
         bool SameLanguage(Locale l) => l.Language.StartsWith(language, StringComparison.OrdinalIgnoreCase);
 
-        var match = _available.FirstOrDefault(l => SameLanguage(l) && string.Equals(l.Country, country, StringComparison.OrdinalIgnoreCase))
+        bool SameCountry(Locale l) => SameLanguage(l) && string.Equals(l.Country, country, StringComparison.OrdinalIgnoreCase);
+
+        var match = (gender == VoiceGender.Unknown ? null
+                        : _available.FirstOrDefault(l => SameCountry(l) && GenderOf(l) == gender)
+                          ?? _available.FirstOrDefault(l => SameLanguage(l) && GenderOf(l) == gender))
+                    ?? _available.FirstOrDefault(SameCountry)
                     ?? _available.FirstOrDefault(SameLanguage);
 
-        return _locales[locale] = match;
+        return _locales[(locale, gender)] = match;
     }
 }

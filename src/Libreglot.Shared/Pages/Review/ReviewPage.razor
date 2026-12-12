@@ -135,14 +135,14 @@ else
                 <div class="flex min-h-20 flex-wrap content-start gap-2 rounded-box border-2 border-dashed p-3 @AnswerCss">
                     @foreach (var tile in _picked)
                     {
-                        <button class="btn btn-primary btn-sm md:btn-md" disabled="@(_checked is not null)" @onclick="() => _picked.Remove(tile)">@tile.Text</button>
+                        <button class="btn btn-primary btn-sm min-h-10 md:btn-md" disabled="@(_checked is not null)" @onclick="() => _picked.Remove(tile)">@tile.Text</button>
                     }
                 </div>
                 <div class="flex flex-wrap justify-center gap-2">
                     @foreach (var tile in puzzle.Tiles)
                     {
                         var used = _picked.Contains(tile);
-                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")"
+                        <button class="btn btn-outline btn-sm min-h-10 md:btn-md @(used ? "invisible" : "")"
                                 disabled="@(used || _checked is not null)" @onclick="() => PickAsync(tile)">@tile.Text</button>
                     }
                 </div>

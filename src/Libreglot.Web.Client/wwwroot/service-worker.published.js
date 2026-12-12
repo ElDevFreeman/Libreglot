@@ -42,8 +42,12 @@ async function onInstall() {
     }));
 }
 
+// Music packs (wwwroot/js/music.js) keep their own cache: it survives updates and is filled only on request.
+const musicCacheName = 'libreglot-music';
+const music = /^_content\/Libreglot\.Shared\/music\/.*\.mp3$/;
+
 async function onActivate() {
-    const keep = new Set([shellCacheName, assetCacheName]);
+    const keep = new Set([shellCacheName, assetCacheName, musicCacheName]);
     await Promise.all((await caches.keys()).filter(k => k.startsWith('libreglot-') && !keep.has(k)).map(k => caches.delete(k)));
     await pruneAssets();
     await self.clients.claim();
@@ -94,6 +98,8 @@ function onFetch(event) {
 
     const asset = assets.get(request.url.split('?')[0].split('#')[0]);
     if (!asset) return null;
+    // Straight to the network: music.js stores the pack itself, so a second copy here would double the space.
+    if (music.test(asset.url)) return null;
     if (settings.test(asset.url)) {
         return (async () => {
             const cache = await caches.open(assetCacheName);
@@ -111,9 +117,32 @@ function onFetch(event) {
     return (async () => {
         const cache = await caches.open(assetCacheName);
         const cached = await cache.match(keyOf(asset));
+        const range = request.headers.get('range');
+        // Safari (and iOS PWAs) asks for audio in byte ranges and refuses a full 200 reply to a range request, so a
+        // cached file answers with just the bytes asked for (206).
+        if (cached && range) return partial(cached, range);
         if (cached) return cached;
         // Range requests (audio seeking) bypass the cache; the full file is cached on a normal request.
-        if (request.headers.has('range')) return fetch(request);
+        if (range) return fetch(request);
         return store(cache, asset, await fetch(request));
     })();
+}
+
+/** The bytes a "Range: bytes=start-end" header asks for, from a full cached response (416 when out of bounds). */
+async function partial(response, range) {
+    const body = await response.arrayBuffer();
+    const size = body.byteLength;
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    let start = match && match[1] !== '' ? Number(match[1]) : NaN;
+    let end = match && match[2] !== '' ? Number(match[2]) : size - 1;
+    if (match && match[1] === '' && match[2] !== '') { start = Math.max(0, size - Number(match[2])); end = size - 1; }
+    if (!match || isNaN(start) || start >= size || start > end) {
+        return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    }
+    end = Math.min(end, size - 1);
+    const headers = new Headers(response.headers);
+    headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+    headers.set('Content-Length', String(end - start + 1));
+    headers.set('Accept-Ranges', 'bytes');
+    return new Response(body.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers });
 }

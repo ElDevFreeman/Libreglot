@@ -1,0 +1,24 @@
+# Feature: B2 content for en-es
+B2 syllabus (80 units) plus sourcing tools for free, license-compatible content (Tatoeba sentences, Common Voice, VOA).
+Branch: feat/b2-content (from feat/dictionary); unrelated uncommitted edits (DictationPage.razor, MemoryMatchPage.razor, audio.js) are the user's; never stage or commit them.
+
+## Specs
+- S1: "el temario lo quiero de 80 lecciones, quiero que uses temarios publicos solo para saber el orden de los temas y que informacion usar, despues crearas los temas en base a eso" — `docs/syllabus/en-es-b2.md`: 80 units, each with theme, grammar, vocabulary and story situation; public syllabi (British Council–EAQUALS Core Inventory B2, CEFR Companion Volume) only for order/coverage.
+- S2: "entonces el vocabulario es exclusivo?" — each unit's vocabulary column is unique across B2 units and does not repeat any word already assigned to an A1/A2/B1 unit in `src/Libreglot.Content/Courses/en-es/vocabulary.json`.
+- S3: "Tatoeba como fuente de frases ... Conviene un script que filtre las frases por longitud y por el vocabulario de cada unidad. Las frases importadas tienen que llevar crédito (CC BY)." — a tool under `tools/tatoeba-sentences/` that, from Tatoeba per-language exports, outputs en–es pairs for each B2 unit filtered by length and by that unit's vocabulary, each pair carrying Tatoeba sentence IDs, author usernames and license for attribution.
+- S4: "agrega mas frases Unidades con pocas frases: las 33, 36 y 78 tienen 1 sola, y las 18, 19, 47, 53 y 56 tienen 2. Hay que agregar palabras más comunes o subir el máximo de palabras por frase."
+- S5: "tambien termina el siguiente paso y haz una nueva branch" — next step = pass the units to lessons.json and write the first block-1 lessons with curated Tatoeba sentences, on a new branch.
+
+## Tasks
+- T1 [S1] Write the B2 syllabus. route: inline. commit: pending (not committed)
+- T2 [S2] Make vocabulary exclusive and verify with a script against vocabulary.json (289 items, 0 repeats). route: inline. commit: pending
+- T3 [S3] Tatoeba filter tool + README + tests. route: worker; 16 tests green, real run 778 pairs (reviews 0; units 33,36,78 have 1). commit: pending
+- T4 [S4] Thin units: add exclusive vocabulary to units 3,8,11,18,19,28,33,36,47,53,56,67,78; default --max-words 16. route: inline; 327 items 0 repeats; 927 pairs, every content unit >=5 (18/19/33/36/47/53/56/78 now 15,15,7,15,15,7,15,15). commit: b8883ac
+- T5 [S5] Block 1 (units 1-10): lessons.json entries + lesson markdown + sentences/dictation/vocabulary with curated Tatoeba pairs credited; new speakers in course.json and voices. route: worker. ; 478 passed, 0 failed, 18 skipped. commit: "feat(content): add B2 block 1 lessons" (slice: ~1.9k lines of content data for one block)
+
+## Log
+- L1: "prosigue con Temario B2 primero (lo más importante). Unas 40 unidades armadas a partir de los descriptores B2 del CEFR Companion Volume y del vocabulario NGSL/NAWL. Para cada unidad: tema, gramática, vocabulario y la situación de la historia. Con eso decidís todo lo demás. Tatoeba como fuente de frases. Es la fuente que más rinde porque trae pares en/fr/es ya traducidos, y sirve directo para los ejercicios de traducción y orden de palabras. Conviene un script que filtre las frases por longitud y por el vocabulario de cada unidad. Las frases importadas tienen que llevar crédito (CC BY). Common Voice para los dictados. Agrega audio real con distintos acentos, y es CC0, así que no exige atribución. VOA Learning English para las lecturas de B2. Es dominio público, viene con audio y tiene el nivel justo. Adaptalo, pero no lo copies entero. C1 después. Ahí sí entran Wikinews, Gutenberg y OpenStax, cuando haga falta texto auténtico y denso. Hoy no es la prioridad.  pero el temario lo quiero de 80 lecciones, quiero que uses temarios publicos solo para saber el orden de los temas y que informacion usar, despues crearas los temas en base a eso"
+- L2: "prosigue, entonces el vocabulario es exclusivo?"
+- L3: NGSL/NAWL official lists not downloaded; NAWL site shows no license — vocabulary not yet cross-checked against them.
+- L4: "agrega mas frases Unidades con pocas frases: las 33, 36 y 78 tienen 1 sola, y las 18, 19, 47, 53 y 56 tienen 2. Hay que agregar palabras más comunes o subir el máximo de palabras por frase., tambien termina el siguiente paso y haz una nueva branch"
+- L5: lessons.json entries require a non-empty markdown file (ContentFilesTests), so only written units get entries; B2 units 1-10 first.

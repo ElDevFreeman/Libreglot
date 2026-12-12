@@ -34,8 +34,10 @@ else if (_finished)
 else
 {
     <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div class="mx-auto w-full max-w-md shrink-0">
-            <div class="grid select-none gap-0.5 rounded-box bg-base-100 p-2 shadow" style="grid-template-columns: repeat(@_puzzle.Size, minmax(0, 1fr));"
+        <div class="mx-auto w-full max-w-md xl:max-w-xl shrink-0">
+            @* 2.5rem cells where they fit; on narrow phones they shrink down to 2rem, then the grid scrolls sideways. *@
+            <div class="overflow-x-auto rounded-box">
+            <div class="mx-auto grid w-fit select-none gap-0.5 rounded-box bg-base-100 p-2 shadow" style="grid-template-columns: repeat(@_puzzle.Size, minmax(2rem, 2.5rem));"
                  role="grid" aria-label="Sopa de letras">
                 @for (var r = 0; r < _puzzle.Size; r++)
                 {
@@ -47,6 +49,7 @@ else
                         </button>
                     }
                 }
+            </div>
             </div>
             <p class="mt-2 text-center text-sm font-light opacity-70" aria-live="polite">
                 @if (_wrong)
@@ -138,7 +141,7 @@ else
 
     private string CellCss(GridCell cell)
     {
-        var css = "flex aspect-square items-center justify-center rounded font-numeric text-base font-semibold uppercase transition sm:text-lg ";
+        var css = "flex aspect-square touch-manipulation items-center justify-center rounded font-numeric text-base font-semibold uppercase transition sm:text-lg ";
         if (_first == cell) return css + "bg-primary text-primary-content scale-110";
 
         for (var i = _puzzle!.Words.Count - 1; i >= 0; i--)

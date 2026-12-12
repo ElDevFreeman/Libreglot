@@ -1,0 +1,99 @@
+@using System.Net.Http.Json
+@using System.Text.Json.Serialization
+@* The author's links, under the menu: a "Star on GitHub" tab (the repository) on top of a panel with the profiles,
+   like a folder tab; the repository is a star. In the minimized sidebar (<html data-sidebar="collapsed">) they become
+   plain menu items, the same size as the sections above.
+   Hovering an icon shows whose profile it is (data-tip, js/tooltip.js). Profile icons: Lucide (ISC license). *@
+<div class="@($"social-links flex w-full flex-col items-center {Class}")">
+    @* From Uiverse.io by elijahgummer (the tab) - https://uiverse.io/elijahgummer/bright-chicken-11
+       MIT License, Copyright (c) elijahgummer (Elijah W Gummer) *@
+    <a href="@Repository" target="_blank" rel="noopener noreferrer" aria-label="Dale una estrella a Libreglot en GitHub"
+       data-tip="Libreglot en GitHub" data-tip-always
+       class="social-star group relative z-10 -mb-px flex h-[2.0625rem] max-w-52 items-center justify-center gap-2 overflow-hidden whitespace-pre rounded-t-box border border-b-0 border-base-content/10 bg-base-200 px-4 py-2 text-sm font-medium text-base-content shadow transition-all duration-300 ease-out hover:text-primary hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-base-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
+        <span class="absolute right-0 -mt-12 h-32 w-8 translate-x-12 rotate-12 bg-primary opacity-10 transition-all duration-1000 ease-out group-hover:-translate-x-40" aria-hidden="true"></span>
+        <StarIcon class="size-5 shrink-0 transition-all duration-300 group-hover:fill-warning group-hover:text-warning" />
+        <span class="social-label">Star on GitHub</span>
+        @if (_stars is { } stars)
+        {
+            <span class="social-label inline-block font-display font-medium tabular-nums tracking-wider" title="@($"{stars:N0} estrellas")">@Compact(stars)</span>
+        }
+    </a>
+
+    <div class="social-panel flex w-full items-center justify-center gap-1 rounded-box border border-base-content/10 bg-base-200 p-1">
+        @foreach (var link in Links)
+        {
+            <a href="@link.Url" target="_blank" rel="noopener noreferrer" aria-label="@($"{link.Platform}: {link.Owner}")"
+               data-tip="@link.Owner" data-tip-always
+               class="btn btn-ghost btn-sm h-[2.0625rem] min-h-0 w-12 rounded-field px-0 text-base-content/70 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:text-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                     class="size-5" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    @((MarkupString)link.Icon)
+                </svg>
+            </a>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+
+    private const string Repository = "https://github.com/ElDevFreeman/Libreglot";
+    private static int? _stars;
+
+    // 950 -> "950", 1234 -> "1.2k", 15300 -> "15k", 2500000 -> "2.5M": short enough for the tab.
+    private static string Compact(int n) => n switch
+    {
+        < 1_000 => n.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        < 1_000_000 => Short(n / 1_000d) + "k",
+        _ => Short(n / 1_000_000d) + "M"
+    };
+
+    private static string Short(double v) =>
+        (v < 10 ? Math.Floor(v * 10) / 10 : Math.Floor(v)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    private static Task? _loading;
+
+    private static readonly HttpClient GitHubApi = CreateClient();
+
+    // GitHub's public API rejects requests without a User-Agent; browsers send their own (and don't allow setting it).
+    private static HttpClient CreateClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        if (!OperatingSystem.IsBrowser()) client.DefaultRequestHeaders.UserAgent.ParseAdd("Libreglot");
+        return client;
+    }
+
+    // The star count comes from GitHub's public API, once per run; offline (or over its rate limit) it's left out.
+    protected override async Task OnInitializedAsync()
+    {
+        _loading ??= LoadStarsAsync();
+        await _loading;
+    }
+
+    private static async Task LoadStarsAsync()
+    {
+        try
+        {
+            var repo = await GitHubApi.GetFromJsonAsync<RepoInfo>("https://api.github.com/repos/ElDevFreeman/Libreglot");
+            _stars = repo?.StargazersCount;
+        }
+        catch (Exception)
+        {
+            _stars = null;
+        }
+    }
+
+    private sealed record RepoInfo([property: JsonPropertyName("stargazers_count")] int StargazersCount);
+
+    private sealed record SocialLink(string Platform, string Owner, string Url, string Icon);
+
+    private static readonly SocialLink[] Links =
+    [
+        new("GitHub", "Cristopher Freeman", "https://github.com/ElDevFreeman",
+            """<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>"""),
+        new("Instagram", "@TuCompaFreeman", "https://www.instagram.com/tucompafreeman/",
+            """<rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>"""),
+        new("LinkedIn", "Cristopher Freeman", "https://www.linkedin.com/in/cristopher-freeman-337995298/",
+            """<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/>"""),
+    ];
+
+}

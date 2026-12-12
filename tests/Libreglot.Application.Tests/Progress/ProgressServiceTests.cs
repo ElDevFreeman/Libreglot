@@ -56,6 +56,58 @@ public class ProgressServiceTests
     }
 
     [Fact]
+    public async Task Activities_are_ordered_played_first_by_xp_then_unplayed_in_catalog_order()
+    {
+        var repo = new FakeRepository();
+        var service = new ProgressService(repo, TestCourses.Service(), new FixedTime(Noon));
+
+        await service.RecordAsync(PracticeActivity.Dictation, 3, 5);
+        await service.RecordAsync(PracticeActivity.Crossword, 10, 10);
+
+        var summary = await service.GetSummaryAsync();
+
+        Assert.Equal(Enum.GetValues<PracticeActivity>().Length, summary.ByActivity.Count);
+        Assert.Equal([PracticeActivity.Crossword, PracticeActivity.Dictation], summary.ByActivity.Take(2).Select(a => a.Activity));
+        var unplayed = summary.ByActivity.Skip(2).Select(a => a.Activity).ToList();
+        Assert.Equal(Enum.GetValues<PracticeActivity>().Where(a => a is not (PracticeActivity.Crossword or PracticeActivity.Dictation)), unplayed);
+        Assert.All(summary.ByActivity.Skip(2), a => Assert.Equal(0, a.Sessions));
+        Assert.Equal(2, summary.PlayedActivities);
+    }
+
+    [Fact]
+    public async Task Week_totals_sum_xp_count_active_days_and_pick_best_day()
+    {
+        var repo = new FakeRepository();
+        repo.Items.Add(new PracticeSession("en-es", PracticeActivity.Dictation, 3, 5, Noon.AddDays(-8).UtcDateTime));
+        repo.Items.Add(new PracticeSession("en-es", PracticeActivity.Dictation, 10, 10, Noon.AddDays(-3).UtcDateTime));
+        repo.Items.Add(new PracticeSession("en-es", PracticeActivity.Dictation, 3, 5, Noon.UtcDateTime));
+        var service = new ProgressService(repo, TestCourses.Service(), new FixedTime(Noon));
+
+        var summary = await service.GetSummaryAsync();
+        var olderXp = repo.Items[0].XpEarned;
+        var bestXp = repo.Items[1].XpEarned;
+        var todayXp = repo.Items[2].XpEarned;
+
+        Assert.Equal(bestXp + todayXp, summary.WeekXp);
+        Assert.Equal(summary.TotalXp - olderXp, summary.WeekXp);
+        Assert.Equal(2, summary.ActiveDaysThisWeek);
+        Assert.Equal(new DailyXp(DateOnly.FromDateTime(Noon.AddDays(-3).UtcDateTime), bestXp), summary.BestDay);
+    }
+
+    [Fact]
+    public async Task Week_without_practice_has_no_best_day()
+    {
+        var service = new ProgressService(new FakeRepository(), TestCourses.Service(), new FixedTime(Noon));
+
+        var summary = await service.GetSummaryAsync();
+
+        Assert.Equal(0, summary.WeekXp);
+        Assert.Equal(0, summary.ActiveDaysThisWeek);
+        Assert.Null(summary.BestDay);
+        Assert.Equal(0, summary.PlayedActivities);
+    }
+
+    [Fact]
     public async Task Progress_is_tracked_per_course()
     {
         var repo = new FakeRepository();

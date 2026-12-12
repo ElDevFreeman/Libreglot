@@ -30,10 +30,6 @@ public sealed class SoundEffects(IJSRuntime js) : IAsyncDisposable
         }
     }
 
-    public async Task<bool> IsEnabledAsync() => await (await ModuleAsync()).InvokeAsync<bool>("isEnabled");
-
-    public async Task SetEnabledAsync(bool enabled) => await (await ModuleAsync()).InvokeVoidAsync("setEnabled", enabled);
-
     private async Task<IJSObjectReference> ModuleAsync() =>
         _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/sounds.js");
 

@@ -13,7 +13,17 @@ namespace Libreglot.Application.Sync;
 
 /// <param name="Since">Cursor returned by the previous sync; null on the first one (everything is returned).</param>
 /// <param name="Changes">What changed on the device since its last successful push.</param>
-public sealed record SyncRequest(DateTime? Since, SyncChanges Changes);
+/// <param name="Version">What the device understands; older apps don't send it (0).</param>
+public sealed record SyncRequest(DateTime? Since, SyncChanges Changes, int Version = 0)
+{
+    /// <summary>
+    /// 1: songs travel without their lyrics (only the LRCLIB id). Older apps expect the lyrics in every song, so
+    /// they get no songs from the server.
+    /// </summary>
+    public const int LyricsOnDevices = 1;
+
+    public const int CurrentVersion = LyricsOnDevices;
+}
 
 /// <param name="Cursor">Send it back as <see cref="SyncRequest.Since"/> next time.</param>
 /// <param name="Changes">What changed on the server since <see cref="SyncRequest.Since"/> (may echo the device's own).</param>
@@ -44,8 +54,9 @@ public sealed record ReviewChange(
     [property: JsonConverter(typeof(JsonStringEnumConverter<ReviewKind>))] ReviewKind Kind, string Key, int Repetitions, int IntervalDays, double Ease, int Lapses,
     DateTime DueAtUtc, DateTime? LastReviewedAtUtc, DateTime UpdatedAtUtc);
 
+/// <param name="LyricsId">The lyrics' id on LRCLIB (0: unknown). The lyrics themselves never leave the device.</param>
 public sealed record SongChange(
-    Guid Id, string CourseId, string VideoId, string Title, string Artist, string Lyrics, int LineCount,
+    Guid Id, string CourseId, string VideoId, string Title, string Artist, long LyricsId, int LineCount,
     double DurationSeconds, double OffsetSeconds, int LinesDone, int TimesCompleted, DateTime AddedAtUtc,
     DateTime? LastPracticedAtUtc, bool Deleted, DateTime UpdatedAtUtc, string? LineScores = null, int? BestScore = null)
 {
@@ -83,7 +94,7 @@ public static class SyncValidation
         {
             if (!Text(s.CourseId, 16) || !Text(s.VideoId, 16) || !Text(s.Title, 256) || (s.Artist?.Length ?? 257) > 256)
                 return "song: bad course, video, title or artist";
-            if (string.IsNullOrEmpty(s.Lyrics) || s.Lyrics.Length > 100_000) return "song: bad lyrics";
+            if (s.LyricsId < 0) return "song: bad lyrics id";
             if (s.LineCount <= 0 || s.LinesDone < 0 || s.TimesCompleted < 0 || !double.IsFinite(s.DurationSeconds)
                 || !double.IsFinite(s.OffsetSeconds)) return "song: bad progress";
             if (s.LineScores.Length > 8 * s.LineCount || s.BestScore is < 0 or > 100) return "song: bad score";

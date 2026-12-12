@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Libreglot.Application\Libreglot.Application.csproj" />
+    <ProjectReference Include="..\..\src\Libreglot.Content\Libreglot.Content.csproj" />
   </ItemGroup>
 
   <ItemGroup>

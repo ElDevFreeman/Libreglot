@@ -14,6 +14,23 @@
         <a href="songs" class="btn btn-sm">Ver mis canciones</a>
     </div>
 }
+else if (_song is not null && _lines.Count == 0)
+{
+    @if (_lyricsProblem is null)
+    {
+        <div role="status" class="alert"><span class="loading loading-spinner loading-sm"></span> Descargando la letra de «@_song.Title» desde LRCLIB…</div>
+    }
+    else
+    {
+        <div role="alert" class="alert alert-warning">
+            <ExclamationTriangleIcon class="size-5" /> @_lyricsProblem
+            <div class="flex gap-2">
+                <button class="btn btn-sm" @onclick="LoadAsync"><ArrowPathIcon class="size-4" /> Reintentar</button>
+                <a href="songs" class="btn btn-sm btn-ghost">Ver mis canciones</a>
+            </div>
+        </div>
+    }
+}
 else if (_song is not null)
 {
     <div class="mb-4 flex flex-wrap items-end gap-x-4 gap-y-3">
@@ -69,7 +86,12 @@ else if (_song is not null)
             {
                 <div role="alert" class="alert alert-warning mt-2 text-sm">
                     <ExclamationTriangleIcon class="size-5" /> @_playerError
-                    <button class="btn btn-sm btn-ghost ml-auto" @onclick="ReloadVideoAsync" disabled="@_reloading">
+                    @if (_blockedVideo is not null)
+                    {
+                        @* The app's web view opens other sites outside it: in the YouTube app or the browser. *@
+                        <a class="btn btn-sm btn-ghost ml-auto" href="https://www.youtube.com/watch?v=@_blockedVideo" target="_blank" rel="noopener">Ver en YouTube</a>
+                    }
+                    <button class="btn btn-sm btn-ghost @(_blockedVideo is null ? "ml-auto" : "")" @onclick="ReloadVideoAsync" disabled="@_reloading">
                         @if (_reloading)
                         {
                             <span class="loading loading-spinner loading-xs"></span>
@@ -173,7 +195,7 @@ else if (_song is not null)
                     <form @onsubmit="ChangeVideoAsync" @onsubmit:preventDefault>
                         <span class="mb-1 block font-light opacity-70">¿El video no se reproduce o es otra versión? Pega otro enlace de YouTube.</span>
                         <div class="join w-full">
-                            <input class="input input-sm join-item w-full" placeholder="https://youtu.be/…" @bind="_newVideo" @bind:event="oninput" />
+                            <input class="input input-sm join-item w-full" type="url" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/…" @bind="_newVideo" @bind:event="oninput" />
                             <button type="submit" class="btn btn-sm join-item" disabled="@string.IsNullOrWhiteSpace(_newVideo)">Cambiar</button>
                         </div>
                         @if (_videoProblem is not null)
@@ -209,7 +231,7 @@ else if (_song is not null)
                         </div>
                         <p class="text-sm font-light opacity-60">Escucha la canción completa y canta. Toca una línea para ir a ella.</p>
 
-                        <div @ref="_karaokeBox" class="karaoke-box relative flex max-h-[60vh] flex-col gap-3 overflow-y-auto pt-6 pb-[20vh] pr-2" lang="@Course.Target.Code">
+                        <div @ref="_karaokeBox" class="karaoke-box relative flex max-h-[60dvh] flex-col gap-3 overflow-y-auto pt-6 pb-[20dvh] pr-2" lang="@Course.Target.Code">
                             @foreach (var line in _lines)
                             {
                                 var i = line.Index;
@@ -282,7 +304,8 @@ else if (_song is not null)
             }
             else if (_exercise is { } exercise)
             {
-                <div class="card bg-base-100 shadow">
+                @* data-swipe-lines: on phones a swipe left or right moves to the next or previous line (js/song-keys.js). *@
+                <div class="card bg-base-100 shadow" data-swipe-lines>
                     <div class="card-body gap-3 p-4 md:gap-4 md:p-6">
                         @* Status in one row: the line (with skip buttons), the pass score and its progress, the trophy, the kind. *@
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -443,7 +466,7 @@ else if (_song is not null)
                                     }
                                     @foreach (var tile in _ordered)
                                     {
-                                        <button class="btn btn-primary btn-sm md:btn-md" data-tile="@tile" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
+                                        <button class="btn btn-primary btn-sm min-h-10 md:btn-md" data-tile="@tile" disabled="@_checked" @onclick="() => UnorderAsync(tile)">@exercise.Options[tile]</button>
                                     }
                                 </div>
                                 <div class="flex flex-wrap justify-center gap-2" lang="@Course.Target.Code">
@@ -451,7 +474,7 @@ else if (_song is not null)
                                     {
                                         var tile = t;
                                         var used = _ordered.Contains(tile);
-                                        <button class="btn btn-outline btn-sm md:btn-md @(used ? "invisible" : "")" data-tile="@(used ? null : tile)" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
+                                        <button class="btn btn-outline btn-sm min-h-10 md:btn-md @(used ? "invisible" : "")" data-tile="@(used ? null : tile)" disabled="@(used || _checked)" @onclick="() => OrderAsync(exercise, tile)">@exercise.Options[tile]</button>
                                     }
                                 </div>
                                 </div>
@@ -484,9 +507,61 @@ else if (_song is not null)
                                     }
                                 </div>
                                 <button class="btn btn-outline flex-1 sm:flex-none" @onclick="() => PlayLineAsync(1.0)"><ArrowPathIcon class="size-5" /> Oír otra vez</button>
-                                <button class="btn btn-primary flex-1 sm:flex-none" data-autofocus @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /></button>
+                                <button class="btn btn-primary flex-1 sm:flex-none" data-autofocus @onclick="NextAsync">Siguiente <ArrowRightIcon class="size-5" /> <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Enter</kbd></button>
                             </div>
                         }
+
+                        @* Phones and tablets: the actions at thumb's reach, stuck to the bottom of the screen. *@
+                        @if (!_checked)
+                        {
+                            <p class="text-center text-xs font-light opacity-60 pointer-fine:md:hidden">Desliza la tarjeta a los lados para cambiar de línea.</p>
+                            <div class="sticky bottom-0 z-10 -mx-4 -mb-4 md:-mx-6 md:-mb-6 order-last grid grid-cols-4 gap-2 rounded-b-box border-t border-base-300 bg-base-100 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pointer-fine:md:hidden" aria-label="Acciones">
+                                <button class="@TouchButton("btn-primary")" @onclick="() => _playing ? PauseAsync() : PlayLineAsync(1.0)" disabled="@(!_ready)">
+                                    @if (_playing)
+                                    {
+                                        <PauseIcon class="size-6" /> <span>Pausa</span>
+                                    }
+                                    else
+                                    {
+                                        <PlayIcon class="size-6" /> <span>Escuchar</span>
+                                    }
+                                </button>
+                                <button class="@TouchButton("btn-outline")" @onclick="() => PlayLineAsync(0.75)" disabled="@(!_ready)"><BackwardIcon class="size-6" /> <span>Lento</span></button>
+                                <button class="@TouchButton("btn-ghost")" @onclick="() => _hint = true" disabled="@(_hint || exercise.Kind != SongExerciseKind.WriteLine)"
+                                        @onpointerdown:preventDefault @onmousedown:preventDefault><LightBulbIcon class="size-6" /> <span>Pista</span></button>
+                                <button class="@TouchButton("btn-ghost")" @onclick="() => GoToAsync(_index + 1)" disabled="@(_index >= _lines.Count - 1)"><ForwardIcon class="size-6" /> <span>Saltar</span></button>
+                            </div>
+                        }
+
+                        @* Computers: the keyboard shortcuts of js/song-keys.js. *@
+                        <div class="hidden flex-wrap justify-center gap-x-5 gap-y-2 border-t border-base-300 pt-3 text-sm font-light pointer-fine:md:flex" aria-label="Atajos de teclado">
+                            <span><kbd class="kbd kbd-sm">Ctrl</kbd> Escuchar línea</span>
+                            <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Shift</kbd> Más lento</span>
+                            <span><kbd class="kbd kbd-sm">Esc</kbd> Pausa</span>
+                            <span><kbd class="kbd kbd-sm">Alt</kbd> + <kbd class="kbd kbd-sm">←</kbd> / <kbd class="kbd kbd-sm">→</kbd> Línea anterior / siguiente</span>
+                            @if (!_checked)
+                            {
+                                @switch (exercise.Kind)
+                                {
+                                    case SongExerciseKind.ChooseWord:
+                                        <span><kbd class="kbd kbd-sm">1</kbd>–<kbd class="kbd kbd-sm">@exercise.Options.Count</kbd> Elegir opción</span>
+                                        break;
+                                    case SongExerciseKind.WriteLine:
+                                        <span><kbd class="kbd kbd-sm">Enter</kbd> Comprobar</span>
+                                        <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Espacio</kbd> Pista</span>
+                                        break;
+                                    default:
+                                        <span><kbd class="kbd kbd-sm">Enter</kbd> Comprobar</span>
+                                        break;
+                                }
+                            }
+                            else
+                            {
+                                <span><kbd class="kbd kbd-sm">Enter</kbd> / <kbd class="kbd kbd-sm">Espacio</kbd> Siguiente</span>
+                                <span><kbd class="kbd kbd-sm">R</kbd> Oír otra vez</span>
+                            }
+                            <span><kbd class="kbd kbd-sm">V</kbd> @(_videoHidden ? "Mostrar" : "Ocultar") video</span>
+                        </div>
                     </div>
                 </div>
 
@@ -501,6 +576,7 @@ else if (_song is not null)
     <p class="mt-6 text-xs font-light opacity-50">
         Letra: <a class="link" href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>. Video: YouTube.
         La canción pertenece a sus autores; Libreglot solo la reproduce desde YouTube.
+        ¿Eres titular de los derechos? <a class="link" href="terms#copyright">Pide que la retiremos</a>.
     </p>
 }
 
@@ -514,6 +590,7 @@ else if (_song is not null)
     private Song? _song;
     private bool _loaded;
     private IReadOnlyList<LyricLine> _lines = [];
+    private string? _lyricsProblem;
     private int _index;
     private SongExercise? _exercise;
     private SongMode Mode { get; set; } = SongMode.Varied;
@@ -544,6 +621,7 @@ else if (_song is not null)
     private ElementReference? _firstInput;
     private IJSObjectReference? _module;
     private IJSObjectReference? _tiles;
+    private IJSObjectReference? _keys;
     private DotNetObjectReference<SongPage>? _callbacks;
     private string? _playerVideo;
     private string? _candidate;
@@ -556,6 +634,8 @@ else if (_song is not null)
     private bool _videoHidden;
     private bool _reloading;
     private string? _playerError;
+    // The video that can't play in the app, to watch it on YouTube instead.
+    private string? _blockedVideo;
     private string _newVideo = "";
     private string? _videoProblem;
 
@@ -565,11 +645,32 @@ else if (_song is not null)
 
     private string Offset => (_song?.OffsetSeconds ?? 0).ToString("+0.0;-0.0;0", System.Globalization.CultureInfo.GetCultureInfo("es")) + " s";
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
+        _lines = [];
+        _lyricsProblem = null;
         _song = await Songs.GetAsync(Id);
         _loaded = true;
         if (_song is null) return;
+        // A song added on another device arrives without its lyrics: they are downloaded once and kept here.
+        if (SongService.Lines(_song).Count == 0)
+        {
+            StateHasChanged();
+            try
+            {
+                if (!await Songs.EnsureLyricsAsync(_song))
+                    _lyricsProblem = "LRCLIB ya no tiene la letra de esta canción. Puedes borrarla y buscarla de nuevo.";
+            }
+            catch (MusicUnavailableException e)
+            {
+                _lyricsProblem = e.Offline
+                    ? "Esta canción se añadió en otro dispositivo y su letra aún no está en este. Conéctate a internet para descargarla."
+                    : "LRCLIB tardó demasiado en responder. Vuelve a intentarlo en un momento.";
+            }
+            if (_lyricsProblem is not null) return;
+        }
         _lines = SongService.Lines(_song);
         _index = Math.Min(_song.LinesDone, _lines.Count - 1);
         NewExercise();
@@ -577,13 +678,15 @@ else if (_song is not null)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_song is not null && _tiles is null)
+        if (_song is not null && _lines.Count > 0 && _tiles is null)
         {
             try
             {
                 _callbacks ??= DotNetObjectReference.Create(this);
                 _tiles = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/tiles.js");
                 await _tiles.InvokeVoidAsync("init", _callbacks);
+                _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/song-keys.js");
+                await _keys.InvokeVoidAsync("listen", _callbacks);
             }
             catch (JSException) { }
         }
@@ -594,11 +697,12 @@ else if (_song is not null)
         }
 
         var wanted = _candidate ?? _song?.VideoId;
-        if (_song is not null && wanted is not null && _playerVideo != wanted)
+        if (_song is not null && _lines.Count > 0 && wanted is not null && _playerVideo != wanted)
         {
             _playerVideo = wanted;
             _ready = false;
             _playerError = null;
+            _blockedVideo = null;
             try
             {
                 _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/youtube.js");
@@ -619,10 +723,12 @@ else if (_song is not null)
     public async Task OnPlayerError(int code)
     {
         _ready = false;
-        // 101/150: embedding disabled (usual for official videos); 100: removed; 5: can't play in HTML5.
-        if (code is 100 or 101 or 150 or 5 && _song is not null && await TryNextVideoAsync()) return;
+        // 101/150: embedding disabled (usual for official videos); 152/153: YouTube refused the page embedding it;
+        // 100: removed; 5: can't play in HTML5.
+        if (code is 100 or 101 or 150 or 152 or 153 or 5 && _song is not null && await TryNextVideoAsync()) return;
         _searchingVideo = false;
-        _playerError = code is 101 or 150
+        _blockedVideo = code is 101 or 150 or 152 or 153 ? _song?.VideoId : null;
+        _playerError = code is 101 or 150 or 152 or 153
             ? "El dueño de este video no permite verlo fuera de YouTube. Pega otro enlace en Ajustes."
             : "YouTube no pudo reproducir este video. Prueba con otro enlace en Ajustes.";
         await InvokeAsync(StateHasChanged);
@@ -971,6 +1077,7 @@ else if (_song is not null)
         if (videoId is null) return;
         _reloading = true;
         _playerError = null;
+        _blockedVideo = null;
         _ready = false;
         try
         {
@@ -1032,6 +1139,64 @@ else if (_song is not null)
         }
     };
 
+    private static string TouchButton(string color) =>
+        $"btn {color} h-auto min-h-11 flex-col gap-0.5 px-1 py-1 text-xs leading-tight";
+
+    /// <summary>Keyboard and touch shortcuts of js/song-keys.js; the ones that don't apply right now are ignored.</summary>
+    [JSInvokable]
+    public async Task OnKey(string action)
+    {
+        if (_song is null || _karaoke || _finished || _exercise is not { } exercise || _index >= _lines.Count) return;
+
+        switch (action)
+        {
+            case "play":
+                await (_playing ? PauseAsync() : PlayLineAsync(1.0));
+                return;
+            case "slow":
+                await PlayLineAsync(0.75);
+                return;
+            case "pause" when _playing:
+                await PauseAsync();
+                return;
+            case "video":
+                await ToggleVideoAsync();
+                break;
+            case "prev":
+                await GoToAsync(_index - 1);
+                break;
+            case "skip":
+                await GoToAsync(_index + 1);
+                break;
+            case "hint" when !_checked && exercise.Kind == SongExerciseKind.WriteLine:
+                _hint = true;
+                break;
+            case "again" when _checked:
+                await PlayLineAsync(1.0);
+                return;
+            case "enter" or "space" when _checked:
+                await NextAsync();
+                break;
+            case "enter" when exercise.Kind == SongExerciseKind.OrderWords && _ordered.Count == exercise.Options.Count:
+                await CheckOrderAsync(exercise);
+                break;
+            case "enter" when exercise.Kind == SongExerciseKind.FillGaps:
+                await CheckGapsAsync(exercise);
+                break;
+            case "enter" when exercise.Kind == SongExerciseKind.WriteLine && !string.IsNullOrWhiteSpace(_typed):
+                await CheckLineAsync(exercise);
+                break;
+            case ['o', 'p', 't', 'i', 'o', 'n', var digit] when !_checked && exercise.Kind == SongExerciseKind.ChooseWord
+                                                                && digit - '1' is var at && at >= 0 && at < exercise.Options.Count:
+                await ChooseAsync(exercise, exercise.Options[at]);
+                break;
+            default:
+                return;
+        }
+
+        StateHasChanged();
+    }
+
     private string OptionClass(SongExercise exercise, string option)
     {
         if (!_checked) return "btn-outline";
@@ -1065,6 +1230,11 @@ else if (_song is not null)
             {
                 await _tiles.InvokeVoidAsync("dispose");
                 await _tiles.DisposeAsync();
+            }
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
             }
             if (_module is not null)
             {

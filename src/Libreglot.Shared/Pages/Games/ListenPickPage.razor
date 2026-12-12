@@ -56,7 +56,7 @@ else
                 </div>
             }
 
-            <div class="grid w-full max-w-xl grid-cols-2 gap-3">
+            <div class="grid w-full max-w-xl xl:max-w-3xl grid-cols-2 gap-3">
                 @for (var i = 0; i < current.Options.Count; i++)
                 {
                     var option = current.Options[i];
@@ -80,7 +80,7 @@ else
             }
             else
             {
-                <div class="w-full max-w-xl space-y-4">
+                <div class="w-full max-w-xl xl:max-w-3xl space-y-4">
                     <AnswerFeedback Correct="current.IsCorrect(_picked)" CorrectAnswer="@($"{current.Word.Term} ({current.Word.Translation})")" OnNext="Next" />
                 </div>
             }

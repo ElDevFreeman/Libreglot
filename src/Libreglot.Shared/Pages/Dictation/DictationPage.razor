@@ -1,13 +1,17 @@
 @page "/dictation"
+@using Libreglot.Application.Audio
 @inject DictationService Dictation
 @inject ReviewService Review
 @inject ISpeechService Speech
 @inject IAudioPlayer Audio
+@inject ICourseCastRepository Casts
 @inject SoundEffects Sounds
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Dictado · Libreglot</PageTitle>
 
-<PageHeader Title="Dictado" Subtitle="Escucha la frase y escribe exactamente lo que oyes." Illustration="couple-dancing-music">
+<PageHeader Title="Dictado" Subtitle="Escucha la frase y escríbela palabra por palabra guiándote por sus iniciales." Illustration="couple-dancing-music">
     <Icon><SpeakerWaveIcon class="size-8" /></Icon>
 </PageHeader>
 
@@ -31,15 +35,18 @@ else if (_index >= _phrases.Count)
             <div class="radial-progress my-4 font-numeric text-primary" style="--value:@AverageScore; --size:8rem;" role="progressbar">@AverageScore%</div>
             <p class="font-light opacity-70">Precisión promedio</p>
             <SessionRecorder Activity="PracticeActivity.Dictation" Correct="@_scores.Count(s => s >= PassingScore)" Total="_scores.Count" />
-            <div class="card-actions mt-4">
-                <button class="btn btn-primary" @onclick="Reset"><ArrowPathIcon class="size-5" /> Practicar de nuevo</button>
+            <div class="card-actions mt-4 justify-center">
+                @* Focused as soon as the summary shows (js/autofocus.js), so Enter practices again. *@
+                <button class="btn btn-primary" data-autofocus @onclick="() => StartAsync(_filter)"><ArrowPathIcon class="size-5" /> Practicar de nuevo <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Enter</kbd></button>
+                <button class="btn btn-ghost" @onclick="Reset"><AdjustmentsHorizontalIcon class="size-5" /> Cambiar opciones</button>
             </div>
         </div>
     </div>
 }
 else
 {
-    var phrase = _phrases[_index];
+    var item = _phrases[_index];
+    var phrase = item.Phrase;
 
     <progress class="progress progress-primary mb-4 w-full" value="@_index" max="@_phrases.Count"></progress>
 
@@ -55,13 +62,20 @@ else
                 {
                     <span class="badge badge-primary badge-soft badge-lg gap-1 font-semibold"><UserIcon class="size-4" /> @speaker</span>
                 }
-                <p class="flex items-center gap-2 font-light italic opacity-80"><FilmIcon class="size-5" /> @phrase.Context</p>
+                @if (!string.IsNullOrWhiteSpace(phrase.Context))
+                {
+                    <p class="flex items-center gap-2 font-light italic opacity-80"><FilmIcon class="size-5" /> @phrase.Context</p>
+                }
             </div>
 
             <div class="flex flex-wrap gap-2">
-                <button class="btn btn-primary" @onclick="() => PlayAsync(1.0)" disabled="@_speaking"><PlayIcon class="size-5" /> Escuchar</button>
-                <button class="btn btn-outline" @onclick="() => PlayAsync(0.6)" disabled="@_speaking"><BackwardIcon class="size-5" /> Más lento</button>
-                <button class="btn btn-ghost" @onclick="() => _showHint = true" disabled="@(_result is not null)"><LightBulbIcon class="size-5" /> Pista</button>
+                @* Also with Ctrl and Ctrl + Shift, even while typing (js/dictation-keys.js). *@
+                <button class="btn btn-primary" @onclick="() => PlayAsync(1.0)" disabled="@_speaking" title="Ctrl">
+                    <PlayIcon class="size-5" /> Escuchar <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Ctrl</kbd>
+                </button>
+                <button class="btn btn-outline" @onclick="() => PlayAsync(0.6)" disabled="@_speaking" title="Ctrl + Shift">
+                    <BackwardIcon class="size-5" /> Más lento <kbd class="kbd kbd-xs hidden pointer-fine:md:inline-flex">Ctrl + Shift</kbd>
+                </button>
             </div>
 
             @* Avance del audio (estimado: los motores de voz no informan la duración). *@
@@ -81,30 +95,60 @@ else
                 <div role="alert" class="alert alert-warning text-sm"><ExclamationTriangleIcon class="size-5" /> @_speechError</div>
             }
 
-            @if (_showHint && _result is null)
-            {
-                <code class="rounded-box bg-base-200 p-3 font-mono tracking-wider">@DictationService.BuildHint(phrase)</code>
-            }
+            @* The instruction and the initials of every word, the current one highlighted. *@
+            <div class="rounded-box bg-base-200 p-4 text-center">
+                <p class="flex items-center justify-center gap-2 text-balance font-semibold"><LightBulbIcon class="size-5 shrink-0 text-warning" /> Escribe la oración de acuerdo a lo que escuches usando las iniciales</p>
+                <p class="mt-3 flex flex-wrap justify-center gap-x-2 gap-y-1 font-mono text-2xl sm:gap-x-4" aria-label="Iniciales de cada palabra">
+                    @for (var i = 0; i < _initials.Count; i++)
+                    {
+                        var current = i == _current && _result is null;
+                        <span class="@(current ? "rounded px-1 font-bold text-primary underline decoration-2 underline-offset-4" : "px-1 opacity-60")" aria-current="@(current ? "true" : null)">@_initials[i]</span>
+                    }
+                </p>
+            </div>
 
-            @* Las letras se colorean en una copia detrás del textarea, cuyo texto es transparente. *@
-            <div class="grid">
-                <div class="textarea textarea-lg pointer-events-none col-start-1 row-start-1 w-full whitespace-pre-wrap break-words" aria-hidden="true">@foreach (var c in _feedback)
-                    {<span class="@CharClass(c.Status)">@c.Value</span>}&#8203;</div>
-                <textarea class="textarea textarea-lg col-start-1 row-start-1 w-full resize-none overflow-hidden bg-transparent text-transparent caret-base-content" rows="2" data-autofocus data-enter-check
-                          placeholder="Escribe lo que escuchas..." spellcheck="false" autocomplete="off" autocapitalize="off"
-                          value="@_answer" @oninput="OnInput" disabled="@(_result is not null)"></textarea>
+            @* One slot per word, sized to it, wrapping on narrow screens. The letters are colored in a copy behind each
+               input, whose text is transparent: blue the ones revealed by a hint, all green (and read-only, like the
+               crossword) once the word is complete. *@
+            <div class="flex flex-wrap justify-center gap-x-3 gap-y-4 py-2">
+                @for (var i = 0; i < _words.Count; i++)
+                {
+                    var slot = i;
+                    <div @key="(_attempt, slot)" class="relative max-w-full font-mono text-xl" style="width: @(Math.Max(3, _words[slot].Length) + 1)ch">
+                        <div class="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre px-1" aria-hidden="true">@foreach (var (c, at) in LiveFeedback.Compare(_words[slot], _slots[slot]).Select((c, at) => (c, at)))
+                            {<span class="@CharClass(slot, at, c.Status)">@c.Value</span>}</div>
+                        <input class="@($"block min-h-11 w-full rounded-none border-0 border-b-2 bg-transparent px-1 text-transparent caret-base-content outline-none {SlotBorder(slot)}")"
+                               data-slot="@slot" data-autofocus="@(slot == 0 ? "" : null)" aria-label="@($"Palabra {slot + 1} de {_words.Count}, empieza con {_initials[slot]}{(_locked[slot] ? ", completa" : "")}")"
+                               type="text" inputmode="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="done"
+                               value="@_slots[slot]" @oninput="e => OnSlotInput(slot, e)" @onfocus="() => _current = slot"
+                               readonly="@_locked[slot]" disabled="@(_result is not null)" />
+                    </div>
+                }
             </div>
 
             @if (_result is null)
             {
-                <button class="btn btn-secondary" data-check @onclick="() => Check(phrase)" disabled="@string.IsNullOrWhiteSpace(_answer)"><CheckIcon class="size-5" /> Comprobar</button>
+                <p class="hidden text-center text-xs font-light opacity-70 pointer-fine:md:block">
+                    <kbd class="kbd kbd-xs">Espacio</kbd> pasa a la siguiente palabra y <kbd class="kbd kbd-xs">⌫</kbd> en una casilla vacía vuelve a la anterior · Las palabras completas quedan en verde · La puntuación es opcional
+                </p>
+                <p class="text-center text-xs font-light opacity-70 pointer-fine:md:hidden">
+                    El espacio pasa a la siguiente palabra y borrar en una casilla vacía vuelve a la anterior · Las palabras completas quedan en verde · La puntuación es opcional
+                </p>
+                <button class="btn btn-secondary hidden pointer-fine:md:inline-flex" @onclick="() => Check(phrase)" disabled="@(!CanCheck)"><CheckIcon class="size-5" /> Comprobar <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Enter</kbd></button>
             }
             else
             {
                 <div class="rounded-box bg-base-200 p-4">
                     <div class="mb-2 flex items-center justify-between">
                         <span class="font-semibold">Resultado</span>
-                        <span class="badge badge-lg font-numeric @(_result.IsPerfect ? "badge-success" : "badge-warning")">@_result.Score%</span>
+                        @if (_answerShown)
+                        {
+                            <span class="badge badge-lg badge-ghost">Respuesta mostrada</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-lg font-numeric @(_result.IsPerfect ? "badge-success" : "badge-warning")">@_result.Score%</span>
+                        }
                     </div>
                     @* Each word: the right one on top and, when it differs, what was typed below it. *@
                     <div class="flex flex-wrap items-start gap-x-1 gap-y-2 text-lg">
@@ -134,8 +178,87 @@ else
                     </div>
                     <p class="mt-3 flex items-center gap-2 text-sm font-light opacity-70"><LanguageIcon class="size-4" /> @phrase.Translation</p>
                 </div>
-                <button class="btn btn-primary" data-autofocus @onclick="Next">Siguiente <ArrowRightIcon class="size-5" /></button>
+
+                @if (_grammar.Count > 0)
+                {
+                    @* The sentence by its parts (grammar.json): each word with its pronunciation and its part of speech. *@
+                    <section class="rounded-box border border-base-300 p-3 sm:p-4" aria-label="Así se forma la oración">
+                        <p class="mb-3 flex items-center gap-2 font-semibold"><AcademicCapIcon class="size-5 text-primary" /> Así se forma la oración</p>
+                        <div class="flex flex-wrap items-end gap-2 sm:gap-3">
+                            @foreach (var part in _grammar)
+                            {
+                                if (part.Label is { } label)
+                                {
+                                    <fieldset class="@($"min-w-0 max-w-full rounded-box border-2 px-2 pb-2 sm:px-3 {GroupClass(label).Border}")">
+                                        <legend class="@($"px-2 text-xs font-semibold uppercase tracking-wide {GroupClass(label).Text}")">@label</legend>
+                                        <div class="flex flex-wrap gap-x-3 gap-y-2 sm:gap-x-4">
+                                            @foreach (var word in part.Words) { @GrammarWordView(word) }
+                                        </div>
+                                    </fieldset>
+                                }
+                                else
+                                {
+                                    <div class="flex min-w-0 flex-wrap gap-x-3 gap-y-2 px-2 pb-2 sm:gap-x-4 sm:px-3">
+                                        @foreach (var word in part.Words) { @GrammarWordView(word) }
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </section>
+                }
+
+                <div class="hidden flex-wrap gap-2 pointer-fine:md:flex">
+                    <button class="btn btn-primary flex-1" data-autofocus data-next @onclick="Next">Siguiente <ArrowRightIcon class="size-5" /> <kbd class="kbd kbd-xs hidden text-base-content pointer-fine:md:inline-flex">Enter</kbd></button>
+                    <button class="btn btn-ghost" @onclick="Retry"><ArrowPathIcon class="size-5" /> Intentar de nuevo <kbd class="kbd kbd-xs hidden pointer-fine:md:inline-flex">R</kbd></button>
+                </div>
             }
+
+            @* Phones and touch screens: the same actions as large buttons in a bar at the bottom. Escuchar and Pista keep
+               the focus (and the on-screen keyboard) in the slot. *@
+            <div class="sticky bottom-0 z-10 grid gap-2 rounded-b-box border-t border-base-300 bg-base-100 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pointer-fine:md:hidden @(_result is null ? "grid-cols-4" : "grid-cols-3")"
+                 aria-label="Acciones">
+                <button class="@TouchButton("btn-ghost")" @onclick="() => PlayAsync(1.0)" @onpointerdown:preventDefault @onmousedown:preventDefault disabled="@_speaking">
+                    <PlayIcon class="size-6" /> Escuchar
+                </button>
+                @if (_result is null)
+                {
+                    <button class="@TouchButton("btn-ghost")" @onclick="Hint" @onpointerdown:preventDefault @onmousedown:preventDefault>
+                        <LightBulbIcon class="size-6" /> Pista
+                    </button>
+                    <button class="@TouchButton("btn-ghost")" @onclick="() => ShowAnswerAsync(phrase)">
+                        <EyeIcon class="size-6" /> Ver respuesta
+                    </button>
+                    <button class="@TouchButton("btn-secondary")" @onclick="() => Check(phrase)" disabled="@(!CanCheck)">
+                        <CheckIcon class="size-6" /> Comprobar
+                    </button>
+                }
+                else
+                {
+                    <button class="@TouchButton("btn-ghost")" @onclick="Retry">
+                        <ArrowPathIcon class="size-6" /> Intentar de nuevo
+                    </button>
+                    <button class="@TouchButton("btn-primary")" data-autofocus data-next @onclick="Next">
+                        <ArrowRightIcon class="size-6" /> Siguiente
+                    </button>
+                }
+            </div>
+
+            @* Keyboard shortcuts (js/dictation-keys.js), only with a mouse on wide screens; they also work while typing. *@
+            <div class="hidden flex-wrap justify-center gap-x-5 gap-y-2 border-t border-base-300 pt-3 text-sm font-light pointer-fine:md:flex" aria-label="Atajos de teclado">
+                <span><kbd class="kbd kbd-sm">Ctrl</kbd> Repetir audio</span>
+                <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Shift</kbd> Más lento</span>
+                @if (_result is null)
+                {
+                    <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Espacio</kbd> Pista de esta palabra</span>
+                    <span><kbd class="kbd kbd-sm">Enter</kbd> Comprobar</span>
+                    <span><kbd class="kbd kbd-sm">Ctrl</kbd> + <kbd class="kbd kbd-sm">Enter</kbd> Mostrar respuesta</span>
+                }
+                else
+                {
+                    <span><kbd class="kbd kbd-sm">Enter</kbd> / <kbd class="kbd kbd-sm">Espacio</kbd> Siguiente</span>
+                    <span><kbd class="kbd kbd-sm">R</kbd> Intentar de nuevo</span>
+                }
+            </div>
         </div>
     </div>
 }
@@ -146,17 +269,39 @@ else
     [CascadingParameter] public Course Course { get; set; } = default!;
 
     private PracticeFilter _filter = PracticeFilter.All;
-    private IReadOnlyList<DictationPhrase>? _phrases;
+    private IReadOnlyList<DictationItem>? _phrases;
     private readonly List<int> _scores = [];
     private int _index;
-    private string _answer = "";
-    private bool _showHint;
+    private IReadOnlyList<string> _words = [];
+    private IReadOnlyList<string> _initials = [];
+    private string[] _slots = [];
+    // Words already complete: green and read-only (DictationService.IsWordComplete).
+    private bool[] _locked = [];
+    // Positions of each slot revealed by a hint: blue while they stay right.
+    private HashSet<int>[] _hinted = [];
+    private int _current;
+    // Changes on every phrase and retry, so the slots are new elements and the first one takes the focus.
+    private int _attempt;
+    private int? _focusSlot;
+    // The focus moved on by itself after a word was completed (js/dictation-keys.js then ignores one Space).
+    private bool _focusAdvanced;
+    private bool _answerShown;
     private bool _speaking;
     private string? _speechError;
     private DictationResult? _result;
-    private IReadOnlyList<TypedChar> _feedback = [];
+    private IReadOnlyList<GrammarPart> _grammar = [];
+    private IJSObjectReference? _keys;
+    private DotNetObjectReference<DictationPage>? _self;
     private double _audioProgress;
     private bool _slow;
+    private CourseCast _cast = CourseCast.Empty;
+    // Every word was completed: the phrase is checked after the render that shows them all green.
+    private bool _autoCheck;
+    // Plays each new phrase by itself a moment after it shows; cancelled when the phrase changes or the page closes.
+    private CancellationTokenSource? _autoPlay;
+    private static readonly TimeSpan AutoPlayDelay = TimeSpan.FromSeconds(2);
+
+    private bool CanCheck => _slots.Any(s => !string.IsNullOrWhiteSpace(s));
 
     private int AudioPercent => (int)Math.Round(_audioProgress * 100);
 
@@ -164,17 +309,167 @@ else
         ? (_slow ? "Lento…" : "Reproduciendo…")
         : _audioProgress >= 1 ? "Escuchado" : "Sin reproducir";
 
-    private static string CharClass(CharStatus status) => status switch
+    private string CharClass(int slot, int at, CharStatus status) => status switch
     {
+        CharStatus.Correct when _locked[slot] => "text-success",
+        CharStatus.Correct when _hinted[slot].Contains(at) => "text-info",
         CharStatus.Correct => "typed-ok",
         CharStatus.Wrong => "typed-bad underline decoration-wavy decoration-1 underline-offset-4",
         _ => ""
     };
 
-    private void OnInput(ChangeEventArgs e)
+    private static string TouchButton(string color) => $"btn {color} h-auto min-h-11 flex-col gap-0.5 px-1 py-1 text-xs leading-tight";
+
+    /// <summary>Underline of a slot: neutral while typing (green once complete), then the result of its word.</summary>
+    private string SlotBorder(int slot) => _result is null && _locked[slot] ? "border-success"
+        : _result is null || slot >= _result.Words.Count ? "border-base-content/30 focus:border-primary"
+        : _result.Words.Where(w => w.Expected is not null).ElementAtOrDefault(slot)?.Status switch
+        {
+            WordStatus.Correct => "border-success",
+            WordStatus.Misspelled => "border-error",
+            _ => "border-warning"
+        };
+
+    /// <summary>Frame and label color of each part of the sentence.</summary>
+    private static (string Border, string Text) GroupClass(string label) => label switch
     {
-        _answer = e.Value?.ToString() ?? "";
-        _feedback = LiveFeedback.Compare(_phrases![_index].Text, _answer);
+        "Sujeto" => ("border-primary/60", "text-primary"),
+        "Verbo" => ("border-secondary/60", "text-secondary"),
+        "Objeto directo" or "Objeto indirecto" => ("border-accent/60", "text-accent"),
+        "Frase preposicional" => ("border-info/60", "text-info"),
+        "Complemento" => ("border-success/60", "text-success"),
+        _ => ("border-warning/60", "text-warning")
+    };
+
+    /// <summary>Underline color of each part of speech.</summary>
+    private static string PosClass(string pos) => pos switch
+    {
+        "Sustantivo" or "Nombre propio" or "Pronombre" => "border-primary",
+        "Verbo" or "Verbo auxiliar" => "border-secondary",
+        "Adjetivo" or "Adverbio" => "border-accent",
+        "Preposición" or "Conjunción" or "Partícula" => "border-info",
+        "Artículo" or "Determinante" or "Número" => "border-success",
+        _ => "border-base-content/40"
+    };
+
+    private RenderFragment GrammarWordView(GrammarWord word) =>
+        @<div class="flex flex-col items-center" title="@word.Role">
+            <span class="min-h-4 font-mono text-xs opacity-60">@(word.Ipa is { } ipa ? $"/{ipa}/" : "")</span>
+            <span class="@($"border-b-4 px-0.5 text-2xl font-semibold {PosClass(word.PartOfSpeech)}")">@word.Text</span>
+            <span class="mt-1 text-xs lowercase opacity-80">@word.PartOfSpeech</span>
+        </div>;
+
+    private void OnSlotInput(int slot, ChangeEventArgs e)
+    {
+        // Spaces move to the next slot (js/dictation-keys.js); a pasted space never stays inside one.
+        if (_locked[slot]) return;
+        _slots[slot] = new string((e.Value?.ToString() ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
+        // A revealed letter erased and typed again is the learner's own.
+        _hinted[slot].RemoveWhere(at => at >= _slots[slot].Length);
+        LockIfComplete(slot);
+    }
+
+    /// <summary>A complete word turns green and read-only, and the focus moves on to the next word still open.</summary>
+    private void LockIfComplete(int slot)
+    {
+        if (!DictationService.IsWordComplete(_words[slot], _slots[slot])) return;
+        _locked[slot] = true;
+        if (_locked.All(locked => locked))
+        {
+            _autoCheck = true;
+            return;
+        }
+        if (DictationService.NextOpenSlot(_locked, slot + 1) is { } next)
+        {
+            _current = next;
+            _focusSlot = next;
+            _focusAdvanced = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                _self = DotNetObjectReference.Create(this);
+                _keys = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Libreglot.Shared/js/dictation-keys.js");
+                await _keys.InvokeVoidAsync("listen", _self);
+            }
+
+            if (_focusSlot is { } slot && _keys is not null)
+            {
+                var advanced = _focusAdvanced;
+                _focusSlot = null;
+                _focusAdvanced = false;
+                await _keys.InvokeVoidAsync("focusSlot", slot, advanced);
+            }
+
+            // Every letter is in: show the result as if Enter had been pressed.
+            if (_autoCheck)
+            {
+                _autoCheck = false;
+                if (_result is null && _phrases is { } phrases && _index < phrases.Count)
+                {
+                    await Check(phrases[_index].Phrase);
+                    StateHasChanged();
+                }
+            }
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    /// <summary>Keyboard actions of js/dictation-keys.js; the ones that don't apply right now are ignored.</summary>
+    [JSInvokable]
+    public async Task OnKey(string action)
+    {
+        if (_phrases is null || _index >= _phrases.Count) return;
+        var phrase = _phrases[_index].Phrase;
+
+        switch (action)
+        {
+            case "play" or "slow" when !_speaking:
+                var play = PlayAsync(action == "slow" ? 0.6 : 1.0);
+                StateHasChanged();
+                await play;
+                break;
+            case "hint" when _result is null:
+                Hint();
+                break;
+            case "check" when _result is null && CanCheck:
+                await Check(phrase);
+                break;
+            case "answer" when _result is null:
+                await ShowAnswerAsync(phrase);
+                break;
+            case "next" when _result is not null:
+                Next();
+                break;
+            case "retry" when _result is not null:
+                Retry();
+                break;
+            default:
+                return;
+        }
+
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_keys is not null)
+            {
+                await _keys.InvokeVoidAsync("dispose");
+                await _keys.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        _autoPlay?.Cancel();
+        _autoPlay?.Dispose();
+        _self?.Dispose();
     }
 
     private int AverageScore => _scores.Count == 0 ? 0 : (int)_scores.Average();
@@ -182,6 +477,7 @@ else
     private async Task StartAsync(PracticeFilter filter)
     {
         _filter = filter;
+        _cast = await Casts.GetAsync(Course.Id);
         _phrases = await Dictation.CreateSessionAsync(filter);
         _scores.Clear();
         _index = 0;
@@ -203,10 +499,11 @@ else
 
         try
         {
-            var phrase = _phrases![_index];
-            var url = $"_content/Libreglot.Shared/audio/{Course.Id}/{DictationAudio.FileName(phrase)}";
-            if (!await Audio.TryPlayAsync(url, rate, progress))
-                await Speech.SpeakAsync(phrase.Text, Course.Target.SpeechLocale, rate, progress);
+            var item = _phrases![_index];
+            // Phrases have their character's voice; course sentences, one of the characters' (or the narrator's). Without
+            // the file, the system voice reads it with the same gender (iOS: audio.js unlocked speech on the first tap).
+            var line = CourseAudio.ForDictation(item.Phrase, item.FromSentences, _cast);
+            await CourseAudio.PlayAsync(Audio, Speech, Course.Id, Course.Target.SpeechLocale, line, rate, progress: progress);
         }
         catch (Exception ex)
         {
@@ -219,12 +516,38 @@ else
         }
     }
 
+    /// <summary>Reveals the next letter of the word being typed (the next one still open when it is complete), in blue.</summary>
+    private void Hint()
+    {
+        if (DictationService.NextOpenSlot(_locked, _current) is not { } slot) return;
+        _current = slot;
+        var revealed = DictationService.RevealNextLetter(_words[slot], _slots[slot]);
+        _hinted[slot].RemoveWhere(at => at >= revealed.Length);
+        _hinted[slot].Add(revealed.Length - 1);
+        _slots[slot] = revealed;
+        _focusSlot = slot;
+        _focusAdvanced = false;
+        LockIfComplete(slot);
+    }
+
     private async Task Check(DictationPhrase phrase)
     {
-        _result = Dictation.Check(phrase, _answer);
+        _result = Dictation.CheckSlots(phrase, _slots);
         _scores.Add(_result.Score);
+        _grammar = await Dictation.GetGrammarAsync(phrase.Text);
         await Review.RecordAsync(phrase, _result.Score >= PassingScore);
         await Sounds.PlayAsync(_result.IsPerfect ? Sound.Success : _result.Score >= PassingScore ? Sound.Almost : Sound.Error);
+    }
+
+    /// <summary>Fills in the answer; the phrase counts as not known.</summary>
+    private async Task ShowAnswerAsync(DictationPhrase phrase)
+    {
+        _slots = _words.ToArray();
+        _result = Dictation.CheckSlots(phrase, _slots);
+        _answerShown = true;
+        _scores.Add(0);
+        _grammar = await Dictation.GetGrammarAsync(phrase.Text);
+        await Review.RecordAsync(phrase, false);
     }
 
     private void Next()
@@ -233,15 +556,64 @@ else
         ResetPhrase();
     }
 
+    /// <summary>The same phrase again from empty slots; the new attempt replaces the score of the previous one.</summary>
+    private void Retry()
+    {
+        if (_scores.Count > 0) _scores.RemoveAt(_scores.Count - 1);
+        ResetPhrase();
+    }
+
     private void ResetPhrase()
     {
-        _answer = "";
-        _feedback = [];
-        _showHint = false;
+        _attempt++;
+        var phrase = _phrases is { } phrases && _index < phrases.Count ? phrases[_index].Phrase : null;
+        _words = phrase is null ? [] : DictationService.Words(phrase);
+        _initials = phrase is null ? [] : DictationService.Initials(phrase);
+        _slots = _words.Select(_ => "").ToArray();
+        _locked = new bool[_words.Count];
+        _hinted = _words.Select(_ => new HashSet<int>()).ToArray();
+        _current = 0;
+        _answerShown = false;
+        _grammar = [];
         _result = null;
         _speechError = null;
         _audioProgress = 0;
+        _autoCheck = false;
+        ScheduleAutoPlay(phrase is not null);
     }
 
-    private void Reset() => _phrases = null;
+    /// <summary>Plays the phrase by itself <see cref="AutoPlayDelay"/> after it shows, unless the learner already did.</summary>
+    private void ScheduleAutoPlay(bool hasPhrase)
+    {
+        _autoPlay?.Cancel();
+        _autoPlay?.Dispose();
+        _autoPlay = null;
+        if (!hasPhrase) return;
+
+        var cts = _autoPlay = new CancellationTokenSource();
+        var token = cts.Token;
+        var attempt = _attempt;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await Task.Delay(AutoPlayDelay, token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+            if (attempt != _attempt || _phrases is null || _speaking || _audioProgress > 0 || _result is not null) return;
+            var play = PlayAsync(1.0);
+            StateHasChanged();
+            await play;
+            StateHasChanged();
+        });
+    }
+
+    private void Reset()
+    {
+        _autoPlay?.Cancel();
+        _phrases = null;
+    }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Libreglot.Application.Abstractions;
+using Libreglot.Application.Audio;
 using Libreglot.Application.Lessons;
 using Libreglot.Domain.Courses;
 using Libreglot.Domain.Entities;
@@ -29,6 +30,18 @@ internal sealed class ContentCourseCatalog(ContentStore store) : ICourseCatalog
     }
 
     private static Language ToLanguage(LanguageDto dto) => new(dto.Code, dto.Name, dto.SpeechLocale ?? dto.Code);
+}
+
+/// <summary>course.json: "speakers" (display names) and "genders" ("female" / "male" of every voice, minor roles too).</summary>
+internal sealed class ContentCourseCastRepository(ContentStore store) : ICourseCastRepository
+{
+    public async Task<CourseCast> GetAsync(string courseId, CancellationToken ct = default)
+    {
+        var dto = await store.ReadAsync<CourseDto>(courseId, "course.json", ct);
+        if (dto is null) return CourseCast.Empty;
+        var genders = (dto.Genders ?? []).ToDictionary(kv => kv.Key, kv => Enum.TryParse<VoiceGender>(kv.Value, ignoreCase: true, out var g) ? g : VoiceGender.Unknown);
+        return new CourseCast(dto.Speakers, genders);
+    }
 }
 
 internal sealed class ContentLessonRepository(ContentStore store) : ILessonRepository

@@ -5,6 +5,7 @@ namespace Libreglot.Domain.Entities;
 /// <summary>
 /// A song the learner added to their library: a YouTube video plus its time-synced lyrics (LRC format, from
 /// LRCLIB). They listen line by line and write what they hear; the progress is kept so they can come back.
+/// The lyrics stay on the device: only <see cref="LyricsId"/> is synced, and another device downloads them again.
 /// </summary>
 public sealed class Song : Entity
 {
@@ -15,7 +16,7 @@ public sealed class Song : Entity
     }
 
     public Song(string courseId, string videoId, string title, string artist, string lyrics, int lineCount,
-        double durationSeconds, DateTime nowUtc)
+        double durationSeconds, DateTime nowUtc, long lyricsId = 0)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(courseId);
         ArgumentException.ThrowIfNullOrWhiteSpace(videoId);
@@ -28,6 +29,7 @@ public sealed class Song : Entity
         Title = title.Trim();
         Artist = artist.Trim().TrimEnd('-', '–', '—').Trim();
         Lyrics = lyrics;
+        LyricsId = lyricsId;
         LineCount = lineCount;
         DurationSeconds = durationSeconds;
         AddedAtUtc = Utc(nowUtc);
@@ -41,8 +43,11 @@ public sealed class Song : Entity
     public string Title { get; private set; } = "";
     public string Artist { get; private set; } = "";
 
-    /// <summary>Lyrics in LRC format: <c>[mm:ss.xx] line</c>.</summary>
+    /// <summary>Lyrics in LRC format: <c>[mm:ss.xx] line</c>. Empty on a device that hasn't downloaded them yet.</summary>
     public string Lyrics { get; private set; } = "";
+
+    /// <summary>Id of the lyrics on LRCLIB, to download them again; 0 when unknown (songs added before it was kept).</summary>
+    public long LyricsId { get; private set; }
 
     /// <summary>Lines with words to write (instrumental breaks don't count).</summary>
     public int LineCount { get; private set; }
@@ -83,14 +88,35 @@ public sealed class Song : Entity
     /// <summary>Rebuilds a song saved outside the database (the browser's storage).</summary>
     public static Song Restore(Guid id, string courseId, string videoId, string title, string artist, string lyrics, int lineCount,
         double durationSeconds, double offsetSeconds, int linesDone, int timesCompleted, DateTime addedAtUtc,
-        DateTime? lastPracticedAtUtc, string? lineScores = null, int? bestScore = null) =>
+        DateTime? lastPracticedAtUtc, string? lineScores = null, int? bestScore = null, long lyricsId = 0) =>
         new()
         {
-            Id = id, CourseId = courseId, VideoId = videoId, Title = title, Artist = artist, Lyrics = lyrics, LineCount = lineCount,
+            Id = id, CourseId = courseId, VideoId = videoId, Title = title, Artist = artist, Lyrics = lyrics, LyricsId = lyricsId,
+            LineCount = lineCount,
             DurationSeconds = durationSeconds, OffsetSeconds = offsetSeconds, LinesDone = linesDone, TimesCompleted = timesCompleted,
             AddedAtUtc = Utc(addedAtUtc), LastPracticedAtUtc = lastPracticedAtUtc is { } at ? Utc(at) : null,
             LineScores = lineScores ?? "", BestScore = bestScore is { } best ? Math.Clamp(best, 0, 100) : null
         };
+
+    /// <summary>
+    /// Lyrics downloaded again on this device. When they have another number of lines (LRCLIB edited them, or other
+    /// lyrics of the same song were found), the current pass starts over so the scores keep matching the lines.
+    /// </summary>
+    /// <returns>Whether something that is synced changed (the id or the number of lines).</returns>
+    public bool UseLyrics(long lyricsId, string lyrics, int lineCount)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(lyrics);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(lineCount);
+        var changed = lyricsId != LyricsId || lineCount != LineCount;
+        Lyrics = lyrics;
+        LyricsId = lyricsId;
+        if (lineCount != LineCount)
+        {
+            LineCount = lineCount;
+            Restart();
+        }
+        return changed;
+    }
 
     public void SetOffset(double seconds) =>
         OffsetSeconds = Math.Round(Math.Clamp(seconds, -MaxOffsetSeconds, MaxOffsetSeconds), 2);

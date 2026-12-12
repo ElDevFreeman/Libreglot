@@ -48,6 +48,32 @@
 
         <button class="btn btn-ghost" @onclick="LogoutAsync"><ArrowLeftStartOnRectangleIcon class="size-5" /> Cerrar sesión</button>
         <p class="text-center text-sm font-light opacity-60">Al cerrar sesión, tu progreso se queda en este dispositivo.</p>
+
+        <div class="divider my-0"></div>
+        @if (AccountErrors.Describe(_error) is { } deleteMessage)
+        {
+            <div role="alert" class="alert alert-error alert-soft"><ExclamationTriangleIcon class="size-5" /> <span>@deleteMessage</span></div>
+        }
+        @if (_confirmDelete)
+        {
+            <div role="alert" class="alert alert-warning flex-col items-stretch gap-3">
+                <p>Se borrarán tu cuenta y todo el progreso guardado en el servidor. No se puede deshacer. Lo que hay en este dispositivo se queda en él.</p>
+                <div class="flex justify-end gap-2">
+                    <button class="btn btn-sm btn-ghost" disabled="@_busy" @onclick="() => _confirmDelete = false">Cancelar</button>
+                    <button class="btn btn-sm btn-error" disabled="@_busy" @onclick="DeleteAccountAsync">
+                        @if (_busy)
+                        {
+                            <span class="loading loading-spinner loading-sm"></span>
+                        }
+                        Borrar mi cuenta
+                    </button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <button class="btn btn-ghost btn-sm text-error" @onclick="() => { _confirmDelete = true; _error = null; }"><TrashIcon class="size-4" /> Borrar mi cuenta</button>
+        }
     }
     else
     {
@@ -95,6 +121,7 @@
                             <input type="password" @bind="_confirm" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required />
                         </label>
                         <p class="text-sm font-light opacity-70">Lo que ya practicaste en este dispositivo pasa a tu nueva cuenta.</p>
+                        <p class="text-sm font-light opacity-70">Al crear una cuenta (también con Google) aceptas los <a class="link" href="terms">términos de uso</a> y la <a class="link" href="privacy">política de privacidad</a>.</p>
                     }
                     <button type="submit" class="btn btn-primary mt-1" disabled="@_busy">
                         @if (_busy)
@@ -126,6 +153,10 @@
             }
         </p>
     }
+
+    <p class="text-center text-xs font-light opacity-60">
+        <a class="link" href="privacy">Privacidad</a> · <a class="link" href="terms">Términos de uso</a>
+    </p>
 </div>
 
 @code {
@@ -137,6 +168,7 @@
     private bool _google;
     private bool _register;
     private bool _busy;
+    private bool _confirmDelete;
     private string? _error;
     private string _email = "";
     private string _password = "";
@@ -241,6 +273,16 @@
     }
 
     private Task SyncAsync() => _session!.SyncAsync();
+
+    private async Task DeleteAccountAsync()
+    {
+        await RunAsync(async () =>
+        {
+            try { await _session!.DeleteAccountAsync(); }
+            catch (SignedOutException) { _error = "signedout"; }
+        });
+        if (_error is null) _confirmDelete = false;
+    }
 
     private async Task LogoutAsync()
     {

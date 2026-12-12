@@ -72,8 +72,9 @@ public sealed class SongService(
                 var found = await lyrics;
                 var ordered = TimedFirst(await videos, found);
                 // A video of the same song and as long as some lyrics follows their timing: it is chosen already
-                // (the learner can change it).
-                var best = ordered.FirstOrDefault(v => found.Any(m => SongMatch.Fits(v, m)));
+                // (the learner can change it), unless its owner blocks it outside YouTube and another one doesn't.
+                var fitting = ordered.Where(v => found.Any(m => SongMatch.Fits(v, m))).ToList();
+                var best = (await PlayableFirstAsync(fitting, ct)).FirstOrDefault() ?? fitting.FirstOrDefault();
                 return new SongSearch(query, best?.Id, found, Videos: ordered);
         }
 
@@ -84,12 +85,15 @@ public sealed class SongService(
 
     /// <summary>
     /// The learner picked one of the videos found by name. The lyrics are always re-searched using the chosen video's
-    /// title so the results match the selected song.
+    /// title so the results match the selected song. When that finds nothing (a fan upload: "Yellow (Lyrics)" by
+    /// "Dan"), the lyrics found by name stay.
     /// </summary>
     public async Task<SongSearch> ChooseVideoAsync(SongSearch search, VideoResult video, CancellationToken ct = default)
     {
         var query = QueryFor(new VideoInfo(video.Title, video.Channel));
         var matches = query.Length == 0 ? [] : await lookup.SearchLyricsAsync(query, ct);
+        if (matches.Count == 0 && search.Matches.Count > 0)
+            return search with { VideoId = video.Id, Problem = null };
         return search with { Query = query, VideoId = video.Id, Matches = matches, Problem = null };
     }
 
@@ -157,10 +161,39 @@ public sealed class SongService(
 
         var course = await courses.GetCurrentAsync(ct);
         var song = new Song(course.Id, videoId, title, match.Artist, match.SyncedLyrics, lines.Count,
-            match.DurationSeconds, time.GetUtcNow().UtcDateTime);
+            match.DurationSeconds, time.GetUtcNow().UtcDateTime, match.Id);
         await AlignAsync(song, lines, ct);
         await songs.SaveAsync(song, ct);
         return song;
+    }
+
+    /// <summary>
+    /// The lyrics stay on the device that added the song; another one gets the song without them (see
+    /// <see cref="Song.LyricsId"/>) and downloads them here, by id, or by title and artist when LRCLIB no longer
+    /// has them (or the song was added before the id was kept).
+    /// </summary>
+    /// <returns>Whether the song has its lyrics now. False when LRCLIB doesn't have them any more.</returns>
+    /// <exception cref="MusicUnavailableException">LRCLIB couldn't be reached.</exception>
+    public async Task<bool> EnsureLyricsAsync(Song song, CancellationToken ct = default)
+    {
+        if (Lines(song).Count > 0) return true;
+
+        var match = await lookup.GetLyricsAsync(song.LyricsId, ct);
+        if (match is null || LrcParser.Parse(match.SyncedLyrics).Count == 0)
+        {
+            var found = await lookup.SearchLyricsAsync($"{song.Artist} {WithoutArtist(song.Title, song.Artist)}", ct);
+            // The same lines first, so the progress still fits; then the closest in length (the same recording).
+            match = found
+                .Where(m => LrcParser.Parse(m.SyncedLyrics).Count > 0)
+                .OrderBy(m => LrcParser.Parse(m.SyncedLyrics).Count == song.LineCount ? 0 : 1)
+                .ThenBy(m => Math.Abs(m.DurationSeconds - song.DurationSeconds))
+                .FirstOrDefault();
+        }
+        if (match is null) return false;
+
+        song.UseLyrics(match.Id, match.SyncedLyrics, LrcParser.Parse(match.SyncedLyrics).Count);
+        await songs.SaveAsync(song, ct);
+        return true;
     }
 
     /// <summary>
@@ -205,16 +238,42 @@ public sealed class SongService(
         foreach (var query in new[] { name + " lyrics", name + " audio", name })
             found.AddRange(await lookup.SearchYouTubeAsync(query, ct));
         // Those as long as the lyrics first, so the next one tried keeps the timing.
-        return TimedFirst(found.DistinctBy(v => v.Id), [song.DurationSeconds])
-            .Select(v => v.Id).Where(id => id != song.VideoId).ToList();
+        var others = TimedFirst(found.DistinctBy(v => v.Id), [song.DurationSeconds]).Where(v => v.Id != song.VideoId).ToList();
+        return (await PlayableFirstAsync(others, ct)).Select(v => v.Id).ToList();
     }
 
-    /// <summary>The video for the lyrics: one as long as them (same recording) when there is one, else the first.</summary>
+    /// <summary>How many videos are checked with <see cref="IMusicLookup.IsEmbeddableAsync"/> at most, one request each.</summary>
+    public const int MaxEmbedChecks = 5;
+
+    /// <summary>
+    /// The videos without the first ones whose owner blocks them outside YouTube (they would fail in the app with
+    /// errors 101/150). Checks in order and stops at the first that may play, after <see cref="MaxEmbedChecks"/>, or
+    /// when YouTube can't tell (then nothing more is left out).
+    /// </summary>
+    private async Task<List<VideoResult>> PlayableFirstAsync(IReadOnlyList<VideoResult> videos, CancellationToken ct)
+    {
+        var blocked = 0;
+        while (blocked < Math.Min(videos.Count, MaxEmbedChecks) && await lookup.IsEmbeddableAsync(videos[blocked].Id, ct) == false)
+            blocked++;
+        return videos.Skip(blocked).ToList();
+    }
+
+    /// <summary>
+    /// The video for the lyrics: one as long as them (same recording) when there is one, else the first; one that can
+    /// be played outside YouTube first. When none of those checked can, the best one stays (the page tries others).
+    /// </summary>
     private async Task<string?> FindVideoAsync(string query, LyricsMatch match, CancellationToken ct)
     {
         var videos = await lookup.SearchYouTubeAsync(query, ct);
-        if (videos.Count > 0) return TimedFirst(videos, [match])[0].Id;
-        return (await lookup.FindYouTubeVideosAsync(query, ct)).FirstOrDefault();
+        if (videos.Count > 0)
+        {
+            var ordered = TimedFirst(videos, [match]);
+            return ((await PlayableFirstAsync(ordered, ct)).FirstOrDefault() ?? ordered[0]).Id;
+        }
+        var ids = await lookup.FindYouTubeVideosAsync(query, ct);
+        if (ids.Count == 0) return null;
+        var playable = await PlayableFirstAsync(ids.Select(id => new VideoResult(id, "", "", 0)).ToList(), ct);
+        return playable.FirstOrDefault()?.Id ?? ids[0];
     }
 
     public async Task UseVideoAsync(Song song, string videoId, CancellationToken ct = default)

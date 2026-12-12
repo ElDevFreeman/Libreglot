@@ -12,6 +12,7 @@ public static class AccountErrors
         "external" => "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
         "busy" => "Demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.",
         "offline" => "No hay conexión con el servidor. Revisa tu conexión a internet.",
+        "signedout" => "Tu sesión caducó. Inicia sesión otra vez para borrar la cuenta.",
         "DuplicateEmail" or "DuplicateUserName" => "Ya existe una cuenta con ese correo. Inicia sesión.",
         "InvalidEmail" or "InvalidUserName" => "Ese correo no es válido.",
         "PasswordTooShort" => "La contraseña debe tener al menos 8 caracteres.",

@@ -1,10 +1,29 @@
 {
-  "//": "Character -> Piper (VITS) voice. Free models only: siwis (CC BY 4.0), upmc jessica/pierre (CC BY-SA 4.0), tom and tjiho (AGPL-3.0). Pitch/speed tell apart characters sharing a model.",
+  "//": "Speaker id -> Piper (VITS) voice. Free models only: siwis (CC BY 4.0, female), upmc jessica sid 0 (female) / pierre sid 1 (male) (CC BY-SA 4.0), tom (male) and tjiho (male) (AGPL-3.0). Keep each voice on the gender of course.json \"genders\"; pitch/speed tell apart characters sharing a model.",
   "lucia": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 1.0, "pitch": 1.0 },
   "camille": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 0, "speed": 1.0, "pitch": 1.0 },
   "lea": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 0, "speed": 1.05, "pitch": 1.12 },
   "odile": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 0.92, "pitch": 0.9 },
   "hugo": { "model": "vits-piper-fr_FR-tom-medium", "sid": 0, "speed": 1.0, "pitch": 1.0 },
   "karim": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 1, "speed": 1.0, "pitch": 1.0 },
-  "narrator": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 0.95, "pitch": 0.94 }
+  "narrator": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 0.95, "pitch": 0.94 },
+
+  "//minor": "Minor roles of the lessons' dialogue.",
+  "anuncio": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 0.95, "pitch": 1.06 },
+  "controleur": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 1.0, "pitch": 1.0 },
+  "guichetier": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 1, "speed": 1.0, "pitch": 0.92 },
+  "le-professeur": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 1, "speed": 0.95, "pitch": 0.9 },
+  "le-serveur": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 1.05, "pitch": 1.05 },
+  "monsieur-petit": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 0.92, "pitch": 0.88 },
+  "moustache": { "model": "vits-piper-fr_FR-tom-medium", "sid": 0, "speed": 1.0, "pitch": 1.25 },
+  "radio": { "model": "vits-piper-fr_FR-tjiho-model1", "sid": 0, "speed": 1.05, "pitch": 1.0 },
+  "secretaire": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 1.0, "pitch": 1.08 },
+  "secretaria": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 0, "speed": 0.97, "pitch": 0.95 },
+  "senora": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 0, "speed": 0.92, "pitch": 0.88 },
+  "tomas": { "model": "vits-piper-fr_FR-tom-medium", "sid": 0, "speed": 1.05, "pitch": 1.08 },
+  "un-monsieur": { "model": "vits-piper-fr_FR-upmc-medium", "sid": 1, "speed": 0.95, "pitch": 0.9 },
+  "vendedor": { "model": "vits-piper-fr_FR-tom-medium", "sid": 0, "speed": 0.95, "pitch": 0.92 },
+  "vendedora": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 0.95, "pitch": 1.1 },
+  "vendeuse": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 0.97, "pitch": 1.12 },
+  "yuki": { "model": "vits-piper-fr_FR-siwis-medium", "sid": 0, "speed": 1.0, "pitch": 1.18 }
 }

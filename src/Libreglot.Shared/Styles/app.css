@@ -502,8 +502,14 @@ main:has(.song-page) {
     grid-template-columns: 18rem 1fr;
     transition: grid-template-columns 0.3s ease;
   }
+  /* The sidebar still scrolls on short windows, but with a thin bar; the icon rail hides it, since a classic
+     Windows scrollbar takes most of its 4.5rem and shows up for a pixel of rounding. */
   .drawer.lg\:drawer-open > .drawer-side {
     overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  [data-sidebar="collapsed"] .drawer.lg\:drawer-open > .drawer-side {
+    scrollbar-width: none;
   }
   .sidebar .sidebar-fade {
     transition: opacity 0.2s ease;
@@ -520,7 +526,7 @@ main:has(.song-page) {
   }
   /* Rail layout: logo icon and menu icons centered in the 4.5rem column. */
   [data-sidebar="collapsed"] .sidebar > div:first-child {
-    padding-inline: 1.5rem;
+    padding-inline: 0.75rem;
   }
   [data-sidebar="collapsed"] .sidebar-menu {
     padding-inline: 0.75rem;
@@ -541,6 +547,20 @@ main:has(.song-page) {
   }
   [data-sidebar="collapsed"] .sidebar > div:first-child a > span > span {
     opacity: 0;
+    width: 0;
+    overflow: hidden;
+  }
+  /* ...and sits in a 3rem box like the menu items, so its hover tooltip and focus ring hug the icon. */
+  [data-sidebar="collapsed"] .sidebar > div:first-child a {
+    display: flex;
+    width: 3rem;
+    height: 2.0625rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-field);
+  }
+  [data-sidebar="collapsed"] .sidebar > div:first-child a > span {
+    gap: 0;
   }
   /* Subtitle and course picker fold away so the menu moves up under the logo. */
   .sidebar .sidebar-fold {
@@ -551,6 +571,44 @@ main:has(.song-page) {
   [data-sidebar="collapsed"] .sidebar .sidebar-fold {
     max-height: 0;
     padding-block: 0;
+  }
+}
+
+/* Author links (SocialLinks): in the icon rail the folder tab and its panel dissolve into plain menu items (3rem wide,
+   like the sections above), the repository as a star. */
+@media (min-width: 64rem) {
+  [data-sidebar="collapsed"] .social-links {
+    width: 4.5rem;
+    padding-inline: 0.75rem;
+    gap: 0.25rem;
+  }
+  [data-sidebar="collapsed"] .social-star,
+  [data-sidebar="collapsed"] .social-panel a {
+    width: 3rem;
+    max-width: none;
+    margin: 0;
+    padding-inline: 0;
+    gap: 0;
+    border: 0;
+    border-radius: var(--radius-field);
+    background: transparent;
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-shadow: 0 0 #0000;
+  }
+  [data-sidebar="collapsed"] .social-star:hover {
+    background: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  }
+  [data-sidebar="collapsed"] .social-star .social-label {
+    display: none;
+  }
+  [data-sidebar="collapsed"] .social-panel {
+    width: auto;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
   }
 }
 
@@ -684,4 +742,106 @@ main:has(.song-page) {
     .streak-spark {
         display: none;
     }
+}
+
+/* Quick lookup of the top bar (Components/QuickLookupBar.razor): the magnifier stretches into the search field.
+   js/quick-lookup.js sets [data-open] in the tap itself, so the field is visible (and focusable) at once. */
+.quick-lookup .ql-field {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease, scale 0.2s ease, visibility 0s linear 0.2s;
+}
+.quick-lookup[data-open] .ql-field {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.15s ease, scale 0.2s ease, visibility 0s;
+}
+@media (min-width: 64rem) {
+  .quick-lookup .ql-field {
+    transform-origin: right center;
+    scale: 0.1 1;
+  }
+  .quick-lookup[data-open] .ql-field {
+    scale: 1 1;
+  }
+  .quick-lookup[data-open] .ql-trigger {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-lookup .ql-field, .quick-lookup[data-open] .ql-field { transition: none; scale: none; }
+}
+/* The field has its own clear button; the browser's one would show twice. */
+.quick-lookup input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Background music player of the sidebar (Components/MusicToggle.razor), after VengeanceUI's equalizer. */
+@keyframes music-eq {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+.music-eq-bar {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(0.28);
+  opacity: 0.5;
+}
+.music-eq-bar.is-playing {
+  animation: music-eq ease-in-out infinite;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-eq-bar.is-playing { animation: none; transform: scaleY(0.7); }
+}
+/* Minimized sidebar: only the play button, as a plain 3rem item like the sections above. */
+[data-sidebar="collapsed"] .music-panel {
+  width: 3rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  justify-content: center;
+}
+[data-sidebar="collapsed"] .music-eq,
+[data-sidebar="collapsed"] .music-player .sidebar-fade {
+  display: none;
+}
+/* Phone and narrow windows: the station menu opens below the player, as wide as it. Opening upwards (dropdown-top)
+   put the station list above the top of the scrolling drawer, where it can't be scrolled to. */
+@media (max-width: 63.99rem) {
+  .music-player { position: relative; }
+  .music-player .dropdown { position: static; }
+  .music-player .music-menu {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    transform-origin: top;
+  }
+}
+/* Desktop: the station menu opens beside the sidebar, over the page, so it doesn't blend into the menu above it.
+   Fixed, because the sidebar clips anything that sticks out of it (overflow-x: hidden). daisyUI gives the open
+   desktop sidebar will-change: transform and translate: 0%, which would anchor (and clip) fixed children to it. */
+@media (min-width: 64rem) {
+  .drawer.lg\:drawer-open > .drawer-toggle ~ .drawer-side > :not(.drawer-overlay) {
+    will-change: auto;
+    translate: none;
+  }
+  .music-player .music-menu {
+    position: fixed;
+    left: calc(18rem + 0.75rem);
+    right: auto;
+    top: auto;
+    bottom: 1rem;
+    margin: 0;
+    max-height: calc(var(--app-vh, 100vh) - 2rem);
+    overflow-y: auto;
+  }
 }

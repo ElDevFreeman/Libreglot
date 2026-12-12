@@ -1,4 +1,5 @@
 @page "/"
+@inject LessonService Lessons
 
 <PageTitle>Inicio · Libreglot</PageTitle>
 
@@ -9,7 +10,7 @@
             <p class="badge badge-primary badge-soft mb-3 gap-1"><AcademicCapIcon class="size-4" /> @Course.Title</p>
             <h1 class="font-display text-4xl md:text-5xl">@Course.Greeting</h1>
             <p class="py-4 text-lg font-light opacity-80">@Course.Description</p>
-            <a href="dictation" class="btn btn-primary btn-lg"><RocketLaunchIcon class="size-5" /> Empezar dictado</a>
+            <a href="@_lessonHref" class="btn btn-primary btn-lg"><RocketLaunchIcon class="size-5" /> Empezar lecciones</a>
         </div>
     </div>
 </section>
@@ -18,11 +19,14 @@
     <StreakCard />
 </section>
 
-<section class="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+<section class="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
     <HomeCard Href="words" Title="Palabras nuevas" Description="Mira la imagen y adivina la palabra; si no la sabes, la aprendes ahí mismo.">
         <Icon><PhotoIcon class="size-8" /></Icon>
     </HomeCard>
-    <HomeCard Href="dictation" Title="Dictado" Description="Escucha frases típicas de series y escribe lo que oyes.">
+    <HomeCard Href="dictionary" Title="Diccionario" Description="Busca palabras del curso con oraciones de ejemplo, consúltalas en línea y guarda tus favoritas.">
+        <Icon><BookmarkSquareIcon class="size-8" /></Icon>
+    </HomeCard>
+    <HomeCard Href="dictation" Title="Dictado" Description="Escucha frases, escríbelas con la pista de sus iniciales y descubre cómo se forma cada oración.">
         <Icon><SpeakerWaveIcon class="size-8" /></Icon>
     </HomeCard>
     <HomeCard Href="speaking" Title="Pronunciación" Description="Lee frases en voz alta y comprueba si se te entiende palabra por palabra.">
@@ -41,4 +45,15 @@
 
 @code {
     [CascadingParameter] public Course Course { get; set; } = default!;
+
+    private string _lessonHref = "lessons";
+    private string? _loadedFor;
+
+    // The lesson the learner was on (or the course's first one); the lesson list until it is known.
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedFor == Course.Id) return;
+        _loadedFor = Course.Id;
+        _lessonHref = await Lessons.GetResumeLessonAsync() is { } lesson ? $"lessons/{lesson.Slug}" : "lessons";
+    }
 }

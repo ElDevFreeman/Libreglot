@@ -11,8 +11,9 @@ Hoy el contenido es para hispanohablantes que aprenden inglés; la meta es sumar
 
 ## Funciones
 
-- **Dictado:** escucha una frase (TTS, velocidad normal o lenta) y escribe lo que oyes; la corrección marca palabra por palabra.
-- **Lecciones:** gramática explicada en español con ejemplos en inglés (Markdown). El curso de inglés sigue una historia continua, "Maple Street": 40 unidades A1 en Monterrey y 40 unidades A2 en Portland, cada una con lección, dictado, vocabulario, oraciones y verbos irregulares.
+- **Dictado:** escucha una frase (audio grabado o voz del sistema, velocidad normal o lenta) y escríbela palabra por palabra guiándote por sus iniciales (la puntuación es opcional); la corrección marca cada palabra y muestra cómo se forma la oración (sujeto, verbo, frase preposicional…) con la pronunciación (IPA) y la categoría de cada palabra. Se hace entera con el teclado, y en el celular con botones táctiles.
+- **Lecciones:** gramática explicada en español con ejemplos en inglés (Markdown). El curso de inglés sigue una historia continua, "Maple Street": 40 unidades A1 en Monterrey y 40 unidades A2 en Portland; luego 80 unidades B1 con dos historias nuevas, "Lakeshore" (Chicago) y "Harbourside" (Bristol), cada una con lección, dictado, vocabulario, oraciones y verbos irregulares.
+- **Diccionario:** busca palabras del curso (sin conexión) por término o traducción, con oraciones de ejemplo; en inglés también consulta en línea definiciones, categoría gramatical y fonética ([Free Dictionary API](https://dictionaryapi.dev)), traduce al momento con traductores gratuitos en cadena (MyMemory hasta ~5.000 caracteres por día, luego Google sin clave, Apertium y, si lo configurás en `LibreTranslate:Url`/`LibreTranslate:Key`, LibreTranslate) y guarda tus palabras favoritas.
 - **Minijuegos:** Irregular Verbs, Word Scramble, Sentence Builder y Memory Match.
 - **Progreso:** cada ronda se guarda en el dispositivo y suma XP, nivel y racha diaria. Con una cuenta se sincroniza con el servidor.
 
@@ -63,7 +64,9 @@ tests/
 ## Cómo ejecutar
 
 ```bash
-# API (necesita una base PostgreSQL; ver src/Libreglot.Api/appsettings.Development.json)
+# API (necesita una base PostgreSQL; ver src/Libreglot.Api/appsettings.Development.json). En Debug en Windows arranca sola
+# la de %LOCALAPPDATA%\pgsql-17 (tools/start-postgres.ps1); la contraseña va en los secretos de usuario:
+#   dotnet user-secrets set ConnectionStrings:Libreglot "Host=localhost;Port=54329;Username=postgres;Password=...;Database=libreglot" --project src/Libreglot.Api
 dotnet run --project src/Libreglot.Api --launch-profile https
 
 # Web (usa la API de https://localhost:7300/, ver wwwroot/appsettings.Development.json)
@@ -163,7 +166,7 @@ misma clave: Android solo actualiza una app firmada con la clave con la que se i
   ```
   y en otra terminal: `dotnet watch --project src/Libreglot.Web.Client -p:SkipTailwind=true`
 - Temas: `winter` (claro) y `dracula` (oscuro). Se cambian en `Styles/app.css`.
-- Fuentes (Google Fonts): Outfit (texto), Space Grotesk (`font-display`), Exo 2 (`font-numeric`).
+- Fuentes (de Google Fonts, servidas desde la propia app en `src/Libreglot.Shared/wwwroot/fonts/`, sin conectar con Google): Outfit (texto), Space Grotesk (`font-display`), Exo 2 (`font-numeric`).
 
 ## Agregar contenido
 
@@ -200,19 +203,28 @@ Para crear un curso nuevo (por ejemplo, portugués para hispanohablantes) copia 
 - [ ] Más cursos: francés A2+, portugués, japonés…
 - [ ] Escenas de YouTube con subtítulos (IFrame API) para dictado con audio real
 - [ ] Práctica de pronunciación con reconocimiento de voz
+- [ ] Música solo con APIs oficiales (YouTube Data API, sin scraping):
+  - [ ] El código no lleva ninguna clave: cada instalación usa las suyas en variables de entorno (la instancia oficial las suyas; quien la aloje por su cuenta, las suyas)
+  - [ ] Sin clave, la app sigue funcionando: el catálogo de canciones, LRCLIB y pegar un enlace de YouTube van igual; solo se pierde la búsqueda automática de videos
+  - [ ] La app de Android nunca habla directamente con YouTube ni con Spotify: todo pasa por el servidor, que guarda la clave y la caché
 
 ## Licencias
 
-Libreglot es software libre y no tiene fines de lucro.
+Libreglot es software libre y no tiene fines de lucro. Copyright © 2026 [Cristopher Freeman](https://github.com/ElDevFreeman) ([freemanc.dev@gmail.com](mailto:freemanc.dev@gmail.com)). Ver [NOTICE](NOTICE).
 
 - **Código** (C#, Razor, CSS, JS): [GNU AGPL-3.0](LICENSE). Si modificas Libreglot y lo distribuyes o lo ofreces como servicio web, debes publicar tu código bajo la misma licencia.
 - **Contenido educativo** (lecciones, frases, vocabulario, verbos): [CC BY-SA 4.0](LICENSE-CONTENT). Puedes copiarlo, traducirlo y adaptarlo dando crédito y compartiendo con la misma licencia.
+- **Nombre y logo**: «Libreglot» y su logo identifican el proyecto original de Cristopher Freeman y no están incluidos en esas licencias. Las versiones modificadas que se distribuyan o se ofrezcan como servicio deben usar otro nombre y otro logo, y no dar a entender que son el proyecto original. Decir que tu proyecto está basado en Libreglot sí está permitido.
 
 Las ilustraciones son de [Flowbite Illustrations](https://flowbite.com/illustrations/) (MIT, © Themesberg), recoloreadas para usar los colores del tema. Están en `src/Libreglot.Shared/Illustrations/`.
 
 Las imágenes de las palabras son emojis de [OpenMoji](https://openmoji.org/) (CC BY-SA 4.0), el proyecto de emojis libres de la HfG Schwäbisch Gmünd, y pictogramas de [Mulberry Symbols](https://mulberrysymbols.org/) (CC BY-SA 4.0, © Steve Lee) para acciones, partes del cuerpo y otras ideas que un emoji no muestra bien. Van incluidas en la app, en `src/Libreglot.Shared/wwwroot/img/words/`, para que funcione sin conexión.
 
-Las letras sincronizadas de las canciones vienen de [LRCLIB](https://lrclib.net/), una base de datos libre de letras; los videos se reproducen desde YouTube con su reproductor oficial. Libreglot no guarda ni redistribuye las canciones: pertenecen a sus autores.
+Algunas frases del curso de inglés vienen de [Tatoeba](https://tatoeba.org/) (CC BY 2.0 FR). Sus autores y los enlaces a cada frase están en [src/Libreglot.Content/Courses/en-es/CREDITS.md](src/Libreglot.Content/Courses/en-es/CREDITS.md).
+
+Las letras sincronizadas de las canciones vienen de [LRCLIB](https://lrclib.net/), una base de datos libre de letras; los videos se reproducen desde YouTube con su reproductor oficial. Las canciones pertenecen a sus autores. Libreglot no las redistribuye: la letra se descarga de LRCLIB y se guarda solo en tu dispositivo, para practicar sin conexión. El servidor (y sus copias de seguridad) solo guarda el número de la letra en LRCLIB, el título, el artista, el video y tu progreso; otro dispositivo vuelve a descargar la letra de LRCLIB.
+
+Si eres titular de derechos de alguna canción o contenido y quieres que lo retiremos, escribe a [freemanc.dev@gmail.com](mailto:freemanc.dev@gmail.com?subject=Derechos%20de%20autor). La app incluye la [política de privacidad](src/Libreglot.Shared/Pages/Legal/PrivacyPage.razor) (`/privacy`) y los [términos de uso](src/Libreglot.Shared/Pages/Legal/TermsPage.razor) (`/terms`).
 
 Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con voces libres y [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0):
 
@@ -221,6 +233,6 @@ Los audios del dictado (`src/Libreglot.Shared/wwwroot/audio/`) se generan con vo
 
 Cada personaje tiene su propia voz. Para regenerarlos, consulta [tools/generate-audio](tools/generate-audio/README.md). Si falta algún audio, la app usa la voz del sistema.
 
-Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT), fuente [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (OFL), componentes de [daisyUI](https://daisyui.com/) (MIT) e interruptor de tema de [Uiverse.io](https://uiverse.io/Galahhad/strong-squid-82) por Galahhad (MIT).
+Otros créditos: iconos [Heroicons](https://heroicons.com/) (MIT) y [Lucide](https://lucide.dev/) (ISC), fuentes Space Grotesk, Outfit, Exo 2, Noto Sans, Noto Sans JP y Vazirmatn (SIL OFL 1.1, de [Google Fonts](https://fonts.google.com/)), componentes de [daisyUI](https://daisyui.com/) (MIT) e interruptor de tema de [Uiverse.io](https://uiverse.io/Galahhad/strong-squid-82) por Galahhad (MIT).
 
 ¿Quieres ayudar? Lee [CONTRIBUTING.md](CONTRIBUTING.md).
